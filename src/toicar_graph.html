@@ -1,0 +1,1916 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ToICar — Hybrid RKG</title>
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/three-spritetext@1.9.1/dist/three-spritetext.min.js"></script>
+  <script src="https://unpkg.com/3d-force-graph@1.73.4/dist/3d-force-graph.min.js"></script>
+  <style>
+    :root {
+      /* Linear.app dark design tokens */
+      --bg-canvas: #08090a;
+      --bg-panel: #0f1012;
+      --bg-elevated: #16171a;
+      --bg-hover: #1d1e22;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text-primary: #f7f8f8;
+      --text-secondary: #8a8f98;
+      --text-muted: #5c6068;
+      --accent: #5e6ad2;
+      --accent-hover: #6c78e0;
+      --accent-soft: rgba(94, 106, 210, 0.16);
+      --danger: #e5484d;
+      --ok: #30a46c;
+      --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+      font-size: 13px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.22); }
+
+    /* Keycap shortcut badges */
+    kbd {
+      font-family: var(--font-sans);
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      padding: 1px 4px;
+      margin-left: 4px;
+    }
+
+    /* Buttons (Linear crisp micro-buttons) */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 4.5px 9px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--bg-hover); border-color: rgba(255, 255, 255, 0.2); }
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn.ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-secondary);
+    }
+    .btn.ghost:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .btn.active-toggle {
+      background: var(--accent-soft);
+      border-color: rgba(94, 106, 210, 0.45);
+      color: #c4cbff;
+    }
+    .btn.danger {
+      background: rgba(229, 72, 77, 0.12);
+      border-color: rgba(229, 72, 77, 0.35);
+      color: #ff8a8e;
+    }
+
+    /* ==================== LEFT SIDEBAR (Linear Navigation & Filters) ==================== */
+    aside.left-rail {
+      width: 236px;
+      min-width: 236px;
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .ws-header {
+      height: 44px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+    .ws-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 13px;
+      letter-spacing: -0.01em;
+    }
+    .ws-logo {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      background: var(--accent);
+      display: grid;
+      place-items: center;
+      font-size: 10px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .ws-badge {
+      font-size: 10.5px;
+      color: var(--text-secondary);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    .rail-search {
+      padding: 10px 10px 6px;
+    }
+    .input {
+      width: 100%;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      border-radius: 6px;
+      padding: 6px 9px;
+      font-size: 12px;
+      outline: none;
+      transition: border-color 0.12s;
+    }
+    .input:focus { border-color: var(--accent); }
+    .input::placeholder { color: var(--text-muted); }
+
+    .rail-section {
+      padding: 8px 10px 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+    .rail-nav-group { padding: 2px 6px 6px; display: flex; flex-direction: column; gap: 1px; }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      color: var(--text-secondary);
+      font-size: 12px;
+      cursor: pointer;
+      user-select: none;
+      text-decoration: none;
+      transition: background 0.1s, color 0.1s;
+    }
+    .nav-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .nav-item.active { background: var(--bg-elevated); color: var(--text-primary); }
+    .nav-item.off { opacity: 0.38; text-decoration: line-through; }
+    .nav-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .nav-left span.txt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .count-tag { font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+    .rail-scroll { flex: 1; overflow-y: auto; padding-bottom: 12px; }
+    .node-mini-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 8px;
+      border-radius: 5px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+    .node-mini-row:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .node-mini-row input { cursor: pointer; accent-color: var(--accent); }
+    .node-mini-lbl { flex: 1; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .node-mini-lbl.hidden-lbl { opacity: 0.35; text-decoration: line-through; }
+
+    /* ==================== CENTER WORKSPACE (3D Canvas + Separate Bottom Cypher Dock) ==================== */
+    .center-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .topbar {
+      height: 44px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+    .breadcrumb strong { color: var(--text-primary); font-weight: 500; }
+    .sep { color: var(--text-muted); }
+    .spacer { flex: 1; }
+
+    .stage {
+      flex: 1;
+      position: relative;
+      min-height: 220px;
+      overflow: hidden;
+      background: var(--bg-canvas);
+    }
+    #graph3d { width: 100%; height: 100%; }
+    .canvas-hint {
+      position: absolute;
+      bottom: 10px;
+      left: 12px;
+      font-size: 11px;
+      color: var(--text-muted);
+      background: rgba(15, 16, 18, 0.85);
+      border: 1px solid var(--border);
+      padding: 4px 9px;
+      border-radius: 6px;
+      pointer-events: none;
+    }
+
+    /* ==================== DEDICATED BOTTOM CYPHER DOCK (SEPARATE FROM NODE INSPECTOR) ==================== */
+    section.cypher-dock {
+      height: 270px;
+      min-height: 180px;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: height 0.15s ease;
+    }
+    section.cypher-dock.collapsed {
+      height: 0;
+      min-height: 0;
+      border-top: none;
+    }
+    .dock-header {
+      height: 36px;
+      padding: 0 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #121316;
+    }
+    .dock-title {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dock-status {
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+    }
+    .dock-status.ok { color: var(--ok); }
+    .dock-status.err { color: var(--danger); }
+
+    .dock-body {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 230px 1fr 1.25fr;
+      overflow: hidden;
+    }
+    .dock-presets {
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      background: #0c0d0f;
+    }
+    .preset-item {
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 6px 8px;
+      cursor: pointer;
+      transition: background 0.1s, border-color 0.1s;
+    }
+    .preset-item:hover { background: var(--bg-hover); border-color: var(--border); }
+    .preset-item.active { background: var(--bg-elevated); border-color: rgba(94, 106, 210, 0.5); }
+    .preset-item strong { display: block; font-size: 11.5px; font-weight: 500; color: var(--text-primary); }
+    .preset-item span { display: block; font-size: 10.5px; color: var(--text-muted); margin-top: 2px; }
+
+    .dock-editor {
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 8px 10px;
+      gap: 8px;
+      background: var(--bg-canvas);
+    }
+    .cypher-textarea {
+      flex: 1;
+      width: 100%;
+      resize: none;
+      background: transparent;
+      border: none;
+      color: #e4e6eb;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.5;
+      outline: none;
+    }
+    .editor-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+    .check-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+    .check-inline input { accent-color: var(--accent); cursor: pointer; }
+
+    .dock-results {
+      overflow: auto;
+      background: var(--bg-panel);
+    }
+    .res-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+    }
+    .res-table th {
+      position: sticky;
+      top: 0;
+      background: #141518;
+      color: var(--text-secondary);
+      font-weight: 500;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      text-align: left;
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .res-table td {
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-primary);
+      vertical-align: top;
+      max-width: 260px;
+      word-break: break-word;
+    }
+    .res-table tbody tr:hover { background: var(--bg-hover); }
+    .empty-state {
+      padding: 18px 16px;
+      color: var(--text-muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    /* ==================== RIGHT SIDEBAR (DEDICATED NODE INSPECTOR ONLY) ==================== */
+    aside.right-inspector {
+      width: 315px;
+      min-width: 315px;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    aside.right-inspector.collapsed { display: none; }
+    .insp-top {
+      height: 44px;
+      padding: 0 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+    .insp-hero {
+      padding: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .insp-class {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .insp-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      line-height: 1.35;
+      letter-spacing: -0.01em;
+      word-break: break-word;
+    }
+    .insp-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+    .insp-scroll { flex: 1; overflow-y: auto; padding: 12px 14px 20px; }
+    .sec-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin: 14px 0 6px;
+    }
+    .sec-label:first-child { margin-top: 0; }
+    .kv-list {
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      overflow: hidden;
+      background: var(--bg-canvas);
+    }
+    .kv-row {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: 11.5px;
+    }
+    .kv-row:last-child { border-bottom: none; }
+    .kv-k { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); margin-bottom: 2px; }
+    .kv-v { color: var(--text-primary); word-break: break-word; line-height: 1.4; }
+    .edge-card {
+      padding: 7px 9px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-bottom: 5px;
+      background: var(--bg-canvas);
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .edge-card:hover { border-color: var(--border-strong); background: var(--bg-hover); }
+    .rel-code { font-family: var(--font-mono); font-size: 10.5px; color: #9ea8ff; }
+
+    /* ==================== WORKSPACE TABS & INCORPORATED SCHEMA EXPLORER (Linear style) ==================== */
+    .seg-tabs {
+      display: inline-flex;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .seg-tab {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      padding: 4px 10px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .seg-tab:hover { color: var(--text-primary); }
+    .seg-tab.active { background: var(--bg-elevated); color: var(--text-primary); }
+
+    .workspace-pane { display: none; flex: 1; overflow: hidden; }
+    .workspace-pane.active { display: flex; }
+
+    .schema-shell { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--bg-canvas); }
+    .schema-subbar {
+      height: 40px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .src-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .src-chip:hover { color: var(--text-primary); border-color: var(--border-strong); }
+    .src-chip.active {
+      color: var(--text-primary);
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .schema-body { flex: 1; display: flex; overflow: hidden; }
+    .schema-subview { display: none; width: 100%; height: 100%; overflow: hidden; }
+    .schema-subview.active { display: flex; }
+
+    .svg-stage {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background: radial-gradient(circle at 1px 1px, rgba(255,255,255,0.06) 1px, transparent 0) 0 0 / 24px 24px, var(--bg-canvas);
+      cursor: grab;
+    }
+    .svg-stage:active { cursor: grabbing; }
+    svg#schemaSvg { width: 100%; height: 100%; display: block; }
+    .svg-zoom {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      display: flex;
+      gap: 4px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      padding: 3px;
+      border-radius: 7px;
+    }
+    .s-node { cursor: pointer; transition: opacity 0.15s; }
+    .s-node.dimmed { opacity: 0.16; }
+    .s-node.selected .s-rect { stroke: #f7f8f8 !important; stroke-width: 2.4px !important; }
+    .s-edge { cursor: pointer; transition: opacity 0.15s; }
+    .s-edge.dimmed { opacity: 0.1; }
+    .s-edge-path { fill: none; }
+    .s-edge.selected .s-edge-path { stroke: #5e6ad2 !important; stroke-width: 2.6px !important; }
+
+    .badge-src {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      color: #fff;
+      font-family: var(--font-mono);
+    }
+    .badge-OAIRE { background: #2563eb; }
+    .badge-OALEX { background: #7c3aed; }
+    .badge-ROR   { background: #d97706; }
+    .badge-SCANR { background: #16a34a; }
+
+    .matrix-box {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 14px 18px;
+      overflow: hidden;
+      background: var(--bg-canvas);
+    }
+    .matrix-scroll {
+      flex: 1;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg-panel);
+      margin-top: 10px;
+    }
+    .api-grid {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 14px;
+      align-content: start;
+      background: var(--bg-canvas);
+    }
+    .api-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .api-code {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #9ea8ff;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+
+<!-- LEFT NAVIGATION & FILTERS RAIL -->
+<aside class="left-rail">
+  <div class="ws-header">
+    <div class="ws-brand">
+      <div class="ws-logo">H</div>
+      <span>Hybrid RKG</span>
+    </div>
+    <span class="ws-badge">KuzuDB</span>
+  </div>
+
+  <div class="rail-search">
+    <input type="text" id="searchInput" class="input" placeholder="Buscar nó + Enter..." />
+  </div>
+
+  <div class="rail-section"><span data-i18n="workspace">Workspace</span></div>
+  <div class="rail-nav-group">
+    <div class="nav-item active" id="navGraphTab"><span class="nav-left"><span class="txt" data-i18n="tab_graph_full">Grafo 3D (ToICar)</span></span><span class="count-tag">3D</span></div>
+    <div class="nav-item" id="navSchemaTab"><span class="nav-left"><span class="txt" data-i18n="tab_schema_short">Schema &amp; APIs</span></span><span class="count-tag">19</span></div>
+  </div>
+
+  <div class="rail-section"><span data-i18n="view_3d">Visualização 3D</span></div>
+  <div class="rail-nav-group">
+    <div class="nav-item active" id="presetCleanBtn"><span class="nav-left"><span class="txt" data-i18n="clean_view">Visão Limpa</span></span><span class="count-tag" data-i18n="no_aff">sem Aff</span></div>
+    <div class="nav-item" id="presetAllBtn"><span class="nav-left"><span class="txt" data-i18n="full_graph">Grafo Completo</span></span><span class="count-tag" id="totalNodesCount"></span></div>
+  </div>
+
+  <div class="rail-scroll">
+    <div class="rail-section">
+      <span data-i18n="classes_filter">Classes (ocultar / mostrar)</span>
+    </div>
+    <div class="rail-nav-group" id="typeList"></div>
+
+    <div class="rail-section" style="margin-top:6px;">
+      <span data-i18n="individual_nodes">Nós Individuais</span>
+      <span style="cursor:pointer;color:var(--accent);" id="showAllNodesBtn" data-i18n="restore">Restaurar</span>
+    </div>
+    <div style="padding: 2px 10px 6px;">
+      <input type="text" id="listSearch" class="input" placeholder="Filtrar nó individual..." />
+    </div>
+    <div class="rail-nav-group" id="nodesChecklist"></div>
+  </div>
+</aside>
+
+<!-- CENTER: TOPBAR + WORKSPACE TABS (Grafo 3D | Schema Explorer) -->
+<div class="center-col">
+  <div class="topbar">
+    <div class="breadcrumb">
+      <span>UTC</span>
+      <span class="sep">/</span>
+      <strong>ToICar (ANR-21-CE33-0012)</strong>
+    </div>
+    <div class="seg-tabs" style="margin-left:8px;">
+      <button class="seg-tab active" data-ws="wsGraph" data-i18n="tab_graph">Grafo 3D</button>
+      <button class="seg-tab" data-ws="wsSchema" data-i18n="tab_schema">Schema &amp; Traçabilidade</button>
+    </div>
+    <span class="ws-badge" id="statsPill"></span>
+    <div class="spacer"></div>
+    <div id="graphTopControls" style="display:flex;align-items:center;gap:6px;">
+      <button class="btn ghost" id="toggleLabelsBtn">Rótulos 3D: ON</button>
+      <button class="btn ghost" id="resetCamBtn" data-i18n="center">Centralizar</button>
+      <button class="btn active-toggle" id="toggleCypherDockBtn"><span data-i18n="cypher_console">Console Cypher</span> <kbd>⌃J</kbd></button>
+      <button class="btn ghost" id="toggleInspectorBtn" data-i18n="inspector">Inspetor</button>
+    </div>
+    <div class="seg-tabs" id="langSwitcher" title="Idioma / Langue / Language" style="margin-left:6px;">
+      <button class="seg-tab active" data-lang="pt">PT</button>
+      <button class="seg-tab" data-lang="fr">FR</button>
+      <button class="seg-tab" data-lang="en">EN</button>
+    </div>
+  </div>
+
+  <!-- WORKSPACE 1: 3D GRAPH + DEDICATED BOTTOM CYPHER DOCK -->
+  <div id="wsGraph" class="workspace-pane active" style="flex-direction:column;">
+    <div class="stage">
+      <div id="graph3d"></div>
+      <div class="canvas-hint" data-i18n="canvas_hint">Arraste: girar 3D • Scroll: zoom • Clique no nó: inspecionar à direita</div>
+    </div>
+
+    <!-- DEDICATED CYPHER DOCK (COMPLETELY SEPARATE FROM NODE INSPECTOR) -->
+    <section class="cypher-dock" id="cypherDock">
+      <div class="dock-header">
+        <div class="dock-title" data-i18n="cypher_dock_title">Console Cypher (KuzuDB)</div>
+        <span class="dock-status" id="cypherStatus">Pronto — selecione uma consulta ou escreva Cypher</span>
+        <div class="spacer"></div>
+        <button class="btn ghost" id="closeDockBtn" style="padding:2px 7px;" data-i18n="hide">Ocultar</button>
+      </div>
+      <div class="dock-body">
+        <div class="dock-presets" id="presetGrid"></div>
+        <div class="dock-editor">
+          <textarea id="cypherInput" class="cypher-textarea" spellcheck="false" placeholder="MATCH (n) RETURN n LIMIT 10"></textarea>
+          <div class="editor-bar">
+            <button class="btn primary" id="runCypherBtn"><span data-i18n="run">Executar</span> <kbd style="color:#fff;border-color:rgba(255,255,255,0.25);">⌃↵</kbd></button>
+            <label class="check-inline">
+              <input type="checkbox" id="filterGraphByCypher" checked />
+              <span data-i18n="filter_3d">Filtrar grafo 3D</span>
+            </label>
+            <div class="spacer"></div>
+            <button class="btn ghost" id="clearCypherFilterBtn" data-i18n="clear_filter">Limpar filtro</button>
+          </div>
+        </div>
+        <div class="dock-results" id="cypherResults">
+          <div class="empty-state" data-i18n="cypher_empty">Clique em uma consulta pronta à esquerda ou pressione <strong>Ctrl + Enter</strong> para consultar o KuzuDB em tempo real.</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- WORKSPACE 2: INCORPORATED SCHEMA EXPLORER (EXACT SAME LINEAR STYLE) -->
+  <div id="wsSchema" class="workspace-pane">
+    <div class="schema-shell">
+      <div class="schema-subbar">
+        <div class="seg-tabs">
+          <button class="seg-tab active" data-sview="sDiagram" data-i18n="schema_diagram">Diagrama (19 Classes)</button>
+          <button class="seg-tab" data-sview="sMatrix" data-i18n="schema_matrix">Matriz de Traçabilidade</button>
+          <button class="seg-tab" data-sview="sApis" data-i18n="schema_apis">APIs Autoritativas</button>
+        </div>
+        <span class="sep">|</span>
+        <button class="src-chip active" data-ssrc="ALL" data-i18n="all">Todas</button>
+        <button class="src-chip" data-ssrc="OAIRE"><span class="dot" style="background:#2563eb"></span>OpenAIRE</button>
+        <button class="src-chip" data-ssrc="OALEX"><span class="dot" style="background:#7c3aed"></span>OpenAlex</button>
+        <button class="src-chip" data-ssrc="ROR"><span class="dot" style="background:#d97706"></span>ROR v2</button>
+        <button class="src-chip" data-ssrc="SCANR"><span class="dot" style="background:#16a34a"></span>scanR</button>
+        <div class="spacer"></div>
+        <label class="check-inline" style="margin-right:8px;">
+          <input type="checkbox" id="sFocusSelected" />
+          <span data-i18n="focus_selected_rels">Focar só relações da classe selecionada</span>
+        </label>
+        <span style="font-size:11px;color:var(--text-muted);" data-i18n="single_source_rule">Fonte única autoritativa por classe</span>
+      </div>
+
+      <div class="schema-body">
+        <div id="sDiagram" class="schema-subview active">
+          <div class="svg-stage" id="schemaCanvasWrap">
+            <svg id="schemaSvg" viewBox="0 0 1700 895">
+              <defs>
+                <marker id="sa-default" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#8a8f98" /></marker>
+                <marker id="sa-sub" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#08090a" stroke="#8a8f98" stroke-width="1.3" /></marker>
+                <marker id="sa-pub" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#f87171" /></marker>
+                <marker id="sa-proj" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#5e6ad2" /></marker>
+                <marker id="sa-org" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#f97316" /></marker>
+                <marker id="sa-pat" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#65a30d" /></marker>
+                <marker id="sa-author" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#f59e0b" /></marker>
+                <marker id="sa-person" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#2dd4bf" /></marker>
+                <marker id="sa-grant" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#c084fc" /></marker>
+              </defs>
+              <g id="schemaViewport"><g id="schemaEdges"></g><g id="schemaNodes"></g></g>
+            </svg>
+            <div class="svg-zoom">
+              <button class="btn ghost" id="sZoomOut" style="padding:2px 8px;">−</button>
+              <span id="sZoomPct" style="font-size:11px;color:var(--text-secondary);min-width:40px;text-align:center;line-height:22px;font-variant-numeric:tabular-nums;">100%</span>
+              <button class="btn ghost" id="sZoomIn" style="padding:2px 8px;">+</button>
+              <button class="btn ghost" id="sZoomReset" style="padding:2px 8px;">Fit</button>
+            </div>
+          </div>
+          <aside class="right-inspector" id="schemaInspector" style="width:350px;min-width:350px;"></aside>
+        </div>
+
+        <div id="sMatrix" class="schema-subview">
+          <div class="matrix-box">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <input type="text" id="sMatrixSearch" class="input" style="max-width:340px;" placeholder="Buscar classe, atributo ou campo JSON..." />
+              <span class="count-tag" id="sMatrixCount"></span>
+            </div>
+            <div class="matrix-scroll">
+              <table class="res-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="col_class">Classe (Tabela KuzuDB)</th>
+                    <th data-i18n="col_attr">Atributo</th>
+                    <th data-i18n="col_type">Tipo</th>
+                    <th data-i18n="col_source">Fonte Única</th>
+                    <th data-i18n="col_path">Caminho Oficial na API</th>
+                    <th data-i18n="col_notes">Notas</th>
+                  </tr>
+                </thead>
+                <tbody id="sMatrixBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div id="sApis" class="schema-subview">
+          <div class="api-grid" id="sApisGrid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RIGHT SIDEBAR: DEDICATED NODE INSPECTOR ONLY -->
+<aside class="right-inspector" id="rightInspector">
+  <div class="insp-top">
+    <span data-i18n="node_properties">Propriedades do Nó</span>
+    <span class="count-tag" id="inspSourceTag"></span>
+  </div>
+  <div id="inspectorContent" style="display:flex;flex-direction:column;flex:1;overflow:hidden;"></div>
+</aside>
+
+<script>
+const RAW_GRAPH = {"nodes": [{"id": "project:ANR-21-CE33-0012", "table": "Project", "label": "ToICar", "source": "OAIRE", "props": {"id": "project:ANR-21-CE33-0012", "reference": "ANR-21-CE33-0012", "acronym": "ToICar", "title": "Towards Collaborative Integrity for improved autonomy of a multi-robot system", "funding_source": "ANR", "summary": "The context of this project is the navigation of autonomous multi-robot systems. These are robots that can localize themselves in their environment, perceive it, interpret it without any human interaction, interact with other robots by exchanging relevant information and that make safe decisions to achieve their mission. However, so far there is no solution able to operate autonomously in different environments without human intervention. The integrity problem leading to the safety of mobile robots hinders their deployment. The notion of integrity is very important when autonomous navigation presents high safety risks where the probability of accident should be reduced as much as possible as in the case of autonomous vehicles. To do so, navigation requires an accurate and consistent estimation of the pose with reliable inputs of the perception system. However, dealing with this problem from a single robot perspective requires increased redundancy of high cost sensors at each perception and decision level. Hence, collaboration between robots appears to be an interesting approach that can lead to an accurate and high integrity solution thanks to the numerous and redundant information that can be shared . Indeed, this natural redundancy improves internal integrity (fault tolerance) and external integrity (confidence) of the information. The goal of this project is to contribute to the definition of new state estimation methods that overcome simplified assumptions in order to improve the accuracy and the consistency of the estimation output. The contribution of parameter learning strategy (covariance matrix, degrees of freedom, fault detection threshold, fault amplitude) to model-based methods will be investigated in terms of accuracy and integrity. One of our goals is that the learning approach can deal with a partial ground truth. On the other hand, we want to take advantage of the collaborative framework to improve the accuracy and reduce the uncertainty in the overall system. The integrity of the exchanged information in the system is also an important topic to address.", "start_date": "2022-03-01", "end_date": "", "source": "OAIRE"}}, {"id": "grant:ANR-21-CE33-0012", "table": "Grant", "label": "Grant ANR-21-CE33-0012", "source": "OALEX", "props": {"id": "grant:ANR-21-CE33-0012", "reference": "ANR-21-CE33-0012", "openalex_award_id": "G3527574243", "scheme": "AAPG2021", "amount": 304640.0, "currency": "EUR", "start_date": "2022-03-01", "end_date": "", "source": "OALEX"}}, {"id": "pub:doi:10.1016/j.robot.2026.105402", "table": "JournalArticle", "label": "Fault tolerant decentralized collaborati…", "source": "OALEX", "props": {"id": "pub:doi:10.1016/j.robot.2026.105402", "title": "Fault tolerant decentralized collaboration for simultaneous localization and prior map update with stable 2D features", "abstract": "Accurate and reliable localization is crucial for safe navigation of autonomous robots. In environments where GNSS performs poorly, robots can rely on stable 2D features stored on prior vector maps, such as OpenStreetMap, which are detected by on-board sensors. This paper proposes a fault tolerant decentralized collaborative method for online localization and map update. We focus on the case of indirect collaboration, where robots only collaborate through the observation of common landmarks. The method relies on the Schmidt–Kalman filter, which handles correlations between robots while minimizing the number of communications. A Kullback–Leibler Average data fusion is also employed. To ensure the integrity of the state estimation, a fault detection, isolation, and recovery approach is proposed, enabling the detection of sensor faults and the correction of map faults through collaboration. The method is evaluated using both simulation and experimental data. Results show that collaboration improves accuracy and consistency of localization and mapping, and improves the ability to detect faults.", "keywords": "fault tolerance, decentralized cooperation, SLAM, fault detection, isolation and recovery, sensor fault detection, autonomous robot navigation, GNSS-denied environments", "language": "en", "publication_date": "2026-02-28", "publication_year": 2026, "doi": "10.1016/j.robot.2026.105402", "uri": "https://openalex.org/W7132818828", "citation_count": 1, "source": "OALEX"}}, {"id": "pub:doi:10.1109/itsc57777.2023.10422598", "table": "ConferencePaper", "label": "High Integrity Localization of Intellige…", "source": "OALEX", "props": {"id": "pub:doi:10.1109/itsc57777.2023.10422598", "title": "High Integrity Localization of Intelligent Vehicles with Student's t Filtering and Fault Exclusion", "abstract": "High-integrity localization is a key element for safety-critical applications like autonomous driving. The navigation filter plays a crucial role in merging sensor data to estimate an accurate pose and calculate a confidence interval based on task requirements. This paper presents an end-to-end Student's$\\mathbf{t}$information filter for accurate data fusion and non-pessimistic confidence domain computation. The filter incorporates a Fault Detection and Exclusion stage based on the Kullback-Leibler Divergence. The degree of freedom of the$\\mathbf{t}$distribution shapes the heavy tail to make the estimation process more robust against non detected outliers. We show that the adjustment of the degree of freedom can be done in real time using measurement residuals which give an indirect vision of the environment complexity. The accuracy and integrity of the proposed approach are evaluated with real data acquired with an experimental vehicle using GPS and Galileo pseudoranges merged with camera measurements after a map matching step with a High-Definition map. A comparative study with other classical methods based on Kalman filtering is also reported.", "keywords": "intelligent vehicles, fault detection and exclusion, Kullback-Leibler divergence, measurement residuals, outlier robustness, confidence domains, autonomous driving, map matching, high-definition maps, pose estimation, safety-critical systems", "language": "en", "publication_date": "2023-09-24", "publication_year": 2023, "doi": "10.1109/itsc57777.2023.10422598", "uri": "https://openalex.org/W4391769950", "citation_count": 8, "source": "OALEX"}}, {"id": "pub:doi:10.23919/fusion59988.2024.10706302", "table": "ConferencePaper", "label": "Zonotopic and Gaussian Information Filte…", "source": "OALEX", "props": {"id": "pub:doi:10.23919/fusion59988.2024.10706302", "title": "Zonotopic and Gaussian Information Filter for High Integrity Localization", "abstract": "The navigation of intelligent vehicles relies on high integrity localization system capable to bound the estimation errors. This paper introduces a zonotopic and Gaussian Kalman filter in informational form for multi-sensor data fusion and confidence domain computation. By integrating stochastic and set membership uncertainties, the proposed filter ensures accurate localization with a non pessimistic confidence domain, thus addressing the challenges posed by traditional techniques. Taking advantage of the informational form, a fault detection and exclusion step is added to enhance filter robustness. Following a zonotope reduction step, a confidence domain computation, considering both Gaussian and zonotopic uncertainties, is proposed in the context of intelligent vehicles. The accuracy and integrity of the approach are assessed using experimental data, including the fusion of GPS and Galileo pseudoranges with camera measurements after a map matching step. Additionally, a comparative analysis is conducted with the classical Kalman filter.", "keywords": "information filter, set-membership estimation, sensor fusion, confidence domains, fault detection and exclusion, intelligent vehicles, camera measurements, map matching, estimation error bounds", "language": "en", "publication_date": "2024-07-08", "publication_year": 2024, "doi": "10.23919/fusion59988.2024.10706302", "uri": "https://openalex.org/W4402147945", "citation_count": 6, "source": "OALEX"}}, {"id": "pub:doi:10.23919/fusion65864.2025.11124118", "table": "ConferencePaper", "label": "High Integrity Localization with Bayesia…", "source": "OALEX", "props": {"id": "pub:doi:10.23919/fusion65864.2025.11124118", "title": "High Integrity Localization with Bayesian Optimization for Information Filter Tuning with Fault Detection", "abstract": "Safe navigation of autonomous vehicles relies on high integrity localization system based on a state estimation method, which strongly depends on the choice of parameters, such as the measurement noise covariance matrix. To avoid filter divergence, a fault detection and exclusion (FDE) procedure is also required. Selecting appropriate thresholds for the FDE step is challenging and affects the accuracy and the integrity of localization. This paper presents a multi-sensor data fusion based on the Information Filter (IF) with an auto-tuning method that relies on Bayesian Optimization (BO). The proposed method aims to optimize the measurement covariance matrix and the FDE thresholds. BO is well suited for non-convex and stochastic cost functions with local minima. A novel objective function is also designed to improve the accuracy and guarantee the integrity of the estimates, by ensuring consistent uncertainty regions. The objective function consists of two terms: one related to the error and the other to the quantile. The proposed approach is evaluated with experimental data from a vehicle equipped with wheel speed sensors, fused with Global Navigation Satellite System (GNSS) pseudorange measurements.", "keywords": "information filter, Bayesian optimization, fault detection and exclusion, sensor fusion, autonomous vehicle navigation, wheel speed sensors, filter divergence", "language": "en", "publication_date": "2025-07-07", "publication_year": 2025, "doi": "10.23919/fusion65864.2025.11124118", "uri": "https://openalex.org/W4413680025", "citation_count": 1, "source": "OALEX"}}, {"id": "pub:doi:10.1109/iros58592.2024.10801783", "table": "ConferencePaper", "label": "Decentralized Collaborative Localization…", "source": "OALEX", "props": {"id": "pub:doi:10.1109/iros58592.2024.10801783", "title": "Decentralized Collaborative Localization and Map Update with Buildings", "abstract": "In urban environments where GNSS performance is degraded, localization can be performed using stable and geo-referenced map features detected by on-board sensors. Prior maps are prone to errors which have a direct impact on localization accuracy. By exchanging observed features and sharing their maps, vehicles can simultaneously improve their localization and update the map. This paper deals with indirect collaboration, where vehicles do not observe each other directly. The features are obtained from building facades using 3D lidar sensors. The paper emphasizes real-time decentralized collaboration with direct communication between vehicles, without the need for a central server. The collaboration takes place when vehicles perceive the same geo-referenced facades. Vehicle poses and maps are collaboratively updated using a Schmidt Kalman filter that carefully manages the cross-covariance terms. To maintain consistent estimates, the Kullback-Leibler Average is used. We also present a lidar data processing pipeline to obtain reliable observations from building facades. Real tests carried out with experimental vehicles on the university campus are reported. The results show that indirect collaboration makes a significant contribution to localization and map update when compared to a standalone method.", "keywords": "map updating, building exteriors, 3D LiDAR, GNSS-denied localization, LiDAR data processing, urban vehicles", "language": "en", "publication_date": "2024-10-14", "publication_year": 2024, "doi": "10.1109/iros58592.2024.10801783", "uri": "https://openalex.org/W4402148294", "citation_count": 3, "source": "OALEX"}}, {"id": "journal:S133768115", "table": "Journal", "label": "Robotics and Autonomous System…", "source": "OALEX", "props": {"id": "journal:S133768115", "title": "Robotics and Autonomous Systems", "abbreviated_title": "", "issn": "0921-8890", "eissn": "1872-793X", "publisher": "Elsevier BV", "url": "https://openalex.org/S133768115", "source": "OALEX"}}, {"id": "conference:S4363607737", "table": "Conference", "label": "IEEE International Conference …", "source": "OALEX", "props": {"id": "conference:S4363607737", "title": "IEEE International Conference on Intelligent Transportation Systems (ITSC)", "start_date": "", "end_date": "", "city": "", "country": "", "source": "OALEX"}}, {"id": "conference:S4363608153", "table": "Conference", "label": "International Conference on In…", "source": "OALEX", "props": {"id": "conference:S4363608153", "title": "International Conference on Information Fusion (FUSION)", "start_date": "", "end_date": "", "city": "", "country": "", "source": "OALEX"}}, {"id": "conference:S4393918188", "table": "Conference", "label": "IEEE/RSJ International Confere…", "source": "OALEX", "props": {"id": "conference:S4393918188", "title": "IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)", "start_date": "", "end_date": "", "city": "", "country": "", "source": "OALEX"}}, {"id": "org:ror:04y5kwa70", "table": "University", "label": "UTC", "source": "ROR", "props": {"id": "org:ror:04y5kwa70", "name": "Université de Technologie de Compiègne", "acronym": "UTC", "country": "FR", "city": "Compiègne", "status": "active", "ror": "https://ror.org/04y5kwa70", "isni": "0000 0001 2189 2165", "wikidata": "Q622906", "source": "ROR"}}, {"id": "org:ror:00rbzpz17", "table": "FundingAgency", "label": "ANR ", "source": "ROR", "props": {"id": "org:ror:00rbzpz17", "name": "Agence Nationale de la Recherche", "acronym": "ANR ", "country": "FR", "city": "Paris", "status": "active", "ror": "https://ror.org/00rbzpz17", "isni": "0000 0001 2104 254X", "wikidata": "Q392500", "source": "ROR"}}, {"id": "org:ror:02feahw73", "table": "FundingAgency", "label": "CNRS", "source": "ROR", "props": {"id": "org:ror:02feahw73", "name": "Centre National de la Recherche Scientifique", "acronym": "CNRS", "country": "FR", "city": "Paris", "status": "active", "ror": "https://ror.org/02feahw73", "isni": "0000 0001 2259 7504", "wikidata": "Q280413", "source": "ROR"}}, {"id": "org:ror:0075hvk77", "table": "Laboratory", "label": "HEUDIASYC", "source": "ROR", "props": {"id": "org:ror:0075hvk77", "name": "Heuristics and Diagnostics for Complex Systems", "acronym": "HEUDIASYC", "country": "FR", "city": "Compiègne", "status": "active", "ror": "https://ror.org/0075hvk77", "isni": "0000 0004 0452 2471", "wikidata": "", "rnsr": "", "source": "ROR"}}, {"id": "author:orcid:0000-0002-1958-1592", "table": "Author", "label": "Joelle Al Hage", "source": "OALEX", "props": {"id": "author:orcid:0000-0002-1958-1592", "first_name": "Joelle", "last_name": "Al Hage", "full_name": "Joelle Al Hage", "orcid_id": "0000-0002-1958-1592", "primary_affiliation": "Heuristique et diagnostic des systèmes complexes", "is_utc_primary": true, "source": "OALEX"}}, {"id": "author:orcid:0000-0002-1941-2481", "table": "Author", "label": "Maxime Escourrou", "source": "OALEX", "props": {"id": "author:orcid:0000-0002-1941-2481", "first_name": "Maxime", "last_name": "Escourrou", "full_name": "Maxime Escourrou", "orcid_id": "0000-0002-1941-2481", "primary_affiliation": "Université de Technologie de Compiègne", "is_utc_primary": true, "source": "OALEX"}}, {"id": "author:orcid:0000-0002-5842-1399", "table": "Author", "label": "Philippe Bonnifait", "source": "OALEX", "props": {"id": "author:orcid:0000-0002-5842-1399", "first_name": "Philippe", "last_name": "Bonnifait", "full_name": "Philippe Bonnifait", "orcid_id": "0000-0002-5842-1399", "primary_affiliation": "Université de Technologie de Compiègne", "is_utc_primary": true, "source": "OALEX"}}, {"id": "author:oalex:A5093918063", "table": "Author", "label": "Nicolò Salvatico", "source": "OALEX", "props": {"id": "author:oalex:A5093918063", "first_name": "Nicolò", "last_name": "Salvatico", "full_name": "Nicolò Salvatico", "orcid_id": "", "primary_affiliation": "Université de Technologie de Compiègne", "is_utc_primary": true, "source": "OALEX"}}, {"id": "author:a1036d41d7adbb4b", "table": "Author", "label": "Mohammed Salhi", "source": "OALEX", "props": {"id": "author:a1036d41d7adbb4b", "first_name": "Mohammed", "last_name": "Salhi", "full_name": "Mohammed Salhi", "orcid_id": "", "primary_affiliation": "Université de Technologie de Compiègne", "is_utc_primary": true, "source": "OALEX"}}, {"id": "affiliation:v1:4e4e5d7fe5a5b52d5ceceb3e", "table": "Affiliation", "label": "Aff (2026-02-28)", "source": "OALEX", "props": {"id": "affiliation:v1:4e4e5d7fe5a5b52d5ceceb3e", "publication_id": "pub:doi:10.1016/j.robot.2026.105402", "author_id": "author:orcid:0000-0002-1941-2481", "organization_id": "org:ror:04y5kwa70", "affiliation_date": "2026-02-28", "author_rank": 1, "is_corresponding": true, "source": "OALEX"}}, {"id": "affiliation:v1:979a297957b77b3a45070878", "table": "Affiliation", "label": "Aff (2026-02-28)", "source": "OALEX", "props": {"id": "affiliation:v1:979a297957b77b3a45070878", "publication_id": "pub:doi:10.1016/j.robot.2026.105402", "author_id": "author:orcid:0000-0002-1941-2481", "organization_id": "org:ror:02feahw73", "affiliation_date": "2026-02-28", "author_rank": 1, "is_corresponding": true, "source": "OALEX"}}, {"id": "affiliation:v1:763299f99f782ac26b393afe", "table": "Affiliation", "label": "Aff (2026-02-28)", "source": "OALEX", "props": {"id": "affiliation:v1:763299f99f782ac26b393afe", "publication_id": "pub:doi:10.1016/j.robot.2026.105402", "author_id": "author:orcid:0000-0002-1941-2481", "organization_id": "org:ror:0075hvk77", "affiliation_date": "2026-02-28", "author_rank": 1, "is_corresponding": true, "source": "OALEX"}}, {"id": "affiliation:v1:f8182f1d67ee3817a44a00f7", "table": "Affiliation", "label": "Aff (2026-02-28)", "source": "OALEX", "props": {"id": "affiliation:v1:f8182f1d67ee3817a44a00f7", "publication_id": "pub:doi:10.1016/j.robot.2026.105402", "author_id": "author:orcid:0000-0002-1958-1592", "organization_id": "org:ror:04y5kwa70", "affiliation_date": "2026-02-28", "author_rank": 2, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:bd50f80ccaf7839e54972e39", "table": "Affiliation", "label": "Aff (2026-02-28)", "source": "OALEX", "props": {"id": "affiliation:v1:bd50f80ccaf7839e54972e39", "publication_id": "pub:doi:10.1016/j.robot.2026.105402", "author_id": "author:orcid:0000-0002-1958-1592", "organization_id": "org:ror:02feahw73", "affiliation_date": "2026-02-28", "author_rank": 2, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:d877dd2679243418813f5585", "table": "Affiliation", "label": "Aff (2026-02-28)", "source": "OALEX", "props": {"id": "affiliation:v1:d877dd2679243418813f5585", "publication_id": "pub:doi:10.1016/j.robot.2026.105402", "author_id": "author:orcid:0000-0002-1958-1592", "organization_id": "org:ror:0075hvk77", "affiliation_date": "2026-02-28", "author_rank": 2, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:e4a2e5f6bbf278b9ef619f4a", "table": "Affiliation", "label": "Aff (2026-02-28)", "source": "OALEX", "props": {"id": "affiliation:v1:e4a2e5f6bbf278b9ef619f4a", "publication_id": "pub:doi:10.1016/j.robot.2026.105402", "author_id": "author:orcid:0000-0002-5842-1399", "organization_id": "org:ror:04y5kwa70", "affiliation_date": "2026-02-28", "author_rank": 3, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:53cd97d78ed96dd11790ff65", "table": "Affiliation", "label": "Aff (2026-02-28)", "source": "OALEX", "props": {"id": "affiliation:v1:53cd97d78ed96dd11790ff65", "publication_id": "pub:doi:10.1016/j.robot.2026.105402", "author_id": "author:orcid:0000-0002-5842-1399", "organization_id": "org:ror:02feahw73", "affiliation_date": "2026-02-28", "author_rank": 3, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:2390bb353c71bf0349b7a081", "table": "Affiliation", "label": "Aff (2026-02-28)", "source": "OALEX", "props": {"id": "affiliation:v1:2390bb353c71bf0349b7a081", "publication_id": "pub:doi:10.1016/j.robot.2026.105402", "author_id": "author:orcid:0000-0002-5842-1399", "organization_id": "org:ror:0075hvk77", "affiliation_date": "2026-02-28", "author_rank": 3, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:af701f5621568777efefbeaf", "table": "Affiliation", "label": "Aff (2023-09-24)", "source": "OALEX", "props": {"id": "affiliation:v1:af701f5621568777efefbeaf", "publication_id": "pub:doi:10.1109/itsc57777.2023.10422598", "author_id": "author:orcid:0000-0002-1958-1592", "organization_id": "org:ror:04y5kwa70", "affiliation_date": "2023-09-24", "author_rank": 1, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:840c6142ab6d6a6e8da2e3cc", "table": "Affiliation", "label": "Aff (2023-09-24)", "source": "OALEX", "props": {"id": "affiliation:v1:840c6142ab6d6a6e8da2e3cc", "publication_id": "pub:doi:10.1109/itsc57777.2023.10422598", "author_id": "author:orcid:0000-0002-1958-1592", "organization_id": "org:ror:02feahw73", "affiliation_date": "2023-09-24", "author_rank": 1, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:f6aeeb682399915231748f1d", "table": "Affiliation", "label": "Aff (2023-09-24)", "source": "OALEX", "props": {"id": "affiliation:v1:f6aeeb682399915231748f1d", "publication_id": "pub:doi:10.1109/itsc57777.2023.10422598", "author_id": "author:orcid:0000-0002-1958-1592", "organization_id": "org:ror:0075hvk77", "affiliation_date": "2023-09-24", "author_rank": 1, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:818323187263cc71ea8fa9c5", "table": "Affiliation", "label": "Aff (2023-09-24)", "source": "OALEX", "props": {"id": "affiliation:v1:818323187263cc71ea8fa9c5", "publication_id": "pub:doi:10.1109/itsc57777.2023.10422598", "author_id": "author:oalex:A5093918063", "organization_id": "org:ror:04y5kwa70", "affiliation_date": "2023-09-24", "author_rank": 2, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:46ba4c69e11580055578ba2e", "table": "Affiliation", "label": "Aff (2023-09-24)", "source": "OALEX", "props": {"id": "affiliation:v1:46ba4c69e11580055578ba2e", "publication_id": "pub:doi:10.1109/itsc57777.2023.10422598", "author_id": "author:oalex:A5093918063", "organization_id": "org:ror:02feahw73", "affiliation_date": "2023-09-24", "author_rank": 2, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:e8bac69570ed166c8632b9b3", "table": "Affiliation", "label": "Aff (2023-09-24)", "source": "OALEX", "props": {"id": "affiliation:v1:e8bac69570ed166c8632b9b3", "publication_id": "pub:doi:10.1109/itsc57777.2023.10422598", "author_id": "author:oalex:A5093918063", "organization_id": "org:ror:0075hvk77", "affiliation_date": "2023-09-24", "author_rank": 2, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:7fd86e6e49fd487f729d4a92", "table": "Affiliation", "label": "Aff (2023-09-24)", "source": "OALEX", "props": {"id": "affiliation:v1:7fd86e6e49fd487f729d4a92", "publication_id": "pub:doi:10.1109/itsc57777.2023.10422598", "author_id": "author:orcid:0000-0002-5842-1399", "organization_id": "org:ror:04y5kwa70", "affiliation_date": "2023-09-24", "author_rank": 3, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:23ac7dda409c91b4ab4dc054", "table": "Affiliation", "label": "Aff (2023-09-24)", "source": "OALEX", "props": {"id": "affiliation:v1:23ac7dda409c91b4ab4dc054", "publication_id": "pub:doi:10.1109/itsc57777.2023.10422598", "author_id": "author:orcid:0000-0002-5842-1399", "organization_id": "org:ror:02feahw73", "affiliation_date": "2023-09-24", "author_rank": 3, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:6fe22f26d76315373d1e7f3e", "table": "Affiliation", "label": "Aff (2023-09-24)", "source": "OALEX", "props": {"id": "affiliation:v1:6fe22f26d76315373d1e7f3e", "publication_id": "pub:doi:10.1109/itsc57777.2023.10422598", "author_id": "author:orcid:0000-0002-5842-1399", "organization_id": "org:ror:0075hvk77", "affiliation_date": "2023-09-24", "author_rank": 3, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:a040ba0e2ac0d10e7b40ff45", "table": "Affiliation", "label": "Aff (2024-07-08)", "source": "OALEX", "props": {"id": "affiliation:v1:a040ba0e2ac0d10e7b40ff45", "publication_id": "pub:doi:10.23919/fusion59988.2024.10706302", "author_id": "author:a1036d41d7adbb4b", "organization_id": "org:ror:04y5kwa70", "affiliation_date": "2024-07-08", "author_rank": 1, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:8430c857f84cd8bf91d431a1", "table": "Affiliation", "label": "Aff (2024-07-08)", "source": "OALEX", "props": {"id": "affiliation:v1:8430c857f84cd8bf91d431a1", "publication_id": "pub:doi:10.23919/fusion59988.2024.10706302", "author_id": "author:a1036d41d7adbb4b", "organization_id": "org:ror:02feahw73", "affiliation_date": "2024-07-08", "author_rank": 1, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:0e43b84a24953312a99f7796", "table": "Affiliation", "label": "Aff (2024-07-08)", "source": "OALEX", "props": {"id": "affiliation:v1:0e43b84a24953312a99f7796", "publication_id": "pub:doi:10.23919/fusion59988.2024.10706302", "author_id": "author:a1036d41d7adbb4b", "organization_id": "org:ror:0075hvk77", "affiliation_date": "2024-07-08", "author_rank": 1, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:492bd0a187f32e605d735fa6", "table": "Affiliation", "label": "Aff (2024-07-08)", "source": "OALEX", "props": {"id": "affiliation:v1:492bd0a187f32e605d735fa6", "publication_id": "pub:doi:10.23919/fusion59988.2024.10706302", "author_id": "author:orcid:0000-0002-1958-1592", "organization_id": "org:ror:04y5kwa70", "affiliation_date": "2024-07-08", "author_rank": 2, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:e17bc8644f0a23faf8f86031", "table": "Affiliation", "label": "Aff (2024-07-08)", "source": "OALEX", "props": {"id": "affiliation:v1:e17bc8644f0a23faf8f86031", "publication_id": "pub:doi:10.23919/fusion59988.2024.10706302", "author_id": "author:orcid:0000-0002-1958-1592", "organization_id": "org:ror:02feahw73", "affiliation_date": "2024-07-08", "author_rank": 2, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:e905226d21689021becabe69", "table": "Affiliation", "label": "Aff (2024-07-08)", "source": "OALEX", "props": {"id": "affiliation:v1:e905226d21689021becabe69", "publication_id": "pub:doi:10.23919/fusion59988.2024.10706302", "author_id": "author:orcid:0000-0002-1958-1592", "organization_id": "org:ror:0075hvk77", "affiliation_date": "2024-07-08", "author_rank": 2, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:64df2f6c7cc5a8ec619e944a", "table": "Affiliation", "label": "Aff (2025-07-07)", "source": "OALEX", "props": {"id": "affiliation:v1:64df2f6c7cc5a8ec619e944a", "publication_id": "pub:doi:10.23919/fusion65864.2025.11124118", "author_id": "author:a1036d41d7adbb4b", "organization_id": "org:ror:04y5kwa70", "affiliation_date": "2025-07-07", "author_rank": 1, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:72a8fd730e6c348133c2c8ca", "table": "Affiliation", "label": "Aff (2025-07-07)", "source": "OALEX", "props": {"id": "affiliation:v1:72a8fd730e6c348133c2c8ca", "publication_id": "pub:doi:10.23919/fusion65864.2025.11124118", "author_id": "author:a1036d41d7adbb4b", "organization_id": "org:ror:02feahw73", "affiliation_date": "2025-07-07", "author_rank": 1, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:b38ba6a42382a8e16e33c426", "table": "Affiliation", "label": "Aff (2025-07-07)", "source": "OALEX", "props": {"id": "affiliation:v1:b38ba6a42382a8e16e33c426", "publication_id": "pub:doi:10.23919/fusion65864.2025.11124118", "author_id": "author:a1036d41d7adbb4b", "organization_id": "org:ror:0075hvk77", "affiliation_date": "2025-07-07", "author_rank": 1, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:fe6becdb24146728f84f82d8", "table": "Affiliation", "label": "Aff (2025-07-07)", "source": "OALEX", "props": {"id": "affiliation:v1:fe6becdb24146728f84f82d8", "publication_id": "pub:doi:10.23919/fusion65864.2025.11124118", "author_id": "author:orcid:0000-0002-1958-1592", "organization_id": "org:ror:04y5kwa70", "affiliation_date": "2025-07-07", "author_rank": 2, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:3a9152914fc1e179fafac5bf", "table": "Affiliation", "label": "Aff (2025-07-07)", "source": "OALEX", "props": {"id": "affiliation:v1:3a9152914fc1e179fafac5bf", "publication_id": "pub:doi:10.23919/fusion65864.2025.11124118", "author_id": "author:orcid:0000-0002-1958-1592", "organization_id": "org:ror:02feahw73", "affiliation_date": "2025-07-07", "author_rank": 2, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:c5315527a0e231a695efc409", "table": "Affiliation", "label": "Aff (2025-07-07)", "source": "OALEX", "props": {"id": "affiliation:v1:c5315527a0e231a695efc409", "publication_id": "pub:doi:10.23919/fusion65864.2025.11124118", "author_id": "author:orcid:0000-0002-1958-1592", "organization_id": "org:ror:0075hvk77", "affiliation_date": "2025-07-07", "author_rank": 2, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:09c8243b35a495beec23b006", "table": "Affiliation", "label": "Aff (2024-10-14)", "source": "OALEX", "props": {"id": "affiliation:v1:09c8243b35a495beec23b006", "publication_id": "pub:doi:10.1109/iros58592.2024.10801783", "author_id": "author:orcid:0000-0002-1941-2481", "organization_id": "org:ror:04y5kwa70", "affiliation_date": "2024-10-14", "author_rank": 1, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:fcb76da121052150a81721d5", "table": "Affiliation", "label": "Aff (2024-10-14)", "source": "OALEX", "props": {"id": "affiliation:v1:fcb76da121052150a81721d5", "publication_id": "pub:doi:10.1109/iros58592.2024.10801783", "author_id": "author:orcid:0000-0002-1941-2481", "organization_id": "org:ror:02feahw73", "affiliation_date": "2024-10-14", "author_rank": 1, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:0789d888262adc4dc88ba9f3", "table": "Affiliation", "label": "Aff (2024-10-14)", "source": "OALEX", "props": {"id": "affiliation:v1:0789d888262adc4dc88ba9f3", "publication_id": "pub:doi:10.1109/iros58592.2024.10801783", "author_id": "author:orcid:0000-0002-1941-2481", "organization_id": "org:ror:0075hvk77", "affiliation_date": "2024-10-14", "author_rank": 1, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:293f726bc71fa32cde4c4341", "table": "Affiliation", "label": "Aff (2024-10-14)", "source": "OALEX", "props": {"id": "affiliation:v1:293f726bc71fa32cde4c4341", "publication_id": "pub:doi:10.1109/iros58592.2024.10801783", "author_id": "author:orcid:0000-0002-1958-1592", "organization_id": "org:ror:04y5kwa70", "affiliation_date": "2024-10-14", "author_rank": 2, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:f6253e930736c0d4496cba43", "table": "Affiliation", "label": "Aff (2024-10-14)", "source": "OALEX", "props": {"id": "affiliation:v1:f6253e930736c0d4496cba43", "publication_id": "pub:doi:10.1109/iros58592.2024.10801783", "author_id": "author:orcid:0000-0002-1958-1592", "organization_id": "org:ror:02feahw73", "affiliation_date": "2024-10-14", "author_rank": 2, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:db1844774c1bec97aa48a5da", "table": "Affiliation", "label": "Aff (2024-10-14)", "source": "OALEX", "props": {"id": "affiliation:v1:db1844774c1bec97aa48a5da", "publication_id": "pub:doi:10.1109/iros58592.2024.10801783", "author_id": "author:orcid:0000-0002-1958-1592", "organization_id": "org:ror:0075hvk77", "affiliation_date": "2024-10-14", "author_rank": 2, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:33afb8cc0d3f81ea54e87ea6", "table": "Affiliation", "label": "Aff (2024-10-14)", "source": "OALEX", "props": {"id": "affiliation:v1:33afb8cc0d3f81ea54e87ea6", "publication_id": "pub:doi:10.1109/iros58592.2024.10801783", "author_id": "author:orcid:0000-0002-5842-1399", "organization_id": "org:ror:04y5kwa70", "affiliation_date": "2024-10-14", "author_rank": 3, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:cae696b39a04e2ebfe8e83b9", "table": "Affiliation", "label": "Aff (2024-10-14)", "source": "OALEX", "props": {"id": "affiliation:v1:cae696b39a04e2ebfe8e83b9", "publication_id": "pub:doi:10.1109/iros58592.2024.10801783", "author_id": "author:orcid:0000-0002-5842-1399", "organization_id": "org:ror:02feahw73", "affiliation_date": "2024-10-14", "author_rank": 3, "is_corresponding": false, "source": "OALEX"}}, {"id": "affiliation:v1:0dd0d6431c64758b649948d3", "table": "Affiliation", "label": "Aff (2024-10-14)", "source": "OALEX", "props": {"id": "affiliation:v1:0dd0d6431c64758b649948d3", "publication_id": "pub:doi:10.1109/iros58592.2024.10801783", "author_id": "author:orcid:0000-0002-5842-1399", "organization_id": "org:ror:0075hvk77", "affiliation_date": "2024-10-14", "author_rank": 3, "is_corresponding": false, "source": "OALEX"}}, {"id": "domain:oalex:topic:T10191", "table": "Domain", "label": "Robotics and Sensor-Based Lo…", "source": "OALEX", "props": {"id": "domain:oalex:topic:T10191", "name": "Robotics and Sensor-Based Localization", "level": "topic", "scheme": "OpenAlexTopics", "source": "OALEX"}}, {"id": "domain:oalex:topic:T11325", "table": "Domain", "label": "Inertial Sensor and Navigati…", "source": "OALEX", "props": {"id": "domain:oalex:topic:T11325", "name": "Inertial Sensor and Navigation", "level": "topic", "scheme": "OpenAlexTopics", "source": "OALEX"}}, {"id": "domain:oalex:topic:T10711", "table": "Domain", "label": "Target Tracking and Data Fus…", "source": "OALEX", "props": {"id": "domain:oalex:topic:T10711", "name": "Target Tracking and Data Fusion in Sensor Networks", "level": "topic", "scheme": "OpenAlexTopics", "source": "OALEX"}}, {"id": "domain:oalex:domain:3", "table": "Domain", "label": "Physical Sciences", "source": "OALEX", "props": {"id": "domain:oalex:domain:3", "name": "Physical Sciences", "level": "domain", "scheme": "OpenAlexTopics", "source": "OALEX"}}, {"id": "domain:oalex:field:17", "table": "Domain", "label": "Computer Science", "source": "OALEX", "props": {"id": "domain:oalex:field:17", "name": "Computer Science", "level": "field", "scheme": "OpenAlexTopics", "source": "OALEX"}}, {"id": "domain:oalex:subfield:1707", "table": "Domain", "label": "Computer Vision and Pattern …", "source": "OALEX", "props": {"id": "domain:oalex:subfield:1707", "name": "Computer Vision and Pattern Recognition", "level": "subfield", "scheme": "OpenAlexTopics", "source": "OALEX"}}, {"id": "domain:oalex:subfield:1702", "table": "Domain", "label": "Artificial Intelligence", "source": "OALEX", "props": {"id": "domain:oalex:subfield:1702", "name": "Artificial Intelligence", "level": "subfield", "scheme": "OpenAlexTopics", "source": "OALEX"}}, {"id": "domain:oalex:field:22", "table": "Domain", "label": "Engineering", "source": "OALEX", "props": {"id": "domain:oalex:field:22", "name": "Engineering", "level": "field", "scheme": "OpenAlexTopics", "source": "OALEX"}}, {"id": "domain:oalex:subfield:2202", "table": "Domain", "label": "Aerospace Engineering", "source": "OALEX", "props": {"id": "domain:oalex:subfield:2202", "name": "Aerospace Engineering", "level": "subfield", "scheme": "OpenAlexTopics", "source": "OALEX"}}, {"id": "domain:oalex:subfield:2203", "table": "Domain", "label": "Automotive Engineering", "source": "OALEX", "props": {"id": "domain:oalex:subfield:2203", "name": "Automotive Engineering", "level": "subfield", "scheme": "OpenAlexTopics", "source": "OALEX"}}, {"id": "domain:oalex:topic:T11099", "table": "Domain", "label": "Autonomous Vehicle Technolog…", "source": "OALEX", "props": {"id": "domain:oalex:topic:T11099", "name": "Autonomous Vehicle Technology and Safety", "level": "topic", "scheme": "OpenAlexTopics", "source": "OALEX"}}], "edges": [{"source": "pub:doi:10.1016/j.robot.2026.105402", "target": "journal:S133768115", "rel": "PUBLISHED_IN", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "pub:doi:10.1109/itsc57777.2023.10422598", "target": "conference:S4363607737", "rel": "PRESENTED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "pub:doi:10.23919/fusion59988.2024.10706302", "target": "conference:S4363608153", "rel": "PRESENTED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "pub:doi:10.23919/fusion65864.2025.11124118", "target": "conference:S4363608153", "rel": "PRESENTED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "pub:doi:10.1109/iros58592.2024.10801783", "target": "conference:S4393918188", "rel": "PRESENTED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "org:ror:0075hvk77", "target": "org:ror:04y5kwa70", "rel": "PART_OF", "dataSource": "ROR", "props": {"source": "ROR"}}, {"source": "author:orcid:0000-0002-1941-2481", "target": "pub:doi:10.1016/j.robot.2026.105402", "rel": "AUTHORED", "dataSource": "OALEX", "props": {"author_rank": 1, "is_corresponding": true, "source": "OALEX"}}, {"source": "author:orcid:0000-0002-1958-1592", "target": "pub:doi:10.1016/j.robot.2026.105402", "rel": "AUTHORED", "dataSource": "OALEX", "props": {"author_rank": 2, "is_corresponding": false, "source": "OALEX"}}, {"source": "author:orcid:0000-0002-5842-1399", "target": "pub:doi:10.1016/j.robot.2026.105402", "rel": "AUTHORED", "dataSource": "OALEX", "props": {"author_rank": 3, "is_corresponding": false, "source": "OALEX"}}, {"source": "author:orcid:0000-0002-1958-1592", "target": "pub:doi:10.1109/itsc57777.2023.10422598", "rel": "AUTHORED", "dataSource": "OALEX", "props": {"author_rank": 1, "is_corresponding": false, "source": "OALEX"}}, {"source": "author:oalex:A5093918063", "target": "pub:doi:10.1109/itsc57777.2023.10422598", "rel": "AUTHORED", "dataSource": "OALEX", "props": {"author_rank": 2, "is_corresponding": false, "source": "OALEX"}}, {"source": "author:orcid:0000-0002-5842-1399", "target": "pub:doi:10.1109/itsc57777.2023.10422598", "rel": "AUTHORED", "dataSource": "OALEX", "props": {"author_rank": 3, "is_corresponding": false, "source": "OALEX"}}, {"source": "author:a1036d41d7adbb4b", "target": "pub:doi:10.23919/fusion59988.2024.10706302", "rel": "AUTHORED", "dataSource": "OALEX", "props": {"author_rank": 1, "is_corresponding": false, "source": "OALEX"}}, {"source": "author:orcid:0000-0002-1958-1592", "target": "pub:doi:10.23919/fusion59988.2024.10706302", "rel": "AUTHORED", "dataSource": "OALEX", "props": {"author_rank": 2, "is_corresponding": false, "source": "OALEX"}}, {"source": "author:a1036d41d7adbb4b", "target": "pub:doi:10.23919/fusion65864.2025.11124118", "rel": "AUTHORED", "dataSource": "OALEX", "props": {"author_rank": 1, "is_corresponding": false, "source": "OALEX"}}, {"source": "author:orcid:0000-0002-1958-1592", "target": "pub:doi:10.23919/fusion65864.2025.11124118", "rel": "AUTHORED", "dataSource": "OALEX", "props": {"author_rank": 2, "is_corresponding": false, "source": "OALEX"}}, {"source": "author:orcid:0000-0002-1941-2481", "target": "pub:doi:10.1109/iros58592.2024.10801783", "rel": "AUTHORED", "dataSource": "OALEX", "props": {"author_rank": 1, "is_corresponding": false, "source": "OALEX"}}, {"source": "author:orcid:0000-0002-1958-1592", "target": "pub:doi:10.1109/iros58592.2024.10801783", "rel": "AUTHORED", "dataSource": "OALEX", "props": {"author_rank": 2, "is_corresponding": false, "source": "OALEX"}}, {"source": "author:orcid:0000-0002-5842-1399", "target": "pub:doi:10.1109/iros58592.2024.10801783", "rel": "AUTHORED", "dataSource": "OALEX", "props": {"author_rank": 3, "is_corresponding": false, "source": "OALEX"}}, {"source": "author:orcid:0000-0002-1941-2481", "target": "affiliation:v1:4e4e5d7fe5a5b52d5ceceb3e", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:orcid:0000-0002-1941-2481", "target": "affiliation:v1:979a297957b77b3a45070878", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:orcid:0000-0002-1941-2481", "target": "affiliation:v1:763299f99f782ac26b393afe", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:orcid:0000-0002-1958-1592", "target": "affiliation:v1:f8182f1d67ee3817a44a00f7", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:orcid:0000-0002-1958-1592", "target": "affiliation:v1:bd50f80ccaf7839e54972e39", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:orcid:0000-0002-1958-1592", "target": "affiliation:v1:d877dd2679243418813f5585", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:orcid:0000-0002-5842-1399", "target": "affiliation:v1:e4a2e5f6bbf278b9ef619f4a", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:orcid:0000-0002-5842-1399", "target": "affiliation:v1:53cd97d78ed96dd11790ff65", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:orcid:0000-0002-5842-1399", "target": "affiliation:v1:2390bb353c71bf0349b7a081", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:orcid:0000-0002-1958-1592", "target": "affiliation:v1:af701f5621568777efefbeaf", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:orcid:0000-0002-1958-1592", "target": "affiliation:v1:840c6142ab6d6a6e8da2e3cc", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:orcid:0000-0002-1958-1592", "target": "affiliation:v1:f6aeeb682399915231748f1d", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:oalex:A5093918063", "target": "affiliation:v1:818323187263cc71ea8fa9c5", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:oalex:A5093918063", "target": "affiliation:v1:46ba4c69e11580055578ba2e", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:oalex:A5093918063", "target": "affiliation:v1:e8bac69570ed166c8632b9b3", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:orcid:0000-0002-5842-1399", "target": "affiliation:v1:7fd86e6e49fd487f729d4a92", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:orcid:0000-0002-5842-1399", "target": "affiliation:v1:23ac7dda409c91b4ab4dc054", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:orcid:0000-0002-5842-1399", "target": "affiliation:v1:6fe22f26d76315373d1e7f3e", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:a1036d41d7adbb4b", "target": "affiliation:v1:a040ba0e2ac0d10e7b40ff45", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:a1036d41d7adbb4b", "target": "affiliation:v1:8430c857f84cd8bf91d431a1", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:a1036d41d7adbb4b", "target": "affiliation:v1:0e43b84a24953312a99f7796", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:orcid:0000-0002-1958-1592", "target": "affiliation:v1:492bd0a187f32e605d735fa6", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:orcid:0000-0002-1958-1592", "target": "affiliation:v1:e17bc8644f0a23faf8f86031", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:orcid:0000-0002-1958-1592", "target": "affiliation:v1:e905226d21689021becabe69", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:a1036d41d7adbb4b", "target": "affiliation:v1:64df2f6c7cc5a8ec619e944a", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:a1036d41d7adbb4b", "target": "affiliation:v1:72a8fd730e6c348133c2c8ca", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:a1036d41d7adbb4b", "target": "affiliation:v1:b38ba6a42382a8e16e33c426", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:orcid:0000-0002-1958-1592", "target": "affiliation:v1:fe6becdb24146728f84f82d8", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:orcid:0000-0002-1958-1592", "target": "affiliation:v1:3a9152914fc1e179fafac5bf", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:orcid:0000-0002-1958-1592", "target": "affiliation:v1:c5315527a0e231a695efc409", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:orcid:0000-0002-1941-2481", "target": "affiliation:v1:09c8243b35a495beec23b006", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:orcid:0000-0002-1941-2481", "target": "affiliation:v1:fcb76da121052150a81721d5", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:orcid:0000-0002-1941-2481", "target": "affiliation:v1:0789d888262adc4dc88ba9f3", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:orcid:0000-0002-1958-1592", "target": "affiliation:v1:293f726bc71fa32cde4c4341", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:orcid:0000-0002-1958-1592", "target": "affiliation:v1:f6253e930736c0d4496cba43", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:orcid:0000-0002-1958-1592", "target": "affiliation:v1:db1844774c1bec97aa48a5da", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:orcid:0000-0002-5842-1399", "target": "affiliation:v1:33afb8cc0d3f81ea54e87ea6", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:orcid:0000-0002-5842-1399", "target": "affiliation:v1:cae696b39a04e2ebfe8e83b9", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:orcid:0000-0002-5842-1399", "target": "affiliation:v1:0dd0d6431c64758b649948d3", "rel": "HOLDS_AFFILIATION", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:763299f99f782ac26b393afe", "target": "org:ror:0075hvk77", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:d877dd2679243418813f5585", "target": "org:ror:0075hvk77", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:2390bb353c71bf0349b7a081", "target": "org:ror:0075hvk77", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:f6aeeb682399915231748f1d", "target": "org:ror:0075hvk77", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:e8bac69570ed166c8632b9b3", "target": "org:ror:0075hvk77", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:6fe22f26d76315373d1e7f3e", "target": "org:ror:0075hvk77", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:0e43b84a24953312a99f7796", "target": "org:ror:0075hvk77", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:e905226d21689021becabe69", "target": "org:ror:0075hvk77", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:b38ba6a42382a8e16e33c426", "target": "org:ror:0075hvk77", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:c5315527a0e231a695efc409", "target": "org:ror:0075hvk77", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:0789d888262adc4dc88ba9f3", "target": "org:ror:0075hvk77", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:db1844774c1bec97aa48a5da", "target": "org:ror:0075hvk77", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:0dd0d6431c64758b649948d3", "target": "org:ror:0075hvk77", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:4e4e5d7fe5a5b52d5ceceb3e", "target": "org:ror:04y5kwa70", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:f8182f1d67ee3817a44a00f7", "target": "org:ror:04y5kwa70", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:e4a2e5f6bbf278b9ef619f4a", "target": "org:ror:04y5kwa70", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:af701f5621568777efefbeaf", "target": "org:ror:04y5kwa70", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:818323187263cc71ea8fa9c5", "target": "org:ror:04y5kwa70", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:7fd86e6e49fd487f729d4a92", "target": "org:ror:04y5kwa70", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:a040ba0e2ac0d10e7b40ff45", "target": "org:ror:04y5kwa70", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:492bd0a187f32e605d735fa6", "target": "org:ror:04y5kwa70", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:64df2f6c7cc5a8ec619e944a", "target": "org:ror:04y5kwa70", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:fe6becdb24146728f84f82d8", "target": "org:ror:04y5kwa70", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:09c8243b35a495beec23b006", "target": "org:ror:04y5kwa70", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:293f726bc71fa32cde4c4341", "target": "org:ror:04y5kwa70", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:33afb8cc0d3f81ea54e87ea6", "target": "org:ror:04y5kwa70", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:979a297957b77b3a45070878", "target": "org:ror:02feahw73", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:bd50f80ccaf7839e54972e39", "target": "org:ror:02feahw73", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:53cd97d78ed96dd11790ff65", "target": "org:ror:02feahw73", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:840c6142ab6d6a6e8da2e3cc", "target": "org:ror:02feahw73", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:46ba4c69e11580055578ba2e", "target": "org:ror:02feahw73", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:23ac7dda409c91b4ab4dc054", "target": "org:ror:02feahw73", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:8430c857f84cd8bf91d431a1", "target": "org:ror:02feahw73", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:e17bc8644f0a23faf8f86031", "target": "org:ror:02feahw73", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:72a8fd730e6c348133c2c8ca", "target": "org:ror:02feahw73", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:3a9152914fc1e179fafac5bf", "target": "org:ror:02feahw73", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:fcb76da121052150a81721d5", "target": "org:ror:02feahw73", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:f6253e930736c0d4496cba43", "target": "org:ror:02feahw73", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:cae696b39a04e2ebfe8e83b9", "target": "org:ror:02feahw73", "rel": "AFFILIATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:4e4e5d7fe5a5b52d5ceceb3e", "target": "pub:doi:10.1016/j.robot.2026.105402", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:979a297957b77b3a45070878", "target": "pub:doi:10.1016/j.robot.2026.105402", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:763299f99f782ac26b393afe", "target": "pub:doi:10.1016/j.robot.2026.105402", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:f8182f1d67ee3817a44a00f7", "target": "pub:doi:10.1016/j.robot.2026.105402", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:bd50f80ccaf7839e54972e39", "target": "pub:doi:10.1016/j.robot.2026.105402", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:d877dd2679243418813f5585", "target": "pub:doi:10.1016/j.robot.2026.105402", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:e4a2e5f6bbf278b9ef619f4a", "target": "pub:doi:10.1016/j.robot.2026.105402", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:53cd97d78ed96dd11790ff65", "target": "pub:doi:10.1016/j.robot.2026.105402", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:2390bb353c71bf0349b7a081", "target": "pub:doi:10.1016/j.robot.2026.105402", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:af701f5621568777efefbeaf", "target": "pub:doi:10.1109/itsc57777.2023.10422598", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:840c6142ab6d6a6e8da2e3cc", "target": "pub:doi:10.1109/itsc57777.2023.10422598", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:f6aeeb682399915231748f1d", "target": "pub:doi:10.1109/itsc57777.2023.10422598", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:818323187263cc71ea8fa9c5", "target": "pub:doi:10.1109/itsc57777.2023.10422598", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:46ba4c69e11580055578ba2e", "target": "pub:doi:10.1109/itsc57777.2023.10422598", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:e8bac69570ed166c8632b9b3", "target": "pub:doi:10.1109/itsc57777.2023.10422598", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:7fd86e6e49fd487f729d4a92", "target": "pub:doi:10.1109/itsc57777.2023.10422598", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:23ac7dda409c91b4ab4dc054", "target": "pub:doi:10.1109/itsc57777.2023.10422598", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:6fe22f26d76315373d1e7f3e", "target": "pub:doi:10.1109/itsc57777.2023.10422598", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:a040ba0e2ac0d10e7b40ff45", "target": "pub:doi:10.23919/fusion59988.2024.10706302", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:8430c857f84cd8bf91d431a1", "target": "pub:doi:10.23919/fusion59988.2024.10706302", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:0e43b84a24953312a99f7796", "target": "pub:doi:10.23919/fusion59988.2024.10706302", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:492bd0a187f32e605d735fa6", "target": "pub:doi:10.23919/fusion59988.2024.10706302", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:e17bc8644f0a23faf8f86031", "target": "pub:doi:10.23919/fusion59988.2024.10706302", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:e905226d21689021becabe69", "target": "pub:doi:10.23919/fusion59988.2024.10706302", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:64df2f6c7cc5a8ec619e944a", "target": "pub:doi:10.23919/fusion65864.2025.11124118", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:72a8fd730e6c348133c2c8ca", "target": "pub:doi:10.23919/fusion65864.2025.11124118", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:b38ba6a42382a8e16e33c426", "target": "pub:doi:10.23919/fusion65864.2025.11124118", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:fe6becdb24146728f84f82d8", "target": "pub:doi:10.23919/fusion65864.2025.11124118", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:3a9152914fc1e179fafac5bf", "target": "pub:doi:10.23919/fusion65864.2025.11124118", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:c5315527a0e231a695efc409", "target": "pub:doi:10.23919/fusion65864.2025.11124118", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:09c8243b35a495beec23b006", "target": "pub:doi:10.1109/iros58592.2024.10801783", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:fcb76da121052150a81721d5", "target": "pub:doi:10.1109/iros58592.2024.10801783", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:0789d888262adc4dc88ba9f3", "target": "pub:doi:10.1109/iros58592.2024.10801783", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:293f726bc71fa32cde4c4341", "target": "pub:doi:10.1109/iros58592.2024.10801783", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:f6253e930736c0d4496cba43", "target": "pub:doi:10.1109/iros58592.2024.10801783", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:db1844774c1bec97aa48a5da", "target": "pub:doi:10.1109/iros58592.2024.10801783", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:33afb8cc0d3f81ea54e87ea6", "target": "pub:doi:10.1109/iros58592.2024.10801783", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:cae696b39a04e2ebfe8e83b9", "target": "pub:doi:10.1109/iros58592.2024.10801783", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "affiliation:v1:0dd0d6431c64758b649948d3", "target": "pub:doi:10.1109/iros58592.2024.10801783", "rel": "RECORDED_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "pub:doi:10.1016/j.robot.2026.105402", "target": "project:ANR-21-CE33-0012", "rel": "ASSOCIATED_WITH", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "pub:doi:10.1109/itsc57777.2023.10422598", "target": "project:ANR-21-CE33-0012", "rel": "ASSOCIATED_WITH", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "pub:doi:10.23919/fusion59988.2024.10706302", "target": "project:ANR-21-CE33-0012", "rel": "ASSOCIATED_WITH", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "pub:doi:10.23919/fusion65864.2025.11124118", "target": "project:ANR-21-CE33-0012", "rel": "ASSOCIATED_WITH", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "pub:doi:10.1109/iros58592.2024.10801783", "target": "project:ANR-21-CE33-0012", "rel": "ASSOCIATED_WITH", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "pub:doi:10.1016/j.robot.2026.105402", "target": "grant:ANR-21-CE33-0012", "rel": "FUNDED_BY", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "pub:doi:10.1109/itsc57777.2023.10422598", "target": "grant:ANR-21-CE33-0012", "rel": "FUNDED_BY", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "pub:doi:10.23919/fusion59988.2024.10706302", "target": "grant:ANR-21-CE33-0012", "rel": "FUNDED_BY", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "pub:doi:10.23919/fusion65864.2025.11124118", "target": "grant:ANR-21-CE33-0012", "rel": "FUNDED_BY", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "pub:doi:10.1109/iros58592.2024.10801783", "target": "grant:ANR-21-CE33-0012", "rel": "FUNDED_BY", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "org:ror:00rbzpz17", "target": "project:ANR-21-CE33-0012", "rel": "FUNDS", "dataSource": "OAIRE", "props": {"source": "OAIRE"}}, {"source": "org:ror:00rbzpz17", "target": "grant:ANR-21-CE33-0012", "rel": "AWARDS", "dataSource": "OAIRE", "props": {"source": "OAIRE"}}, {"source": "grant:ANR-21-CE33-0012", "target": "org:ror:0075hvk77", "rel": "AWARD", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "grant:ANR-21-CE33-0012", "target": "project:ANR-21-CE33-0012", "rel": "SUPPORTS", "dataSource": "OAIRE", "props": {"source": "OAIRE"}}, {"source": "org:ror:0075hvk77", "target": "project:ANR-21-CE33-0012", "rel": "PARTICIPATES_IN_PROJECT", "dataSource": "OAIRE", "props": {"role": "partner_lab", "source": "OAIRE"}}, {"source": "org:ror:04y5kwa70", "target": "project:ANR-21-CE33-0012", "rel": "PARTICIPATES_IN_PROJECT", "dataSource": "OAIRE", "props": {"role": "coordinator", "source": "OAIRE"}}, {"source": "author:orcid:0000-0002-1941-2481", "target": "project:ANR-21-CE33-0012", "rel": "PARTICIPATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:orcid:0000-0002-1958-1592", "target": "project:ANR-21-CE33-0012", "rel": "PARTICIPATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:orcid:0000-0002-5842-1399", "target": "project:ANR-21-CE33-0012", "rel": "PARTICIPATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:oalex:A5093918063", "target": "project:ANR-21-CE33-0012", "rel": "PARTICIPATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:a1036d41d7adbb4b", "target": "project:ANR-21-CE33-0012", "rel": "PARTICIPATED_AT", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "author:orcid:0000-0002-1958-1592", "target": "project:ANR-21-CE33-0012", "rel": "IS_RESPONSIBLE_FOR", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "pub:doi:10.1016/j.robot.2026.105402", "target": "domain:oalex:topic:T10191", "rel": "COVERS_DOMAIN", "dataSource": "OALEX", "props": {"score": 0.9984999895095825, "source": "OALEX"}}, {"source": "pub:doi:10.1016/j.robot.2026.105402", "target": "domain:oalex:topic:T11325", "rel": "COVERS_DOMAIN", "dataSource": "OALEX", "props": {"score": 0.00019999999494757503, "source": "OALEX"}}, {"source": "pub:doi:10.1016/j.robot.2026.105402", "target": "domain:oalex:topic:T10711", "rel": "COVERS_DOMAIN", "dataSource": "OALEX", "props": {"score": 0.0008999999845400453, "source": "OALEX"}}, {"source": "pub:doi:10.1109/itsc57777.2023.10422598", "target": "domain:oalex:topic:T10191", "rel": "COVERS_DOMAIN", "dataSource": "OALEX", "props": {"score": 0.5971999764442444, "source": "OALEX"}}, {"source": "pub:doi:10.23919/fusion59988.2024.10706302", "target": "domain:oalex:topic:T10191", "rel": "COVERS_DOMAIN", "dataSource": "OALEX", "props": {"score": 0.12049999833106995, "source": "OALEX"}}, {"source": "pub:doi:10.23919/fusion65864.2025.11124118", "target": "domain:oalex:topic:T10191", "rel": "COVERS_DOMAIN", "dataSource": "OALEX", "props": {"score": 0.17910000681877136, "source": "OALEX"}}, {"source": "pub:doi:10.1109/iros58592.2024.10801783", "target": "domain:oalex:topic:T10191", "rel": "COVERS_DOMAIN", "dataSource": "OALEX", "props": {"score": 0.9990000128746033, "source": "OALEX"}}, {"source": "pub:doi:10.1109/itsc57777.2023.10422598", "target": "domain:oalex:topic:T11325", "rel": "COVERS_DOMAIN", "dataSource": "OALEX", "props": {"score": 0.27250000834465027, "source": "OALEX"}}, {"source": "pub:doi:10.23919/fusion59988.2024.10706302", "target": "domain:oalex:topic:T11325", "rel": "COVERS_DOMAIN", "dataSource": "OALEX", "props": {"score": 0.3799000084400177, "source": "OALEX"}}, {"source": "pub:doi:10.23919/fusion65864.2025.11124118", "target": "domain:oalex:topic:T11325", "rel": "COVERS_DOMAIN", "dataSource": "OALEX", "props": {"score": 0.5112000107765198, "source": "OALEX"}}, {"source": "pub:doi:10.1109/itsc57777.2023.10422598", "target": "domain:oalex:topic:T10711", "rel": "COVERS_DOMAIN", "dataSource": "OALEX", "props": {"score": 0.10080000013113022, "source": "OALEX"}}, {"source": "pub:doi:10.23919/fusion59988.2024.10706302", "target": "domain:oalex:topic:T10711", "rel": "COVERS_DOMAIN", "dataSource": "OALEX", "props": {"score": 0.4740999937057495, "source": "OALEX"}}, {"source": "pub:doi:10.23919/fusion65864.2025.11124118", "target": "domain:oalex:topic:T10711", "rel": "COVERS_DOMAIN", "dataSource": "OALEX", "props": {"score": 0.2777999937534332, "source": "OALEX"}}, {"source": "pub:doi:10.1109/iros58592.2024.10801783", "target": "domain:oalex:topic:T10711", "rel": "COVERS_DOMAIN", "dataSource": "OALEX", "props": {"score": 9.999999747378752e-05, "source": "OALEX"}}, {"source": "pub:doi:10.1109/iros58592.2024.10801783", "target": "domain:oalex:topic:T11099", "rel": "COVERS_DOMAIN", "dataSource": "OALEX", "props": {"score": 0.0003000000142492354, "source": "OALEX"}}, {"source": "project:ANR-21-CE33-0012", "target": "domain:oalex:topic:T10191", "rel": "TARGETS_DOMAIN", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "project:ANR-21-CE33-0012", "target": "domain:oalex:topic:T11325", "rel": "TARGETS_DOMAIN", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "project:ANR-21-CE33-0012", "target": "domain:oalex:topic:T10711", "rel": "TARGETS_DOMAIN", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "domain:oalex:field:22", "target": "domain:oalex:domain:3", "rel": "SUBDOMAIN_OF", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "domain:oalex:field:17", "target": "domain:oalex:domain:3", "rel": "SUBDOMAIN_OF", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "domain:oalex:subfield:1702", "target": "domain:oalex:field:17", "rel": "SUBDOMAIN_OF", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "domain:oalex:subfield:1707", "target": "domain:oalex:field:17", "rel": "SUBDOMAIN_OF", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "domain:oalex:topic:T10191", "target": "domain:oalex:subfield:1707", "rel": "SUBDOMAIN_OF", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "domain:oalex:topic:T10711", "target": "domain:oalex:subfield:1702", "rel": "SUBDOMAIN_OF", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "domain:oalex:subfield:2203", "target": "domain:oalex:field:22", "rel": "SUBDOMAIN_OF", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "domain:oalex:subfield:2202", "target": "domain:oalex:field:22", "rel": "SUBDOMAIN_OF", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "domain:oalex:topic:T11325", "target": "domain:oalex:subfield:2202", "rel": "SUBDOMAIN_OF", "dataSource": "OALEX", "props": {"source": "OALEX"}}, {"source": "domain:oalex:topic:T11099", "target": "domain:oalex:subfield:2203", "rel": "SUBDOMAIN_OF", "dataSource": "OALEX", "props": {"source": "OALEX"}}]};
+const PRESET_QUERIES = [{"title": "Financiamento ANR → Grant → ToICar", "title_fr": "Financement ANR → Grant → ToICar", "title_en": "ANR → Grant → ToICar Funding", "desc": "FundingAgency -[:FUNDS]-> Project + Grant (Luyen)", "desc_fr": "FundingAgency -[:FUNDS]-> Project + Grant (Luyen)", "desc_en": "FundingAgency -[:FUNDS]-> Project + Grant (Luyen)", "query": "MATCH (f:FundingAgency)-[rf:FUNDS]->(p:Project {reference: 'ANR-21-CE33-0012'})\nOPTIONAL MATCH (f)-[:AWARDS]->(g:Grant)-[:SUPPORTS]->(p)\nRETURN f, g, p, f.name AS funder, g.openalex_award_id AS award_id, g.start_date AS start_date, g.end_date AS end_date"}, {"title": "5 Publicações do ToICar (Journal / Conference)", "title_fr": "5 Publications de ToICar (Journal / Conférence)", "title_en": "5 ToICar Publications (Journal / Conference)", "desc": "JournalArticle -> Journal e ConferencePaper -> Conference", "desc_fr": "JournalArticle -> Journal et ConferencePaper -> Conference", "desc_en": "JournalArticle -> Journal and ConferencePaper -> Conference", "query": "MATCH (pub)-[r:ASSOCIATED_WITH]->(p:Project {reference: 'ANR-21-CE33-0012'})\nOPTIONAL MATCH (pub)-[:PUBLISHED_IN]->(j:Journal)\nOPTIONAL MATCH (pub)-[:PRESENTED_AT]->(c:Conference)\nRETURN pub, p, j, c, label(pub) AS class_type, pub.publication_date AS date, pub.title AS title, COALESCE(j.title, c.title, '—') AS container, pub.citation_count AS citations\nORDER BY pub.publication_date DESC"}, {"title": "1 Artigo: Author + Affiliation + Date + University / Lab", "title_fr": "1 Article : Auteur + Affiliation + Date + Université / Labo", "title_en": "1 Paper: Author + Affiliation + Date + University / Lab", "desc": "Modelo temporal pedido por Marie-Hélène Abel", "desc_fr": "Modèle temporel demandé par Marie-Hélène Abel", "desc_en": "Temporal model requested by Marie-Hélène Abel", "query": "MATCH (author:Author)-[:AUTHORED]->(pub)-[:ASSOCIATED_WITH]->(proj:Project {reference: 'ANR-21-CE33-0012'})\nMATCH (author)-[:HOLDS_AFFILIATION]->(aff:Affiliation)-[:RECORDED_FOR]->(pub)\nMATCH (aff)-[:AFFILIATED_AT]->(org)\nWHERE pub.publication_date = '2023-09-24'\nRETURN author, aff, org, pub, author.full_name AS author_name, aff.affiliation_date AS date, org.name AS organization, label(org) AS org_class, org.ror AS ror\nORDER BY aff.author_rank ASC"}, {"title": "Autores da UTC no ToICar", "title_fr": "Auteurs de l'UTC dans ToICar", "title_en": "UTC Authors in ToICar", "desc": "Author (is_utc_primary = true) e suas publicações", "desc_fr": "Author (is_utc_primary = true) et leurs publications", "desc_en": "Author (is_utc_primary = true) and their publications", "query": "MATCH (author:Author {is_utc_primary: true})-[:AUTHORED]->(pub)\nRETURN author, pub, author.full_name AS researcher, label(pub) AS pub_class, pub.publication_date AS date, pub.title AS title\nORDER BY pub.publication_date DESC"}, {"title": "Domínios e Hierarquia (SUBDOMAIN_OF)", "title_fr": "Domaines et Hiérarchie (SUBDOMAIN_OF)", "title_en": "Domains & Hierarchy (SUBDOMAIN_OF)", "desc": "Áreas científicas cobertas pelas publicações do ToICar", "desc_fr": "Domaines scientifiques couverts par les publications ToICar", "desc_en": "Scientific domains covered by ToICar publications", "query": "MATCH (pub)-[:COVERS_DOMAIN]->(topic:Domain)\nOPTIONAL MATCH (topic)-[:SUBDOMAIN_OF]->(sub:Domain)-[:SUBDOMAIN_OF]->(field:Domain)\nRETURN pub, topic, sub, field, topic.name AS topic_name, sub.name AS subfield, field.name AS field_name"}, {"title": "Universidades, Laboratórios & Agências (ROR v2)", "title_fr": "Universités, Laboratoires & Agences (ROR v2)", "title_en": "Universities, Laboratories & Agencies (ROR v2)", "desc": "University, Laboratory (PART_OF University) e FundingAgency", "desc_fr": "University, Laboratory (PART_OF University) et FundingAgency", "desc_en": "University, Laboratory (PART_OF University) and FundingAgency", "query": "MATCH (o:University:Laboratory:FundingAgency:Company:Organization)\nOPTIONAL MATCH (o)-[:PART_OF]->(parent:University)\nRETURN o, parent, label(o) AS class_type, o.name AS name, parent.name AS part_of_university, o.ror AS ror, o.city AS city, o.source AS source"}];
+const SCHEMA_SOURCES = {"OAIRE": {"name": "OpenAIRE Graph API", "short": "OAIRE", "color": "#2563eb", "role": "Fonte Autoritativa: ResearchProject (quando presente) e relações de financiamento/parceria", "desc": "Fornece o projeto de pesquisa e os vínculos estruturais (FUNDS, AWARDS, SUPPORTS, PARTICIPATES_IN_PROJECT). Organizações são referenciadas apenas pelo ROR ID (delegado ao RORAdapter).", "endpoints": ["GET https://api.openaire.eu/graph/v1/projects?code=ANR-21-CE33-0012", "GET https://api.openaire.eu/graph/v2/researchProducts?relProjectCode=ANR-21-CE33-0012"], "docsUrl": "https://graph.openaire.eu/docs/apis/graph-api/", "exampleNote": "ToICar (ANR-21-CE33-0012): retorna 0 publicações no OpenAIRE, confirmando a necessidade do OpenAlex."}, "OALEX": {"name": "OpenAlex API", "short": "OALEX", "color": "#9333ea", "role": "Fonte Única Autoritativa: Publicações, Containers, Autores, Afiliações, Domínios e Grant", "desc": "Fonte única para JournalArticle, ConferencePaper, BookChapter, Journal, Conference, Book, Author, Affiliation (com data), Domain (hierarquia Topics) e Grant (awards.id). Fallback de Project quando ausente no OpenAIRE.", "endpoints": ["GET https://api.openalex.org/awards/G3527574243", "GET https://api.openalex.org/works?filter=awards.id:G3527574243"], "docsUrl": "https://docs.openalex.org/api-entities/works/work-object", "exampleNote": "ToICar: awards.id = G3527574243 retorna 5 publicações (1 JournalArticle + 4 ConferencePaper)."}, "ROR": {"name": "ROR API v2 (Schema 2.1)", "short": "ROR", "color": "#ea580c", "role": "Fonte Única Autoritativa: Organization, University, Company, FundingAgency e Laboratory", "desc": "Nenhuma outra API cria atributos de organização ou laboratório. O RORAdapter separa estritamente University ('education'), Laboratory ('facility'), Company ('company') e FundingAgency ('funder'), além de gerar (Laboratory)-[:PART_OF]->(University|Company) via ROR relationships[].", "endpoints": ["GET https://api.ror.org/v2/organizations/04y5kwa70 (UTC — University)", "GET https://api.ror.org/v2/organizations/0075hvk77 (Heudiasyc — Laboratory PART_OF UTC)", "GET https://api.ror.org/v2/organizations/00rbzpz17 (ANR — FundingAgency)"], "docsUrl": "https://ror.readme.io/docs/ror-data-structure", "exampleNote": "UTC (University) = 04y5kwa70; Heudiasyc (Laboratory PART_OF UTC) = 0075hvk77."}, "SCANR": {"name": "scanR (MESR Open Data)", "short": "SCANR", "color": "#16a34a", "role": "Fonte Única Autoritativa: Patent (Brevets)", "desc": "Fonte exclusiva para propriedade intelectual (famílias PATSTAT/EPO, datas de depósito e classificações CPC/IPC).", "endpoints": ["GET https://data.enseignementsup-recherche.gouv.fr/api/explore/v2.1/catalog/datasets/fr-esr-brevets-scanr/records"], "docsUrl": "https://scanr.enseignementsup-recherche.gouv.fr/", "exampleNote": "Isolado em src/adapters/scanr.py — pronto para ingestão de patentes da UTC."}};
+const SCHEMA_CLASSES = [{"id": "Journal", "label": "JOURNAL", "x": 40, "y": 120, "w": 150, "h": 62, "fill": "#14161a", "stroke": "#d4d4d8", "textColor": "#f7f8f8", "layer": "Publication Layer", "owner": "OALEX", "modelFile": "src/models/journal.py", "desc": "Periódico científico (tabela dedicada no KuzuDB). Fonte única: OpenAlex.", "attributes": [{"name": "id", "type": "STRING", "src": "OALEX", "path": "journal:{source_id}", "note": "Chave primária."}, {"name": "title", "type": "STRING", "src": "OALEX", "path": "/works -> primary_location.source.display_name", "note": "Nome do periódico."}, {"name": "abbreviated_title", "type": "STRING", "src": "OALEX", "path": "Opcional", "note": "Título abreviado."}, {"name": "issn", "type": "STRING", "src": "OALEX", "path": "/works -> primary_location.source.issn_l", "note": "ISSN-L."}, {"name": "eissn", "type": "STRING", "src": "OALEX", "path": "/works -> primary_location.source.issn[1]", "note": "ISSN eletrônico."}, {"name": "publisher", "type": "STRING", "src": "OALEX", "path": "/works -> primary_location.source.host_organization_name", "note": "Editora."}, {"name": "url", "type": "STRING", "src": "OALEX", "path": "/works -> primary_location.source.id", "note": "URI da fonte."}, {"name": "source", "type": "STRING", "src": "OALEX", "path": "Fixo: 'OALEX'", "note": "Proveniência única."}]}, {"id": "Conference", "label": "CONFERENCE", "x": 40, "y": 280, "w": 150, "h": 62, "fill": "#14161a", "stroke": "#a1a1aa", "textColor": "#f7f8f8", "layer": "Publication Layer", "owner": "OALEX", "modelFile": "src/models/conference.py", "desc": "Conferência científica (tabela dedicada no KuzuDB). Fonte única: OpenAlex.", "attributes": [{"name": "id", "type": "STRING", "src": "OALEX", "path": "conference:{source_id}", "note": "Chave primária."}, {"name": "title", "type": "STRING", "src": "OALEX", "path": "/works -> primary_location.source.display_name", "note": "Nome da conferência."}, {"name": "start_date", "type": "STRING", "src": "OALEX", "path": "Opcional", "note": "Data de início."}, {"name": "end_date", "type": "STRING", "src": "OALEX", "path": "Opcional", "note": "Data de término."}, {"name": "city", "type": "STRING", "src": "OALEX", "path": "Opcional", "note": "Cidade."}, {"name": "country", "type": "STRING", "src": "OALEX", "path": "Opcional", "note": "País."}, {"name": "source", "type": "STRING", "src": "OALEX", "path": "Fixo: 'OALEX'", "note": "Proveniência única."}]}, {"id": "Book", "label": "BOOK", "x": 40, "y": 440, "w": 150, "h": 62, "fill": "#14161a", "stroke": "#71717a", "textColor": "#f7f8f8", "layer": "Publication Layer", "owner": "OALEX", "modelFile": "src/models/book.py", "desc": "Livro hospedeiro de capítulos (tabela dedicada no KuzuDB). Fonte única: OpenAlex.", "attributes": [{"name": "id", "type": "STRING", "src": "OALEX", "path": "book:{source_id}", "note": "Chave primária."}, {"name": "title", "type": "STRING", "src": "OALEX", "path": "/works -> primary_location.source.display_name", "note": "Título do livro."}, {"name": "isbn", "type": "STRING", "src": "OALEX", "path": "Opcional", "note": "ISBN."}, {"name": "publisher", "type": "STRING", "src": "OALEX", "path": "/works -> primary_location.source.host_organization_name", "note": "Editora."}, {"name": "provisional", "type": "BOOL", "src": "OALEX", "path": "Default: false", "note": "Registro provisório."}, {"name": "source", "type": "STRING", "src": "OALEX", "path": "Fixo: 'OALEX'", "note": "Proveniência única."}]}, {"id": "JournalArticle", "label": "JOURNAL ARTICLE", "x": 295, "y": 120, "w": 165, "h": 62, "fill": "#14161a", "stroke": "#fb7185", "textColor": "#f7f8f8", "layer": "Publication Layer", "owner": "OALEX", "modelFile": "src/models/publication.py", "desc": "Tabela dedicada no KuzuDB para artigos de periódico (ex.: 1 artigo do ToICar em Robotics and Autonomous Systems).", "attributes": [{"name": "id", "type": "STRING", "src": "OALEX", "path": "doi ou /works -> id", "note": "Chave primária (pub:doi:... ou pub:oalex:...)."}, {"name": "title", "type": "STRING", "src": "OALEX", "path": "/works -> title", "note": "Título principal."}, {"name": "abstract", "type": "STRING", "src": "OALEX", "path": "/works -> abstract_inverted_index", "note": "Reconstruído pelo OpenAlexAdapter."}, {"name": "keywords", "type": "STRING", "src": "OALEX", "path": "/works -> keywords[].display_name", "note": "Lista serializada de palavras-chave."}, {"name": "language", "type": "STRING", "src": "OALEX", "path": "/works -> language", "note": "Código ISO do idioma."}, {"name": "publication_date", "type": "STRING", "src": "OALEX", "path": "/works -> publication_date", "note": "Data exata (YYYY-MM-DD)."}, {"name": "publication_year", "type": "INT64", "src": "OALEX", "path": "/works -> publication_year", "note": "Ano de publicação."}, {"name": "doi", "type": "STRING", "src": "OALEX", "path": "/works -> doi", "note": "DOI normalizado."}, {"name": "uri", "type": "STRING", "src": "OALEX", "path": "/works -> id", "note": "URI canônica do registro."}, {"name": "citation_count", "type": "INT64", "src": "OALEX", "path": "/works -> cited_by_count", "note": "Contagem de citações."}, {"name": "source", "type": "STRING", "src": "OALEX", "path": "Fixo: 'OALEX'", "note": "Proveniência única."}]}, {"id": "ConferencePaper", "label": "CONFERENCE PAPER", "x": 295, "y": 280, "w": 165, "h": 62, "fill": "#14161a", "stroke": "#e5484d", "textColor": "#f7f8f8", "layer": "Publication Layer", "owner": "OALEX", "modelFile": "src/models/publication.py", "desc": "Tabela dedicada no KuzuDB para artigos de conferência (ex.: 4 artigos do ToICar em IROS, FUSION, etc.).", "attributes": [{"name": "id", "type": "STRING", "src": "OALEX", "path": "doi ou /works -> id", "note": "Chave primária (pub:doi:... ou pub:oalex:...)."}, {"name": "title", "type": "STRING", "src": "OALEX", "path": "/works -> title", "note": "Título principal."}, {"name": "abstract", "type": "STRING", "src": "OALEX", "path": "/works -> abstract_inverted_index", "note": "Reconstruído pelo OpenAlexAdapter."}, {"name": "keywords", "type": "STRING", "src": "OALEX", "path": "/works -> keywords[].display_name", "note": "Lista serializada de palavras-chave."}, {"name": "language", "type": "STRING", "src": "OALEX", "path": "/works -> language", "note": "Código ISO do idioma."}, {"name": "publication_date", "type": "STRING", "src": "OALEX", "path": "/works -> publication_date", "note": "Data exata (YYYY-MM-DD)."}, {"name": "publication_year", "type": "INT64", "src": "OALEX", "path": "/works -> publication_year", "note": "Ano de publicação."}, {"name": "doi", "type": "STRING", "src": "OALEX", "path": "/works -> doi", "note": "DOI normalizado."}, {"name": "uri", "type": "STRING", "src": "OALEX", "path": "/works -> id", "note": "URI canônica do registro."}, {"name": "citation_count", "type": "INT64", "src": "OALEX", "path": "/works -> cited_by_count", "note": "Contagem de citações."}, {"name": "source", "type": "STRING", "src": "OALEX", "path": "Fixo: 'OALEX'", "note": "Proveniência única."}]}, {"id": "BookChapter", "label": "BOOK CHAPTER", "x": 295, "y": 440, "w": 165, "h": 62, "fill": "#14161a", "stroke": "#fda4af", "textColor": "#f7f8f8", "layer": "Publication Layer", "owner": "OALEX", "modelFile": "src/models/publication.py", "desc": "Tabela dedicada no KuzuDB para capítulos de livro.", "attributes": [{"name": "id", "type": "STRING", "src": "OALEX", "path": "doi ou /works -> id", "note": "Chave primária (pub:doi:... ou pub:oalex:...)."}, {"name": "title", "type": "STRING", "src": "OALEX", "path": "/works -> title", "note": "Título principal."}, {"name": "abstract", "type": "STRING", "src": "OALEX", "path": "/works -> abstract_inverted_index", "note": "Reconstruído pelo OpenAlexAdapter."}, {"name": "keywords", "type": "STRING", "src": "OALEX", "path": "/works -> keywords[].display_name", "note": "Lista serializada de palavras-chave."}, {"name": "language", "type": "STRING", "src": "OALEX", "path": "/works -> language", "note": "Código ISO do idioma."}, {"name": "publication_date", "type": "STRING", "src": "OALEX", "path": "/works -> publication_date", "note": "Data exata (YYYY-MM-DD)."}, {"name": "publication_year", "type": "INT64", "src": "OALEX", "path": "/works -> publication_year", "note": "Ano de publicação."}, {"name": "doi", "type": "STRING", "src": "OALEX", "path": "/works -> doi", "note": "DOI normalizado."}, {"name": "uri", "type": "STRING", "src": "OALEX", "path": "/works -> id", "note": "URI canônica do registro."}, {"name": "citation_count", "type": "INT64", "src": "OALEX", "path": "/works -> cited_by_count", "note": "Contagem de citações."}, {"name": "source", "type": "STRING", "src": "OALEX", "path": "Fixo: 'OALEX'", "note": "Proveniência única."}]}, {"id": "Publication", "label": "PUBLICATION", "x": 565, "y": 275, "w": 175, "h": 72, "fill": "#3a1b1f", "stroke": "#f87171", "textColor": "#ffe4e6", "layer": "Publication Layer", "owner": "OALEX", "modelFile": "src/models/publication.py", "desc": "Classe base de publicação (usada no KuzuDB apenas se o subtipo não for JournalArticle/ConferencePaper/BookChapter). Fonte única: OpenAlex.", "attributes": [{"name": "id", "type": "STRING", "src": "OALEX", "path": "doi ou /works -> id", "note": "Chave primária (pub:doi:... ou pub:oalex:...)."}, {"name": "title", "type": "STRING", "src": "OALEX", "path": "/works -> title", "note": "Título principal."}, {"name": "abstract", "type": "STRING", "src": "OALEX", "path": "/works -> abstract_inverted_index", "note": "Reconstruído pelo OpenAlexAdapter."}, {"name": "keywords", "type": "STRING", "src": "OALEX", "path": "/works -> keywords[].display_name", "note": "Lista serializada de palavras-chave."}, {"name": "language", "type": "STRING", "src": "OALEX", "path": "/works -> language", "note": "Código ISO do idioma."}, {"name": "publication_date", "type": "STRING", "src": "OALEX", "path": "/works -> publication_date", "note": "Data exata (YYYY-MM-DD)."}, {"name": "publication_year", "type": "INT64", "src": "OALEX", "path": "/works -> publication_year", "note": "Ano de publicação."}, {"name": "doi", "type": "STRING", "src": "OALEX", "path": "/works -> doi", "note": "DOI normalizado."}, {"name": "uri", "type": "STRING", "src": "OALEX", "path": "/works -> id", "note": "URI canônica do registro."}, {"name": "citation_count", "type": "INT64", "src": "OALEX", "path": "/works -> cited_by_count", "note": "Contagem de citações."}, {"name": "source", "type": "STRING", "src": "OALEX", "path": "Fixo: 'OALEX'", "note": "Proveniência única."}]}, {"id": "Project", "label": "PROJECT", "x": 875, "y": 105, "w": 175, "h": 70, "fill": "#1b2042", "stroke": "#5e6ad2", "textColor": "#eef2ff", "layer": "Project & Grant Layer", "owner": "OAIRE", "modelFile": "src/models/research_project.py", "desc": "Projeto de pesquisa (ToICar / ANR-21-CE33-0012). Fonte primária OpenAIRE (search/projects?grantID=...).", "attributes": [{"name": "id", "type": "STRING", "src": "OAIRE", "path": "project:{reference}", "note": "Chave primária (project:ANR-21-CE33-0012)."}, {"name": "reference", "type": "STRING", "src": "OAIRE", "path": "search/projects -> code", "note": "Código ANR (ANR-21-CE33-0012)."}, {"name": "acronym", "type": "STRING", "src": "OAIRE", "path": "search/projects -> acronym", "note": "Ex.: ToICar."}, {"name": "title", "type": "STRING", "src": "OAIRE", "path": "search/projects -> title", "note": "Título oficial."}, {"name": "funding_source", "type": "STRING", "src": "OAIRE", "path": "ANR / EUROPEAN", "note": "Origem do financiamento."}, {"name": "summary", "type": "STRING", "src": "OAIRE", "path": "search/projects -> summary", "note": "Resumo científico."}, {"name": "start_date", "type": "STRING", "src": "OAIRE", "path": "search/projects -> startdate", "note": "Início do projeto."}, {"name": "end_date", "type": "STRING", "src": "OAIRE", "path": "search/projects -> enddate", "note": "Fim do projeto."}, {"name": "source", "type": "STRING", "src": "OAIRE", "path": "'OAIRE'", "note": "Proveniência única."}]}, {"id": "Domain", "label": "DOMAIN", "x": 875, "y": 278, "w": 175, "h": 66, "fill": "#14161a", "stroke": "#818cf8", "textColor": "#f7f8f8", "layer": "Domain Layer", "owner": "OALEX", "modelFile": "src/models/research_domain.py", "desc": "Domínio científico hierárquico (Topic → Subfield → Field → Domain via SUBDOMAIN_OF). Fonte única: OpenAlex Topics.", "attributes": [{"name": "id", "type": "STRING", "src": "OALEX", "path": "domain:oalex:{level}:{id}", "note": "Chave primária."}, {"name": "name", "type": "STRING", "src": "OALEX", "path": "/works -> topics[].display_name", "note": "Nome do domínio/tópico."}, {"name": "level", "type": "STRING", "src": "OALEX", "path": "topic | subfield | field | domain", "note": "Nível na taxonomia."}, {"name": "scheme", "type": "STRING", "src": "OALEX", "path": "OpenAlexTopics", "note": "Esquema taxonômico."}, {"name": "source", "type": "STRING", "src": "OALEX", "path": "Fixo: 'OALEX'", "note": "Proveniência única."}]}, {"id": "Affiliation", "label": "AFFILIATION", "sublabel": "(PersonOrganization)", "x": 875, "y": 455, "w": 175, "h": 68, "fill": "#14161a", "stroke": "#2dd4bf", "textColor": "#f7f8f8", "layer": "Person & Affiliation Layer", "owner": "OALEX", "modelFile": "src/models/author_organization.py", "desc": "Nó contextual (Marie-Hélène Abel) com SHA-256 determinístico que liga Author + Organization + Publication + affiliation_date. Fonte única: OpenAlex.", "attributes": [{"name": "id", "type": "STRING", "src": "OALEX", "path": "affiliation:v1:sha256(pub,author,org)", "note": "ID determinístico."}, {"name": "publication_id", "type": "STRING", "src": "OALEX", "path": "ID da publicação", "note": "Referência à publicação."}, {"name": "author_id", "type": "STRING", "src": "OALEX", "path": "ID do autor", "note": "Referência ao autor."}, {"name": "organization_id", "type": "STRING", "src": "OALEX", "path": "org:ror:{code}", "note": "Referência à organização ROR."}, {"name": "affiliation_date", "type": "STRING", "src": "OALEX", "path": "/works -> publication_date", "note": "Data da afiliação."}, {"name": "author_rank", "type": "INT64", "src": "OALEX", "path": "Posição em authorships[]", "note": "Ordem de autoria."}, {"name": "is_corresponding", "type": "BOOL", "src": "OALEX", "path": "/works -> authorships[].is_corresponding", "note": "Autor correspondente."}, {"name": "source", "type": "STRING", "src": "OALEX", "path": "Fixo: 'OALEX'", "note": "Proveniência única."}]}, {"id": "Author", "label": "AUTHOR", "x": 875, "y": 630, "w": 175, "h": 64, "fill": "#2d1f0a", "stroke": "#f59e0b", "textColor": "#fef3c7", "layer": "Person & Affiliation Layer", "owner": "OALEX", "modelFile": "src/models/author.py", "desc": "Tabela dedicada no KuzuDB para autores (especialização de Person). Fonte única: OpenAlex.", "attributes": [{"name": "id", "type": "STRING", "src": "OALEX", "path": "author:orcid:... ou author:oalex:...", "note": "Chave primária."}, {"name": "first_name", "type": "STRING", "src": "OALEX", "path": "/works -> authorships[].author.display_name (split)", "note": "Primeiro nome."}, {"name": "last_name", "type": "STRING", "src": "OALEX", "path": "/works -> authorships[].author.display_name (split)", "note": "Sobrenome."}, {"name": "full_name", "type": "STRING", "src": "OALEX", "path": "/works -> authorships[].author.display_name", "note": "Nome completo."}, {"name": "orcid_id", "type": "STRING", "src": "OALEX", "path": "/works -> authorships[].author.orcid", "note": "ORCID normalizado."}, {"name": "primary_affiliation", "type": "STRING", "src": "OALEX", "path": "/works -> authorships[].institutions[0].display_name", "note": "Afiliação principal registrada."}, {"name": "is_utc_primary", "type": "BOOL", "src": "OALEX", "path": "institutions[].ror == 04y5kwa70", "note": "Indica pesquisador no escopo UTC."}, {"name": "source", "type": "STRING", "src": "OALEX", "path": "Fixo: 'OALEX'", "note": "Proveniência única."}]}, {"id": "Person", "label": "PERSON", "x": 875, "y": 795, "w": 175, "h": 64, "fill": "#112929", "stroke": "#14b8a6", "textColor": "#ccfbf1", "layer": "Person & Affiliation Layer", "owner": "OALEX", "modelFile": "src/models/author.py", "desc": "Tabela base de indivíduos (responsáveis de projeto / inventores).", "attributes": [{"name": "id", "type": "STRING", "src": "OALEX", "path": "author:orcid:... ou author:oalex:...", "note": "Chave primária."}, {"name": "first_name", "type": "STRING", "src": "OALEX", "path": "/works -> authorships[].author.display_name (split)", "note": "Primeiro nome."}, {"name": "last_name", "type": "STRING", "src": "OALEX", "path": "/works -> authorships[].author.display_name (split)", "note": "Sobrenome."}, {"name": "full_name", "type": "STRING", "src": "OALEX", "path": "/works -> authorships[].author.display_name", "note": "Nome completo."}, {"name": "orcid_id", "type": "STRING", "src": "OALEX", "path": "/works -> authorships[].author.orcid", "note": "ORCID normalizado."}, {"name": "primary_affiliation", "type": "STRING", "src": "OALEX", "path": "/works -> authorships[].institutions[0].display_name", "note": "Afiliação principal registrada."}, {"name": "is_utc_primary", "type": "BOOL", "src": "OALEX", "path": "institutions[].ror == 04y5kwa70", "note": "Indica pesquisador no escopo UTC."}, {"name": "source", "type": "STRING", "src": "OALEX", "path": "Fixo: 'OALEX'", "note": "Proveniência única."}]}, {"id": "Grant", "label": "GRANT", "sublabel": "(Subvention)", "x": 1215, "y": 105, "w": 175, "h": 70, "fill": "#2a163b", "stroke": "#c084fc", "textColor": "#f3e8ff", "layer": "Project & Grant Layer", "owner": "OALEX", "modelFile": "src/models/research_project.py", "desc": "Subvenção detalhada (Luyen: referência, valor e datas — 304.640 EUR / AAPG2021). Fonte única: OpenAlex Award (G3527574243).", "attributes": [{"name": "id", "type": "STRING", "src": "OALEX", "path": "grant:{reference}", "note": "Chave primária."}, {"name": "reference", "type": "STRING", "src": "OALEX", "path": "/awards -> funder_award_id", "note": "ANR-21-CE33-0012."}, {"name": "openalex_award_id", "type": "STRING", "src": "OALEX", "path": "/awards -> id (G3527574243)", "note": "ID OpenAlex que conecta as 5 publicações."}, {"name": "scheme", "type": "STRING", "src": "OALEX", "path": "/awards -> funder_scheme (AAPG2021)", "note": "Programa de financiamento."}, {"name": "amount", "type": "DOUBLE", "src": "OALEX", "path": "/awards -> amount (304640.0)", "note": "Valor financiado."}, {"name": "currency", "type": "STRING", "src": "OALEX", "path": "/awards -> currency", "note": "Moeda (EUR)."}, {"name": "start_date", "type": "STRING", "src": "OALEX", "path": "/awards -> start_date", "note": "Início da subvenção."}, {"name": "end_date", "type": "STRING", "src": "OALEX", "path": "/awards -> end_date", "note": "Término da subvenção."}, {"name": "source", "type": "STRING", "src": "OALEX", "path": "Fixo: 'OALEX'", "note": "Proveniência única."}]}, {"id": "Organization", "label": "ORGANIZATION", "x": 1215, "y": 310, "w": 175, "h": 70, "fill": "#361e0c", "stroke": "#fb923c", "textColor": "#ffedd5", "layer": "Organization Layer", "owner": "ROR", "modelFile": "src/models/organization.py", "desc": "Classe base de organização. FONTE ÚNICA AUTORITATIVA: ROR API v2 (OpenAIRE e OpenAlex passam apenas o ROR ID).", "attributes": [{"name": "id", "type": "STRING", "src": "ROR", "path": "org:ror:{code}", "note": "Chave primária canônica baseada no ROR."}, {"name": "name", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> names[types='ror_display'].value", "note": "Nome oficial canônico."}, {"name": "acronym", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> names[types='acronym'].value", "note": "Acrônimo oficial (ex.: UTC, ANR)."}, {"name": "country", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> locations[0].geonames_details.country_code", "note": "Código ISO do país."}, {"name": "city", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> locations[0].geonames_details.name", "note": "Cidade (GeoNames)."}, {"name": "status", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> status", "note": "Status no registro ROR (active)."}, {"name": "ror", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> id", "note": "URL ROR completa (ex.: https://ror.org/04y5kwa70)."}, {"name": "isni", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> external_ids[type='isni']", "note": "Identificador ISNI."}, {"name": "wikidata", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> external_ids[type='wikidata']", "note": "Identificador Wikidata."}, {"name": "source", "type": "STRING", "src": "ROR", "path": "Fixo: 'ROR'", "note": "Proveniência única."}]}, {"id": "Company", "label": "COMPANY", "x": 1215, "y": 500, "w": 175, "h": 58, "fill": "#14161a", "stroke": "#ea580c", "textColor": "#f7f8f8", "layer": "Organization Layer", "owner": "ROR", "modelFile": "src/models/organization.py", "desc": "Tabela dedicada no KuzuDB para empresas (ROR type = 'company'). Fonte única: ROR v2.", "attributes": [{"name": "id", "type": "STRING", "src": "ROR", "path": "org:ror:{code}", "note": "Chave primária canônica baseada no ROR."}, {"name": "name", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> names[types='ror_display'].value", "note": "Nome oficial canônico."}, {"name": "acronym", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> names[types='acronym'].value", "note": "Acrônimo oficial (ex.: UTC, ANR)."}, {"name": "country", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> locations[0].geonames_details.country_code", "note": "Código ISO do país."}, {"name": "city", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> locations[0].geonames_details.name", "note": "Cidade (GeoNames)."}, {"name": "status", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> status", "note": "Status no registro ROR (active)."}, {"name": "ror", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> id", "note": "URL ROR completa (ex.: https://ror.org/04y5kwa70)."}, {"name": "isni", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> external_ids[type='isni']", "note": "Identificador ISNI."}, {"name": "wikidata", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> external_ids[type='wikidata']", "note": "Identificador Wikidata."}, {"name": "source", "type": "STRING", "src": "ROR", "path": "Fixo: 'ROR'", "note": "Proveniência única."}, {"name": "siren", "type": "STRING", "src": "ROR", "path": "Opcional (SIREN)", "note": "Identificador empresarial."}]}, {"id": "University", "label": "UNIVERSITY", "x": 1215, "y": 625, "w": 175, "h": 58, "fill": "#14161a", "stroke": "#f97316", "textColor": "#f7f8f8", "layer": "Organization Layer", "owner": "ROR", "modelFile": "src/models/organization.py", "desc": "Tabela dedicada no KuzuDB para universidades (ROR type = 'education', ex.: UTC). Separada de Laboratory.", "attributes": [{"name": "id", "type": "STRING", "src": "ROR", "path": "org:ror:{code}", "note": "Chave primária canônica baseada no ROR."}, {"name": "name", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> names[types='ror_display'].value", "note": "Nome oficial canônico."}, {"name": "acronym", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> names[types='acronym'].value", "note": "Acrônimo oficial (ex.: UTC, ANR)."}, {"name": "country", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> locations[0].geonames_details.country_code", "note": "Código ISO do país."}, {"name": "city", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> locations[0].geonames_details.name", "note": "Cidade (GeoNames)."}, {"name": "status", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> status", "note": "Status no registro ROR (active)."}, {"name": "ror", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> id", "note": "URL ROR completa (ex.: https://ror.org/04y5kwa70)."}, {"name": "isni", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> external_ids[type='isni']", "note": "Identificador ISNI."}, {"name": "wikidata", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> external_ids[type='wikidata']", "note": "Identificador Wikidata."}, {"name": "source", "type": "STRING", "src": "ROR", "path": "Fixo: 'ROR'", "note": "Proveniência única."}]}, {"id": "FundingAgency", "label": "FUNDING AGENCY", "x": 1215, "y": 750, "w": 175, "h": 58, "fill": "#14161a", "stroke": "#f59e0b", "textColor": "#f7f8f8", "layer": "Organization Layer", "owner": "ROR", "modelFile": "src/models/organization.py", "desc": "Tabela dedicada no KuzuDB para agências financiadoras (ANR, CNRS). Fonte única: ROR v2.", "attributes": [{"name": "id", "type": "STRING", "src": "ROR", "path": "org:ror:{code}", "note": "Chave primária canônica baseada no ROR."}, {"name": "name", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> names[types='ror_display'].value", "note": "Nome oficial canônico."}, {"name": "acronym", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> names[types='acronym'].value", "note": "Acrônimo oficial (ex.: UTC, ANR)."}, {"name": "country", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> locations[0].geonames_details.country_code", "note": "Código ISO do país."}, {"name": "city", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> locations[0].geonames_details.name", "note": "Cidade (GeoNames)."}, {"name": "status", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> status", "note": "Status no registro ROR (active)."}, {"name": "ror", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> id", "note": "URL ROR completa (ex.: https://ror.org/04y5kwa70)."}, {"name": "isni", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> external_ids[type='isni']", "note": "Identificador ISNI."}, {"name": "wikidata", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> external_ids[type='wikidata']", "note": "Identificador Wikidata."}, {"name": "source", "type": "STRING", "src": "ROR", "path": "Fixo: 'ROR'", "note": "Proveniência única."}]}, {"id": "Patent", "label": "PATENT", "x": 1475, "y": 310, "w": 155, "h": 70, "fill": "#14291c", "stroke": "#4ade80", "textColor": "#dcfce7", "layer": "Publication & Innovation Layer", "owner": "SCANR", "modelFile": "src/models/patent.py", "desc": "Subclasse de Publication para propriedade intelectual / patentes. FONTE ÚNICA AUTORITATIVA: scanR (PATSTAT/EPO).", "attributes": [{"name": "id", "type": "STRING", "src": "SCANR", "path": "patent:{patent_id}", "note": "Chave primária (herda campos de Publication)."}, {"name": "patent_id", "type": "STRING", "src": "SCANR", "path": "fr-esr-brevets-scanr -> id", "note": "ID oficial da patente."}, {"name": "title", "type": "STRING", "src": "SCANR", "path": "fr-esr-brevets-scanr -> title", "note": "Título da invenção."}, {"name": "abstract", "type": "STRING", "src": "SCANR", "path": "fr-esr-brevets-scanr -> abstract", "note": "Resumo técnico (herdado de Publication)."}, {"name": "application_date", "type": "STRING", "src": "SCANR", "path": "fr-esr-brevets-scanr -> application_date", "note": "Data de depósito."}, {"name": "publication_date", "type": "STRING", "src": "SCANR", "path": "fr-esr-brevets-scanr -> publication_date", "note": "Data de publicação da patente."}, {"name": "cpc_class", "type": "STRING", "src": "SCANR", "path": "fr-esr-brevets-scanr -> cpc_class", "note": "Classificação CPC/IPC."}, {"name": "source", "type": "STRING", "src": "SCANR", "path": "Fixo: 'SCANR'", "note": "Proveniência única."}]}, {"id": "Laboratory", "label": "LABORATORY", "x": 1475, "y": 625, "w": 155, "h": 62, "fill": "#1e2e10", "stroke": "#84cc16", "textColor": "#ecfccb", "layer": "Organization Layer", "owner": "ROR", "modelFile": "src/models/organization.py", "desc": "Classe separada de University (ROR type = 'facility', ex.: Heudiasyc). Conectada via (Laboratory)-[:PART_OF]->(University|Company).", "attributes": [{"name": "id", "type": "STRING", "src": "ROR", "path": "org:ror:{code}", "note": "Chave primária canônica baseada no ROR."}, {"name": "name", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> names[types='ror_display'].value", "note": "Nome oficial canônico."}, {"name": "acronym", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> names[types='acronym'].value", "note": "Acrônimo oficial (ex.: UTC, ANR)."}, {"name": "country", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> locations[0].geonames_details.country_code", "note": "Código ISO do país."}, {"name": "city", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> locations[0].geonames_details.name", "note": "Cidade (GeoNames)."}, {"name": "status", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> status", "note": "Status no registro ROR (active)."}, {"name": "ror", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> id", "note": "URL ROR completa (ex.: https://ror.org/04y5kwa70)."}, {"name": "isni", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> external_ids[type='isni']", "note": "Identificador ISNI."}, {"name": "wikidata", "type": "STRING", "src": "ROR", "path": "/v2/organizations -> external_ids[type='wikidata']", "note": "Identificador Wikidata."}, {"name": "source", "type": "STRING", "src": "ROR", "path": "Fixo: 'ROR'", "note": "Proveniência única."}, {"name": "rnsr", "type": "STRING", "src": "ROR", "path": "Opcional (RNSR)", "note": "Código RNSR."}]}];
+const SCHEMA_RELATIONS = [{"id": "r1", "from": "JournalArticle", "to": "Journal", "label": "PUBLISHED_IN", "type": "rel", "color": "#a1a1aa", "marker": "arrow-default", "src": "OALEX", "path_api": "/works -> primary_location.source (Journal)", "desc": "Artigo publicado em periódico.", "path": "M 295 151 L 190 151", "lx": 242, "ly": 136}, {"id": "r2", "from": "ConferencePaper", "to": "Conference", "label": "PRESENTED_AT", "type": "rel", "color": "#a1a1aa", "marker": "arrow-default", "src": "OALEX", "path_api": "/works -> primary_location.source (Conference)", "desc": "Artigo apresentado em conferência.", "path": "M 295 311 L 190 311", "lx": 242, "ly": 296}, {"id": "r3", "from": "BookChapter", "to": "Book", "label": "PART_OF", "type": "rel", "color": "#a1a1aa", "marker": "arrow-default", "src": "OALEX", "path_api": "/works -> primary_location.source (Book)", "desc": "Capítulo parte de livro.", "path": "M 295 471 L 190 471", "lx": 242, "ly": 456}, {"id": "r4", "from": "JournalArticle", "to": "Publication", "label": "SUBCLASS OF", "type": "sub", "color": "#71717a", "marker": "arrow-sub", "src": "OALEX", "path_api": "Herança Python em src/models/publication.py", "desc": "Tabela dedicada JournalArticle no KuzuDB.", "path": "M 460 151 L 615 151 L 615 275", "lx": 535, "ly": 151}, {"id": "r5", "from": "ConferencePaper", "to": "Publication", "label": "SUBCLASS OF", "type": "sub", "color": "#71717a", "marker": "arrow-sub", "src": "OALEX", "path_api": "Herança Python em src/models/publication.py", "desc": "Tabela dedicada ConferencePaper no KuzuDB.", "path": "M 460 311 L 565 311", "lx": 512, "ly": 296}, {"id": "r6", "from": "BookChapter", "to": "Publication", "label": "SUBCLASS OF", "type": "sub", "color": "#71717a", "marker": "arrow-sub", "src": "OALEX", "path_api": "Herança Python em src/models/publication.py", "desc": "Tabela dedicada BookChapter no KuzuDB.", "path": "M 460 471 L 615 471 L 615 347", "lx": 535, "ly": 471}, {"id": "r7", "from": "Publication", "to": "Project", "label": "ASSOCIATED_WITH", "type": "rel", "color": "#f87171", "marker": "arrow-pub", "src": "OALEX", "path_api": "/works?filter=awards.id:G3527574243", "desc": "Liga cada publicação ao projeto ToICar.", "path": "M 695 275 L 695 140 L 875 140", "lx": 785, "ly": 140}, {"id": "r20", "from": "Publication", "to": "Grant", "label": "FUNDED_BY", "type": "rel", "color": "#c084fc", "marker": "arrow-grant", "src": "OALEX", "path_api": "/works -> awards[].id (G3527574243)", "desc": "Liga as 5 publicações do OpenAlex diretamente ao Grant do ToICar.", "path": "M 652 275 L 652 38 L 1302 38 L 1302 105", "lx": 962, "ly": 38}, {"id": "r8", "from": "Publication", "to": "Domain", "label": "COVERS_DOMAIN", "type": "rel", "color": "#f87171", "marker": "arrow-pub", "src": "OALEX", "path_api": "/works -> topics[] (score)", "desc": "Associa publicações aos seus tópicos científicos.", "path": "M 740 311 L 875 311", "lx": 808, "ly": 296}, {"id": "r9", "from": "Author", "to": "Publication", "label": "AUTHORED", "type": "rel", "color": "#f59e0b", "marker": "arrow-author", "src": "OALEX", "path_api": "/works -> authorships[] (author_rank, is_corresponding)", "desc": "Um Author (que é uma Person) publica uma Publication.", "path": "M 875 662 L 652 662 L 652 347", "lx": 652, "ly": 575}, {"id": "r10", "from": "Author", "to": "Person", "label": "SUBCLASS OF", "type": "sub", "color": "#f59e0b", "marker": "arrow-sub", "src": "OALEX", "path_api": "Herança Python em src/models/author.py", "desc": "Tabela dedicada Author (subclasse de Person).", "path": "M 962 694 L 962 795", "lx": 962, "ly": 744}, {"id": "r11", "from": "Author", "to": "Affiliation", "label": "HOLDS_AFFILIATION", "type": "rel", "color": "#2dd4bf", "marker": "arrow-person", "src": "OALEX", "path_api": "/works -> authorships[]", "desc": "Liga Author ao nó contextual Affiliation (com data).", "path": "M 962 630 L 962 523", "lx": 962, "ly": 576}, {"id": "r12", "from": "Affiliation", "to": "Publication", "label": "RECORDED_FOR", "type": "rel", "color": "#2dd4bf", "marker": "arrow-person", "src": "OALEX", "path_api": "/works -> authorships[] + publication_date", "desc": "Ancora a afiliação e data na publicação específica.", "path": "M 875 489 L 705 489 L 705 347", "lx": 790, "ly": 489}, {"id": "r13", "from": "Affiliation", "to": "Organization", "label": "AFFILIATED_AT", "type": "rel", "color": "#fb923c", "marker": "arrow-org", "src": "OALEX", "path_api": "/works -> authorships[].institutions[].ror -> ROR", "desc": "Conecta Affiliation à organização/laboratório normalizado via ROR v2.", "path": "M 1050 489 L 1110 489 L 1110 358 L 1215 358", "lx": 1110, "ly": 430}, {"id": "r14", "from": "Author", "to": "Project", "label": "IS_RESPONSIBLE_FOR", "type": "rel", "color": "#2dd4bf", "marker": "arrow-person", "src": "OALEX", "path_api": "/awards -> lead_investigator (Joelle Al Hage)", "desc": "Responsável científico (PI) do projeto.", "path": "M 875 645 L 785 645 L 785 162 L 875 162", "lx": 785, "ly": 395}, {"id": "r31", "from": "Author", "to": "Project", "label": "PARTICIPATED_AT", "type": "rel", "color": "#f59e0b", "marker": "arrow-author", "src": "OALEX", "path_api": "Autores participantes das publicações do projeto", "desc": "Participação de autores no projeto.", "path": "M 875 678 L 830 678 L 830 118 L 875 118", "lx": 830, "ly": 220}, {"id": "r15", "from": "Project", "to": "Domain", "label": "TARGETS_DOMAIN", "type": "rel", "color": "#5e6ad2", "marker": "arrow-proj", "src": "OALEX", "path_api": "/awards -> topics[]", "desc": "Domínio científico alvo do projeto.", "path": "M 962 175 L 962 278", "lx": 962, "ly": 226}, {"id": "r21", "from": "Domain", "to": "Domain", "label": "SUBDOMAIN_OF", "type": "sub", "color": "#818cf8", "marker": "arrow-sub", "src": "OALEX", "path_api": "topic -> subfield -> field -> domain", "desc": "Hierarquia de domínios científicos.", "path": "M 1015 278 C 1015 225, 1115 225, 1050 296", "lx": 1072, "ly": 244}, {"id": "r19", "from": "Grant", "to": "Project", "label": "SUPPORTS", "type": "rel", "color": "#c084fc", "marker": "arrow-grant", "src": "OAIRE", "path_api": "Grant(ANR-21-CE33-0012) -[:SUPPORTS]-> ToICar", "desc": "Subvenção suporta o projeto.", "path": "M 1215 140 L 1050 140", "lx": 1132, "ly": 125}, {"id": "r32", "from": "Grant", "to": "Organization", "label": "AWARD", "type": "rel", "color": "#c084fc", "marker": "arrow-grant", "src": "OALEX", "path_api": "/awards -> institution_awarded (Heudiasyc)", "desc": "Instituição beneficiária da subvenção.", "path": "M 1302 175 L 1302 310", "lx": 1302, "ly": 242}, {"id": "r16", "from": "Organization", "to": "Project", "label": "PARTICIPATES_IN_PROJECT", "type": "rel", "color": "#5e6ad2", "marker": "arrow-proj", "src": "OAIRE", "path_api": "search/projects -> rels (UTC + Heudiasyc)", "desc": "Participação institucional no consórcio do projeto.", "path": "M 1215 328 L 1140 328 L 1140 162 L 1050 162", "lx": 1140, "ly": 202}, {"id": "r17", "from": "FundingAgency", "to": "Project", "label": "FUNDS", "type": "rel", "color": "#f59e0b", "marker": "arrow-org", "src": "OAIRE", "path_api": "ANR -[:FUNDS]-> ToICar", "desc": "Relação direta de financiamento (Luyen).", "path": "M 1390 788 L 1662 788 L 1662 18 L 962 18 L 962 105", "lx": 1320, "ly": 18}, {"id": "r18", "from": "FundingAgency", "to": "Grant", "label": "AWARDS", "type": "rel", "color": "#c084fc", "marker": "arrow-grant", "src": "OAIRE", "path_api": "ANR -[:AWARDS]-> Grant(ANR-21-CE33-0012)", "desc": "Agência concede a subvenção.", "path": "M 1390 768 L 1645 768 L 1645 140 L 1390 140", "lx": 1520, "ly": 140}, {"id": "r22", "from": "Company", "to": "Organization", "label": "SUBCLASS OF", "type": "sub", "color": "#fb923c", "marker": "arrow-sub", "src": "ROR", "path_api": "ROR types includes 'company'", "desc": "Tabela dedicada Company no KuzuDB.", "path": "M 1215 529 L 1168 529 L 1168 380 L 1245 380", "lx": 1168, "ly": 465}, {"id": "r23", "from": "University", "to": "Organization", "label": "SUBCLASS OF", "type": "sub", "color": "#fb923c", "marker": "arrow-sub", "src": "ROR", "path_api": "ROR types includes 'education'", "desc": "Tabela dedicada University no KuzuDB.", "path": "M 1215 654 L 1168 654 L 1168 529", "lx": 1168, "ly": 592}, {"id": "r24", "from": "FundingAgency", "to": "Organization", "label": "SUBCLASS OF", "type": "sub", "color": "#fb923c", "marker": "arrow-sub", "src": "ROR", "path_api": "ROR types includes 'funder'", "desc": "Tabela dedicada FundingAgency no KuzuDB.", "path": "M 1215 779 L 1168 779 L 1168 654", "lx": 1168, "ly": 718}, {"id": "r29", "from": "Laboratory", "to": "University", "label": "PART_OF", "type": "rel", "color": "#84cc16", "marker": "arrow-pat", "src": "ROR", "path_api": "/v2/organizations -> relationships[type='parent']", "desc": "Laboratório vinculado à sua universidade (ex.: Heudiasyc -[:PART_OF]-> UTC).", "path": "M 1475 654 L 1390 654", "lx": 1432, "ly": 639}, {"id": "r30", "from": "Laboratory", "to": "Company", "label": "PART_OF", "type": "rel", "color": "#84cc16", "marker": "arrow-pat", "src": "ROR", "path_api": "/v2/organizations -> relationships[type='parent']", "desc": "Laboratório vinculado a uma empresa.", "path": "M 1552 625 L 1552 529 L 1390 529", "lx": 1472, "ly": 529}, {"id": "r27", "from": "Patent", "to": "Publication", "label": "SUBCLASS OF", "type": "sub", "color": "#4ade80", "marker": "arrow-sub", "src": "SCANR", "path_api": "Herança Python: class Patent(Publication) em src/models/patent.py", "desc": "Patent é subclasse de Publication (tabela dedicada no KuzuDB).", "path": "M 1515 380 L 1515 412 L 675 412 L 675 347", "lx": 1030, "ly": 412}, {"id": "r25", "from": "Organization", "to": "Patent", "label": "APPLICANT_OF", "type": "rel", "color": "#4ade80", "marker": "arrow-pat", "src": "SCANR", "path_api": "fr-esr-brevets-scanr -> applicants[]", "desc": "Organização depositante da patente.", "path": "M 1390 345 L 1475 345", "lx": 1432, "ly": 330}, {"id": "r26", "from": "Patent", "to": "Domain", "label": "CLASSIFIED_IN", "type": "rel", "color": "#4ade80", "marker": "arrow-pat", "src": "SCANR", "path_api": "fr-esr-brevets-scanr -> cpc_class", "desc": "Classificação tecnológica CPC da patente.", "path": "M 1552 310 L 1552 278 L 1050 278", "lx": 1430, "ly": 278}, {"id": "r28", "from": "Person", "to": "Patent", "label": "INVENTED", "type": "rel", "color": "#2dd4bf", "marker": "arrow-person", "src": "SCANR", "path_api": "fr-esr-brevets-scanr -> inventors[]", "desc": "Inventor pessoa física da patente.", "path": "M 1050 827 L 1595 827 L 1595 380", "lx": 1495, "ly": 827}];
+
+// Minimalist matte Linear palette — 1-to-1 with every exact class in Graph.png
+const COLORS = {
+  Project:         { color: "#5e6ad2", size: 9.0 },
+  Grant:           { color: "#c084fc", size: 7.0 },
+  Publication:     { color: "#f87171", size: 7.0 },
+  JournalArticle:  { color: "#fb7185", size: 7.2 },
+  ConferencePaper: { color: "#e5484d", size: 7.0 },
+  BookChapter:     { color: "#fda4af", size: 6.8 },
+  Journal:         { color: "#d4d4d8", size: 5.5 },
+  Conference:      { color: "#a1a1aa", size: 5.5 },
+  Book:            { color: "#71717a", size: 5.5 },
+  Patent:          { color: "#4ade80", size: 6.5 },
+  Organization:    { color: "#fb923c", size: 7.0 },
+  University:      { color: "#f97316", size: 7.6 },
+  Company:         { color: "#ea580c", size: 7.0 },
+  FundingAgency:   { color: "#f59e0b", size: 7.4 },
+  Laboratory:      { color: "#65a30d", size: 7.2 },
+  Person:          { color: "#14b8a6", size: 6.2 },
+  Author:          { color: "#2dd4bf", size: 6.4 },
+  Affiliation:     { color: "#52525b", size: 3.0 },
+  Domain:          { color: "#818cf8", size: 4.8 }
+};
+
+// ==================== I18N (PT-BR / FR / EN) ====================
+const I18N = {
+  pt: {
+    workspace: "Workspace",
+    tab_graph_full: "Grafo 3D (ToICar)",
+    tab_schema_short: "Schema & APIs",
+    tab_graph: "Grafo 3D",
+    tab_schema: "Schema & Traçabilidade",
+    view_3d: "Visualização 3D",
+    clean_view: "Visão Limpa",
+    no_aff: "sem Aff",
+    full_graph: "Grafo Completo",
+    classes_filter: "Classes (ocultar / mostrar)",
+    individual_nodes: "Nós Individuais",
+    restore: "Restaurar",
+    search_node: "Buscar nó + Enter...",
+    filter_node: "Filtrar nó individual...",
+    labels_3d: "Rótulos 3D",
+    center: "Centralizar",
+    cypher_console: "Console Cypher",
+    inspector: "Inspetor",
+    canvas_hint: "Arraste: girar 3D • Scroll: zoom • Clique no nó: inspecionar à direita",
+    cypher_dock_title: "Console Cypher (KuzuDB)",
+    cypher_ready: "Pronto — selecione uma consulta ou escreva Cypher",
+    cypher_running: "Executando no KuzuDB...",
+    cypher_offline: "Servidor offline — rode: uv run python -m src.api.server",
+    hide: "Ocultar",
+    run: "Executar",
+    filter_3d: "Filtrar grafo 3D",
+    clear_filter: "Limpar filtro",
+    cypher_empty: "Clique em uma consulta pronta à esquerda ou pressione <strong>Ctrl + Enter</strong> para consultar o KuzuDB em tempo real.",
+    no_results: "Nenhum resultado retornado.",
+    schema_diagram: "Diagrama (19 Classes)",
+    schema_matrix: "Matriz de Traçabilidade",
+    schema_apis: "APIs Autoritativas",
+    all: "Todas",
+    single_source_rule: "Fonte única autoritativa por classe",
+    focus_selected_rels: "Focar só relações da classe",
+    search_matrix: "Buscar classe, atributo ou campo JSON...",
+    col_class: "Classe (Tabela KuzuDB)",
+    col_attr: "Atributo",
+    col_type: "Tipo",
+    col_source: "Fonte Única",
+    col_path: "Caminho Oficial na API",
+    col_notes: "Notas",
+    node_properties: "Propriedades do Nó",
+    source_lbl: "Fonte",
+    hide_node: "Ocultar nó",
+    show_node: "Mostrar nó",
+    isolate_1hop: "Isolar 1-hop",
+    kuzu_attrs: "Atributos no KuzuDB",
+    connections: "Conexões",
+    click_node_hint: "Clique em qualquer nó no grafo 3D para inspecionar suas propriedades.",
+    nodes_word: "nós",
+    edges_word: "arestas",
+    rows_word: "linha(s)",
+    attrs_word: "atributos",
+    class_schema: "Schema da Classe",
+    typed_rel: "Relação Tipada",
+    signature: "Assinatura",
+    api_origin: "Origem na API",
+    relations: "Relações",
+    official_docs: "Documentação oficial ↗"
+  },
+  fr: {
+    workspace: "Espace de travail",
+    tab_graph_full: "Graphe 3D (ToICar)",
+    tab_schema_short: "Schéma & APIs",
+    tab_graph: "Graphe 3D",
+    tab_schema: "Schéma & Traçabilité",
+    view_3d: "Vue 3D",
+    clean_view: "Vue épurée",
+    no_aff: "sans Aff",
+    full_graph: "Graphe complet",
+    classes_filter: "Classes (masquer / afficher)",
+    individual_nodes: "Nœuds individuels",
+    restore: "Restaurer",
+    search_node: "Rechercher un nœud + Entrée...",
+    filter_node: "Filtrer un nœud...",
+    labels_3d: "Étiquettes 3D",
+    center: "Centrer",
+    cypher_console: "Console Cypher",
+    inspector: "Inspecteur",
+    canvas_hint: "Glisser : pivoter 3D • Molette : zoom • Cliquer sur un nœud : inspecter à droite",
+    cypher_dock_title: "Console Cypher (KuzuDB)",
+    cypher_ready: "Prêt — sélectionnez une requête ou écrivez du Cypher",
+    cypher_running: "Exécution dans KuzuDB...",
+    cypher_offline: "Serveur hors ligne — lancez : uv run python -m src.api.server",
+    hide: "Masquer",
+    run: "Exécuter",
+    filter_3d: "Filtrer le graphe 3D",
+    clear_filter: "Effacer le filtre",
+    cypher_empty: "Cliquez sur une requête prête à gauche ou appuyez sur <strong>Ctrl + Entrée</strong> pour interroger KuzuDB en temps réel.",
+    no_results: "Aucun résultat retourné.",
+    schema_diagram: "Diagramme (19 Classes)",
+    schema_matrix: "Matrice de Traçabilité",
+    schema_apis: "APIs Autoritaires",
+    all: "Toutes",
+    single_source_rule: "Source unique autoritaire par classe",
+    focus_selected_rels: "Focus sur la classe sélectionnée",
+    search_matrix: "Rechercher classe, attribut ou champ JSON...",
+    col_class: "Classe (Table KuzuDB)",
+    col_attr: "Attribut",
+    col_type: "Type",
+    col_source: "Source Unique",
+    col_path: "Chemin Officiel API",
+    col_notes: "Notes",
+    node_properties: "Propriétés du Nœud",
+    source_lbl: "Source",
+    hide_node: "Masquer le nœud",
+    show_node: "Afficher le nœud",
+    isolate_1hop: "Isoler 1-hop",
+    kuzu_attrs: "Attributs dans KuzuDB",
+    connections: "Connexions",
+    click_node_hint: "Cliquez sur un nœud dans le graphe 3D pour inspecter ses propriétés.",
+    nodes_word: "nœuds",
+    edges_word: "arêtes",
+    rows_word: "ligne(s)",
+    attrs_word: "attributs",
+    class_schema: "Schéma de Classe",
+    typed_rel: "Relation Typée",
+    signature: "Signature",
+    api_origin: "Origine API",
+    relations: "Relations",
+    official_docs: "Documentation officielle ↗"
+  },
+  en: {
+    workspace: "Workspace",
+    tab_graph_full: "3D Graph (ToICar)",
+    tab_schema_short: "Schema & APIs",
+    tab_graph: "3D Graph",
+    tab_schema: "Schema & Traceability",
+    view_3d: "3D View",
+    clean_view: "Clean View",
+    no_aff: "no Aff",
+    full_graph: "Full Graph",
+    classes_filter: "Classes (hide / show)",
+    individual_nodes: "Individual Nodes",
+    restore: "Restore",
+    search_node: "Search node + Enter...",
+    filter_node: "Filter individual node...",
+    labels_3d: "3D Labels",
+    center: "Center",
+    cypher_console: "Cypher Console",
+    inspector: "Inspector",
+    canvas_hint: "Drag: orbit 3D • Scroll: zoom • Click node: inspect on the right",
+    cypher_dock_title: "Cypher Console (KuzuDB)",
+    cypher_ready: "Ready — pick a preset query or write Cypher",
+    cypher_running: "Running on KuzuDB...",
+    cypher_offline: "Server offline — run: uv run python -m src.api.server",
+    hide: "Hide",
+    run: "Run",
+    filter_3d: "Filter 3D graph",
+    clear_filter: "Clear filter",
+    cypher_empty: "Click a preset query on the left or press <strong>Ctrl + Enter</strong> to query KuzuDB live.",
+    no_results: "No rows returned.",
+    schema_diagram: "Diagram (19 Classes)",
+    schema_matrix: "Traceability Matrix",
+    schema_apis: "Authoritative APIs",
+    all: "All",
+    single_source_rule: "Single authoritative API per class",
+    focus_selected_rels: "Focus selected class relations",
+    search_matrix: "Search class, attribute, or JSON path...",
+    col_class: "Class (KuzuDB Table)",
+    col_attr: "Attribute",
+    col_type: "Type",
+    col_source: "Single Source",
+    col_path: "Official API Path",
+    col_notes: "Notes",
+    node_properties: "Node Properties",
+    source_lbl: "Source",
+    hide_node: "Hide node",
+    show_node: "Show node",
+    isolate_1hop: "Isolate 1-hop",
+    kuzu_attrs: "KuzuDB Attributes",
+    connections: "Connections",
+    click_node_hint: "Click any node in the 3D graph to inspect its properties.",
+    nodes_word: "nodes",
+    edges_word: "edges",
+    rows_word: "row(s)",
+    attrs_word: "attributes",
+    class_schema: "Class Schema",
+    typed_rel: "Typed Relation",
+    signature: "Signature",
+    api_origin: "API Origin",
+    relations: "Relations",
+    official_docs: "Official documentation ↗"
+  }
+};
+
+let currentLang = localStorage.getItem("hybrid_rkg_lang") || "pt";
+if (!I18N[currentLang]) currentLang = "pt";
+const t = (key) => (I18N[currentLang] && I18N[currentLang][key]) || I18N.pt[key] || key;
+
+function presetTitle(p) {
+  if (currentLang === "fr" && p.title_fr) return p.title_fr;
+  if (currentLang === "en" && p.title_en) return p.title_en;
+  return p.title;
+}
+function presetDesc(p) {
+  if (currentLang === "fr" && p.desc_fr) return p.desc_fr;
+  if (currentLang === "en" && p.desc_en) return p.desc_en;
+  return p.desc;
+}
+
+function applyLanguage(lang) {
+  currentLang = lang;
+  localStorage.setItem("hybrid_rkg_lang", lang);
+  document.documentElement.lang = lang === "pt" ? "pt-BR" : lang;
+  document.querySelectorAll("#langSwitcher [data-lang]").forEach(b =>
+    b.classList.toggle("active", b.dataset.lang === lang)
+  );
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const key = el.dataset.i18n;
+    if (key === "cypher_empty") el.innerHTML = t(key);
+    else el.textContent = t(key);
+  });
+  document.getElementById("searchInput").placeholder = t("search_node");
+  document.getElementById("listSearch").placeholder = t("filter_node");
+  document.getElementById("sMatrixSearch").placeholder = t("search_matrix");
+  document.getElementById("toggleLabelsBtn").textContent = `${t("labels_3d")}: ${show3DLabels ? "ON" : "OFF"}`;
+  const st = document.getElementById("cypherStatus");
+  if (!st.classList.contains("ok") && !st.classList.contains("err")) {
+    st.textContent = t("cypher_ready");
+  }
+  const data = Graph.graphData();
+  document.getElementById("statsPill").textContent = `${data.nodes.length} ${t("nodes_word")} · ${data.links.length} ${t("edges_word")}`;
+  renderPresetButtons();
+  renderInspector();
+  renderSchemaInspector();
+  renderSchemaMatrix();
+  renderSchemaApis();
+}
+
+document.querySelectorAll("#langSwitcher [data-lang]").forEach(btn => {
+  btn.onclick = () => applyLanguage(btn.dataset.lang);
+});
+
+// State
+const activeTypes = new Set(Object.keys(COLORS));
+activeTypes.delete("Affiliation");
+const hiddenNodeIds = new Set();
+let show3DLabels = true;
+let selectedNode = RAW_GRAPH.nodes.find(n => n.table === "Project") || RAW_GRAPH.nodes[0];
+
+const rawNodeById = new Map(RAW_GRAPH.nodes.map(n => [n.id, n]));
+const meshRegistry = new Map();
+document.getElementById("totalNodesCount").textContent = RAW_GRAPH.nodes.length;
+
+function isNodeVisible(node) {
+  return activeTypes.has(node.table) && !hiddenNodeIds.has(node.id);
+}
+
+function getFilteredData() {
+  const nodes = RAW_GRAPH.nodes.filter(isNodeVisible).map(n => ({ ...n }));
+  const visIds = new Set(nodes.map(n => n.id));
+  const links = RAW_GRAPH.edges
+    .filter(e => visIds.has(e.source) && visIds.has(e.target))
+    .map(e => ({ ...e }));
+  return { nodes, links };
+}
+
+function buildNodeMesh(n) {
+  const style = COLORS[n.table] || { color: "#a1a1aa", size: 5.5 };
+  const isSel = selectedNode && n.id === selectedNode.id;
+  const group = new THREE.Group();
+
+  const geom = new THREE.SphereGeometry(style.size, 24, 24);
+  const mat = new THREE.MeshStandardMaterial({
+    color: isSel ? "#f7f8f8" : style.color,
+    roughness: 0.65,
+    metalness: 0.06
+  });
+  const sphere = new THREE.Mesh(geom, mat);
+  group.add(sphere);
+
+  const ringGeom = new THREE.RingGeometry(style.size + 1.4, style.size + 2.1, 32);
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: "#f7f8f8",
+    side: THREE.DoubleSide,
+    transparent: true,
+    opacity: isSel ? 0.85 : 0.0
+  });
+  const ring = new THREE.Mesh(ringGeom, ringMat);
+  group.add(ring);
+
+  let labelSprite = null;
+  if (show3DLabels && n.table !== "Affiliation") {
+    labelSprite = new SpriteText(n.label);
+    labelSprite.color = isSel ? "#ffffff" : "#d4d4d8";
+    labelSprite.textHeight = n.table === "Project" ? 3.5 : 2.3;
+    labelSprite.fontFace = "Inter, -apple-system, Segoe UI, sans-serif";
+    labelSprite.fontWeight = (n.table === "Project" || isSel) ? "600" : "400";
+    labelSprite.backgroundColor = "rgba(8, 9, 10, 0.82)";
+    labelSprite.borderColor = isSel ? "rgba(255, 255, 255, 0.45)" : "rgba(255, 255, 255, 0.1)";
+    labelSprite.borderWidth = 0.25;
+    labelSprite.borderRadius = 2;
+    labelSprite.padding = [1.0, 2.0];
+    labelSprite.position.y = style.size + 3.8;
+    group.add(labelSprite);
+  }
+
+  meshRegistry.set(n.id, { sphere, ring, labelSprite, baseColor: style.color });
+  return group;
+}
+
+const container = document.getElementById("graph3d");
+const Graph = ForceGraph3D({ antialias: true })(container)
+  .backgroundColor("#08090a")
+  .showNavInfo(false)
+  .nodeThreeObject(buildNodeMesh)
+  .nodeLabel(n => `
+    <div style="background:#16171a;border:1px solid rgba(255,255,255,0.14);padding:6px 9px;border-radius:6px;font-size:12px;color:#f7f8f8;">
+      <strong style="color:${(COLORS[n.table]||{color:'#fff'}).color};font-size:10px;text-transform:uppercase;letter-spacing:0.06em;">${n.table}</strong><br/>
+      ${n.props.title || n.props.name || n.props.full_name || n.label}
+    </div>
+  `)
+  .linkCurvature(0.08)
+  .linkColor(l => {
+    const sid = typeof l.source === "object" ? l.source.id : l.source;
+    const tid = typeof l.target === "object" ? l.target.id : l.target;
+    if (selectedNode && (sid === selectedNode.id || tid === selectedNode.id)) return "#8f9bff";
+    return "rgba(255, 255, 255, 0.14)";
+  })
+  .linkWidth(l => {
+    const sid = typeof l.source === "object" ? l.source.id : l.source;
+    const tid = typeof l.target === "object" ? l.target.id : l.target;
+    return (selectedNode && (sid === selectedNode.id || tid === selectedNode.id)) ? 1.4 : 0.45;
+  })
+  .linkOpacity(0.8)
+  .linkDirectionalArrowLength(2.6)
+  .linkDirectionalArrowRelPos(1)
+  .linkLabel(l => `<span style="background:#16171a;border:1px solid rgba(255,255,255,0.14);padding:3px 7px;border-radius:5px;font-size:11px;color:#c4cbff;">:${l.rel}</span>`)
+  .warmupTicks(120)
+  .cooldownTicks(0)
+  .onNodeDragEnd(node => { node.fx = node.x; node.fy = node.y; node.fz = node.z; })
+  .onNodeClick(node => {
+    selectedNode = rawNodeById.get(node.id) || node;
+    refreshVisualsInPlace();
+    renderInspector();
+  });
+
+const scene = Graph.scene();
+scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+const keyLight = new THREE.DirectionalLight(0xffffff, 0.65);
+keyLight.position.set(100, 150, 140);
+scene.add(keyLight);
+
+Graph.d3Force("charge").strength(-115);
+Graph.d3Force("link").distance(l => {
+  const s = typeof l.source === "object" ? l.source.table : "";
+  const t = typeof l.target === "object" ? l.target.table : "";
+  return (s === "Affiliation" || t === "Affiliation") ? 34 : 54;
+});
+
+function flyToNode(node) {
+  if (node.x === undefined) return;
+  const dist = 105;
+  const ratio = 1 + dist / (Math.hypot(node.x, node.y, node.z) || 1);
+  Graph.cameraPosition(
+    { x: node.x * ratio, y: node.y * ratio, z: node.z * ratio },
+    { x: node.x, y: node.y, z: node.z },
+    600
+  );
+}
+
+function refreshVisualsInPlace() {
+  meshRegistry.forEach((entry, id) => {
+    const isSel = selectedNode && id === selectedNode.id;
+    entry.sphere.material.color.set(isSel ? "#f7f8f8" : entry.baseColor);
+    entry.ring.material.opacity = isSel ? 0.85 : 0.0;
+    if (entry.labelSprite) entry.labelSprite.color = isSel ? "#ffffff" : "#d4d4d8";
+  });
+  Graph.linkColor(Graph.linkColor()).linkWidth(Graph.linkWidth());
+}
+
+function rebuildGraph() {
+  meshRegistry.clear();
+  const data = getFilteredData();
+  Graph.graphData(data);
+  document.getElementById("statsPill").textContent = `${data.nodes.length} ${t("nodes_word")} · ${data.links.length} ${t("edges_word")}`;
+  renderTypeList();
+  renderNodesChecklist();
+  renderInspector();
+}
+
+// Left Rail: Types list
+const countsByType = {};
+RAW_GRAPH.nodes.forEach(n => { countsByType[n.table] = (countsByType[n.table] || 0) + 1; });
+
+function renderTypeList() {
+  const el = document.getElementById("typeList");
+  el.innerHTML = "";
+  Object.keys(COLORS).forEach(tbl => {
+    if (!countsByType[tbl]) return;
+    const item = document.createElement("div");
+    item.className = `nav-item${activeTypes.has(tbl) ? "" : " off"}`;
+    item.innerHTML = `
+      <span class="nav-left"><span class="dot" style="background:${COLORS[tbl].color}"></span><span class="txt">${tbl}</span></span>
+      <span class="count-tag">${countsByType[tbl]}</span>
+    `;
+    item.onclick = () => {
+      if (activeTypes.has(tbl)) activeTypes.delete(tbl);
+      else activeTypes.add(tbl);
+      rebuildGraph();
+      setTimeout(() => Graph.zoomToFit(500, 35), 200);
+    };
+    el.appendChild(item);
+  });
+}
+
+// Left Rail: Individual nodes checklist
+function renderNodesChecklist() {
+  const q = (document.getElementById("listSearch").value || "").trim().toLowerCase();
+  const el = document.getElementById("nodesChecklist");
+  const sorted = [...RAW_GRAPH.nodes].sort((a, b) => a.table.localeCompare(b.table) || a.label.localeCompare(b.label));
+  el.innerHTML = sorted
+    .filter(n => !q || n.label.toLowerCase().includes(q) || n.table.toLowerCase().includes(q))
+    .map(n => {
+      const vis = isNodeVisible(n);
+      const color = (COLORS[n.table] || { color: "#a1a1aa" }).color;
+      const safeId = n.id.replace(/'/g, "\\'");
+      return `
+        <div class="node-mini-row">
+          <input type="checkbox" ${vis ? "checked" : ""} onchange="setNodeVisibility('${safeId}', this.checked)" />
+          <span class="dot" style="background:${color}"></span>
+          <span class="node-mini-lbl ${vis ? "" : "hidden-lbl"}" onclick="selectAndFocus('${safeId}')" title="${n.label} (${n.table})">${n.label}</span>
+        </div>
+      `;
+    }).join("");
+}
+
+// Right Sidebar: Dedicated Node Inspector ONLY
+function renderInspector() {
+  const el = document.getElementById("inspectorContent");
+  const srcTag = document.getElementById("inspSourceTag");
+  if (!selectedNode) {
+    srcTag.textContent = "";
+    el.innerHTML = `<div class="empty-state">${t("click_node_hint")}</div>`;
+    return;
+  }
+  const n = selectedNode;
+  const style = COLORS[n.table] || { color: "#a1a1aa" };
+  const isHidden = hiddenNodeIds.has(n.id);
+  srcTag.textContent = n.source ? `${t("source_lbl")}: ${n.source}` : "";
+
+  const propRows = Object.entries(n.props)
+    .filter(([, v]) => v !== "" && v !== null && v !== undefined)
+    .map(([k, v]) => `<div class="kv-row"><div class="kv-k">${k}</div><div class="kv-v">${String(v)}</div></div>`)
+    .join("");
+
+  const rels = RAW_GRAPH.edges.filter(e => e.source === n.id || e.target === n.id);
+  const relRows = rels.map(e => {
+    const isOut = e.source === n.id;
+    const other = rawNodeById.get(isOut ? e.target : e.source);
+    if (!other) return "";
+    const arrow = isOut ? `→` : `←`;
+    return `
+      <div class="edge-card" onclick="selectAndFocus('${other.id.replace(/'/g, "\\'")}')">
+        <div><span class="rel-code">${arrow} :${e.rel}</span></div>
+        <div style="margin-top:2px;"><strong>${other.label}</strong> <span style="color:var(--text-muted)">(${other.table})</span></div>
+      </div>
+    `;
+  }).join("");
+
+  el.innerHTML = `
+    <div class="insp-hero">
+      <div class="insp-class"><span class="dot" style="background:${style.color}"></span>${n.table}</div>
+      <div class="insp-title">${n.props.title || n.props.name || n.props.full_name || n.label}</div>
+      <div class="insp-actions">
+        <button class="btn ${isHidden ? 'primary' : 'danger'}" onclick="toggleSingleNode('${n.id.replace(/'/g, "\\'")}')">
+          ${isHidden ? t("show_node") : t("hide_node")}
+        </button>
+        <button class="btn" onclick="isolateNeighborhood('${n.id.replace(/'/g, "\\'")}')">${t("isolate_1hop")}</button>
+      </div>
+    </div>
+    <div class="insp-scroll">
+      <div class="sec-label">${t("kuzu_attrs")}</div>
+      <div class="kv-list">${propRows}</div>
+      <div class="sec-label">${t("connections")} (${rels.length})</div>
+      ${relRows}
+    </div>
+  `;
+}
+
+window.toggleSingleNode = (id) => {
+  if (hiddenNodeIds.has(id)) hiddenNodeIds.delete(id);
+  else hiddenNodeIds.add(id);
+  rebuildGraph();
+};
+window.setNodeVisibility = (id, visible) => {
+  const n = rawNodeById.get(id);
+  if (!n) return;
+  if (visible) { activeTypes.add(n.table); hiddenNodeIds.delete(id); }
+  else hiddenNodeIds.add(id);
+  rebuildGraph();
+};
+window.isolateNeighborhood = (id) => {
+  const keep = new Set([id]);
+  RAW_GRAPH.edges.forEach(e => {
+    if (e.source === id) keep.add(e.target);
+    if (e.target === id) keep.add(e.source);
+  });
+  Object.keys(COLORS).forEach(t => activeTypes.add(t));
+  hiddenNodeIds.clear();
+  RAW_GRAPH.nodes.forEach(n => { if (!keep.has(n.id)) hiddenNodeIds.add(n.id); });
+  rebuildGraph();
+  setTimeout(() => Graph.zoomToFit(550, 40), 250);
+};
+window.selectAndFocus = (id) => {
+  const raw = rawNodeById.get(id);
+  if (!raw) return;
+  selectedNode = raw;
+  if (!isNodeVisible(raw)) {
+    activeTypes.add(raw.table);
+    hiddenNodeIds.delete(id);
+    rebuildGraph();
+  } else {
+    refreshVisualsInPlace();
+    renderInspector();
+  }
+  const liveNode = Graph.graphData().nodes.find(x => x.id === id);
+  if (liveNode) flyToNode(liveNode);
+};
+
+// Dedicated Bottom Cypher Console
+let activePresetIdx = 0;
+let runCypherQueryFn = null;
+
+function renderPresetButtons() {
+  const grid = document.getElementById("presetGrid");
+  const input = document.getElementById("cypherInput");
+  grid.innerHTML = "";
+  PRESET_QUERIES.forEach((p, idx) => {
+    const btn = document.createElement("button");
+    btn.className = `preset-item${idx === activePresetIdx ? " active" : ""}`;
+    btn.innerHTML = `<strong>${presetTitle(p)}</strong><span>${presetDesc(p)}</span>`;
+    btn.onclick = () => {
+      activePresetIdx = idx;
+      renderPresetButtons();
+      input.value = p.query;
+      if (runCypherQueryFn) runCypherQueryFn();
+    };
+    grid.appendChild(btn);
+  });
+}
+
+function initCypherDock() {
+  const input = document.getElementById("cypherInput");
+  const statusEl = document.getElementById("cypherStatus");
+  const resultsEl = document.getElementById("cypherResults");
+
+  if (PRESET_QUERIES.length > 0) input.value = PRESET_QUERIES[0].query;
+  renderPresetButtons();
+
+  async function runCypherQuery() {
+    const query = input.value.trim();
+    if (!query) return;
+    statusEl.className = "dock-status";
+    statusEl.textContent = t("cypher_running");
+
+    const apiUrl = window.location.protocol === "file:" ? "http://127.0.0.1:8000/api/cypher" : "/api/cypher";
+    try {
+      const resp = await fetch(apiUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query })
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        statusEl.className = "dock-status err";
+        statusEl.textContent = `Erro: ${data.error || "Cypher Error"}`;
+        resultsEl.innerHTML = `<div class="empty-state" style="color:var(--danger)">${data.error || "Error"}</div>`;
+        return;
+      }
+      const matched = data.matched_node_ids || [];
+      statusEl.className = "dock-status ok";
+      statusEl.textContent = `${data.row_count} ${t("rows_word")} · ${matched.length} ${t("nodes_word")} · ${data.execution_ms} ms`;
+
+      if (!data.rows || data.rows.length === 0) {
+        resultsEl.innerHTML = `<div class="empty-state">${t("no_results")}</div>`;
+      } else {
+        const cols = data.columns || [];
+        const thead = `<thead><tr>${cols.map(c => `<th>${c}</th>`).join("")}</tr></thead>`;
+        const tbody = `<tbody>${data.rows.map(r => `<tr>${cols.map(c => {
+          const v = r[c];
+          return `<td>${(v !== null && typeof v === "object") ? JSON.stringify(v) : String(v ?? "")}</td>`;
+        }).join("")}</tr>`).join("")}</tbody>`;
+        resultsEl.innerHTML = `<table class="res-table">${thead}${tbody}</table>`;
+      }
+
+      if (document.getElementById("filterGraphByCypher").checked && matched.length > 0) {
+        const keep = new Set(matched);
+        Object.keys(COLORS).forEach(tKey => activeTypes.add(tKey));
+        hiddenNodeIds.clear();
+        RAW_GRAPH.nodes.forEach(n => { if (!keep.has(n.id)) hiddenNodeIds.add(n.id); });
+        selectedNode = rawNodeById.get(matched[0]) || selectedNode;
+        rebuildGraph();
+        setTimeout(() => Graph.zoomToFit(500, 40), 200);
+      }
+    } catch (err) {
+      statusEl.className = "dock-status err";
+      statusEl.textContent = t("cypher_offline");
+    }
+  }
+  runCypherQueryFn = runCypherQuery;
+
+  document.getElementById("runCypherBtn").onclick = runCypherQuery;
+  document.getElementById("clearCypherFilterBtn").onclick = () => {
+    Object.keys(COLORS).forEach(t => activeTypes.add(t));
+    activeTypes.delete("Affiliation");
+    hiddenNodeIds.clear();
+    rebuildGraph();
+    setTimeout(() => Graph.zoomToFit(500, 35), 200);
+  };
+  input.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); runCypherQuery(); }
+  });
+}
+
+// Dock & Inspector Toggles + Resize
+function handleResize() {
+  Graph.width(container.clientWidth).height(container.clientHeight);
+}
+window.addEventListener("resize", handleResize);
+
+function toggleCypherDock() {
+  const dock = document.getElementById("cypherDock");
+  const btn = document.getElementById("toggleCypherDockBtn");
+  dock.classList.toggle("collapsed");
+  btn.classList.toggle("active-toggle", !dock.classList.contains("collapsed"));
+  setTimeout(handleResize, 180);
+}
+document.getElementById("toggleCypherDockBtn").onclick = toggleCypherDock;
+document.getElementById("closeDockBtn").onclick = toggleCypherDock;
+
+document.getElementById("toggleInspectorBtn").onclick = () => {
+  document.getElementById("rightInspector").classList.toggle("collapsed");
+  setTimeout(handleResize, 60);
+};
+
+window.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "j") {
+    e.preventDefault();
+    toggleCypherDock();
+  }
+});
+
+// Left Rail Presets & Search
+document.getElementById("presetCleanBtn").onclick = () => {
+  document.getElementById("presetCleanBtn").classList.add("active");
+  document.getElementById("presetAllBtn").classList.remove("active");
+  Object.keys(COLORS).forEach(t => activeTypes.add(t));
+  activeTypes.delete("Affiliation");
+  hiddenNodeIds.clear();
+  rebuildGraph();
+  setTimeout(() => Graph.zoomToFit(550, 35), 200);
+};
+document.getElementById("presetAllBtn").onclick = () => {
+  document.getElementById("presetAllBtn").classList.add("active");
+  document.getElementById("presetCleanBtn").classList.remove("active");
+  Object.keys(COLORS).forEach(t => activeTypes.add(t));
+  hiddenNodeIds.clear();
+  rebuildGraph();
+  setTimeout(() => Graph.zoomToFit(550, 35), 200);
+};
+document.getElementById("showAllNodesBtn").onclick = () => {
+  Object.keys(COLORS).forEach(t => activeTypes.add(t));
+  hiddenNodeIds.clear();
+  rebuildGraph();
+};
+document.getElementById("toggleLabelsBtn").onclick = (e) => {
+  show3DLabels = !show3DLabels;
+  e.target.textContent = `${t("labels_3d")}: ${show3DLabels ? "ON" : "OFF"}`;
+  Graph.nodeThreeObject(buildNodeMesh);
+};
+document.getElementById("resetCamBtn").onclick = () => Graph.zoomToFit(550, 35);
+document.getElementById("searchInput").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  const q = e.target.value.trim().toLowerCase();
+  if (!q) return;
+  const match = RAW_GRAPH.nodes.find(n =>
+    n.label.toLowerCase().includes(q) || JSON.stringify(n.props).toLowerCase().includes(q)
+  );
+  if (match) selectAndFocus(match.id);
+});
+document.getElementById("listSearch").addEventListener("input", renderNodesChecklist);
+
+// ==================== WORKSPACE SWITCHER & INCORPORATED SCHEMA EXPLORER ====================
+function switchWorkspace(wsId) {
+  document.querySelectorAll(".workspace-pane").forEach(p => p.classList.remove("active"));
+  document.getElementById(wsId).classList.add("active");
+  document.querySelectorAll("[data-ws]").forEach(b => b.classList.toggle("active", b.dataset.ws === wsId));
+  document.getElementById("navGraphTab").classList.toggle("active", wsId === "wsGraph");
+  document.getElementById("navSchemaTab").classList.toggle("active", wsId === "wsSchema");
+
+  const isGraph = wsId === "wsGraph";
+  document.getElementById("graphTopControls").style.display = isGraph ? "flex" : "none";
+  document.getElementById("rightInspector").style.display = isGraph ? "" : "none";
+  if (isGraph) setTimeout(handleResize, 60);
+}
+
+document.querySelectorAll("[data-ws]").forEach(btn => btn.onclick = () => switchWorkspace(btn.dataset.ws));
+document.getElementById("navGraphTab").onclick = () => switchWorkspace("wsGraph");
+document.getElementById("navSchemaTab").onclick = () => switchWorkspace("wsSchema");
+
+let sActiveSource = "ALL";
+let sSelected = { kind: "class", id: "Project" };
+let sHoveredClass = null;
+let sFocusOnlySelected = false;
+let sPanX = 0, sPanY = 0, sScale = 1;
+const sEdgeEls = new Map();
+const sNodeEls = new Map();
+
+function mapMarker(m) { return m.replace("arrow-", "sa-"); }
+
+function updateSchemaHighlights() {
+  const focusClassId = sHoveredClass || (sFocusOnlySelected && sSelected.kind === "class" ? sSelected.id : null);
+
+  SCHEMA_RELATIONS.forEach(rel => {
+    const entry = sEdgeEls.get(rel.id);
+    if (!entry) return;
+    const matchSource = sActiveSource === "ALL" || rel.src === sActiveSource;
+    const isSel = sSelected.kind === "rel" && sSelected.id === rel.id;
+    const touchesFocus = !focusClassId || rel.from === focusClassId || rel.to === focusClassId;
+    const dimmed = !matchSource || !touchesFocus;
+
+    entry.g.classList.toggle("dimmed", dimmed);
+    entry.g.classList.toggle("selected", isSel);
+    entry.path.setAttribute("stroke-width", (isSel || (focusClassId && touchesFocus)) ? "2.4" : "1.4");
+    entry.rect.setAttribute("fill", isSel ? "#5e6ad2" : "#0b0c0e");
+    entry.rect.setAttribute("stroke", isSel ? "#8f9bff" : rel.color);
+  });
+
+  SCHEMA_CLASSES.forEach(cls => {
+    const g = sNodeEls.get(cls.id);
+    if (!g) return;
+    const matchSource = sActiveSource === "ALL" || cls.owner === sActiveSource;
+    const isSel = sSelected.kind === "class" && sSelected.id === cls.id;
+    const isConnectedToFocus = !focusClassId || cls.id === focusClassId ||
+      SCHEMA_RELATIONS.some(r => (r.from === focusClassId && r.to === cls.id) || (r.to === focusClassId && r.from === cls.id));
+    const dimmed = !matchSource || (focusClassId && !isConnectedToFocus);
+
+    g.classList.toggle("dimmed", dimmed);
+    g.classList.toggle("selected", isSel);
+  });
+}
+
+function renderSchemaDiagram() {
+  const eLayer = document.getElementById("schemaEdges");
+  const nLayer = document.getElementById("schemaNodes");
+  eLayer.innerHTML = ""; nLayer.innerHTML = "";
+  sEdgeEls.clear(); sNodeEls.clear();
+
+  const zones = [
+    { x: 24, y: 78, w: 452, h: 442, title: "PUBLICATION CONTAINERS & SUBTYPES" },
+    { x: 545, y: 78, w: 215, h: 442, title: "CORE OUTPUT" },
+    { x: 855, y: 78, w: 215, h: 798, title: "PROJECT, DOMAIN & PEOPLE" },
+    { x: 1195, y: 78, w: 215, h: 750, title: "GRANT & ORGANIZATIONS" },
+    { x: 1455, y: 270, w: 195, h: 440, title: "INNOVATION & LABS" }
+  ];
+  zones.forEach(z => {
+    const r = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    r.setAttribute("x", z.x); r.setAttribute("y", z.y);
+    r.setAttribute("width", z.w); r.setAttribute("height", z.h);
+    r.setAttribute("rx", 10); r.setAttribute("fill", "rgba(255,255,255,0.015)");
+    r.setAttribute("stroke", "rgba(255,255,255,0.05)"); r.setAttribute("stroke-dasharray", "4,4");
+    eLayer.appendChild(r);
+    const lbl = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    lbl.setAttribute("x", z.x + 10); lbl.setAttribute("y", z.y + 15);
+    lbl.setAttribute("fill", "rgba(138,143,152,0.5)"); lbl.setAttribute("font-size", "9");
+    lbl.setAttribute("font-weight", "600"); lbl.setAttribute("letter-spacing", "0.08em");
+    lbl.textContent = z.title;
+    eLayer.appendChild(lbl);
+  });
+
+  SCHEMA_RELATIONS.forEach(rel => {
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.setAttribute("class", "s-edge");
+    g.onclick = (e) => { e.stopPropagation(); sSelected = { kind: "rel", id: rel.id }; updateSchemaHighlights(); renderSchemaInspector(); };
+
+    const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    p.setAttribute("d", rel.path);
+    p.setAttribute("class", "s-edge-path");
+    p.setAttribute("stroke", rel.color);
+    p.setAttribute("stroke-width", "1.4");
+    if (rel.type === "sub") p.setAttribute("stroke-dasharray", "5,4");
+    p.setAttribute("marker-end", `url(#${mapMarker(rel.marker)})`);
+    g.appendChild(p);
+
+    const w = rel.label.length * 5.7 + 12;
+    const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    rect.setAttribute("x", rel.lx - w / 2); rect.setAttribute("y", rel.ly - 8.5);
+    rect.setAttribute("width", w); rect.setAttribute("height", 17); rect.setAttribute("rx", 4);
+    rect.setAttribute("fill", "#0b0c0e");
+    rect.setAttribute("stroke", rel.color); rect.setAttribute("stroke-width", "0.9");
+    g.appendChild(rect);
+
+    const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    txt.setAttribute("x", rel.lx); txt.setAttribute("y", rel.ly + 0.5);
+    txt.setAttribute("text-anchor", "middle"); txt.setAttribute("dominant-baseline", "middle");
+    txt.setAttribute("fill", "#f7f8f8"); txt.setAttribute("font-size", "9.2"); txt.setAttribute("font-weight", "600");
+    txt.textContent = rel.label;
+    g.appendChild(txt);
+    eLayer.appendChild(g);
+    sEdgeEls.set(rel.id, { g, path: p, rect });
+  });
+
+  SCHEMA_CLASSES.forEach(cls => {
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.setAttribute("class", "s-node");
+    g.onclick = (e) => { e.stopPropagation(); sSelected = { kind: "class", id: cls.id }; updateSchemaHighlights(); renderSchemaInspector(); };
+    g.onmouseenter = () => { sHoveredClass = cls.id; updateSchemaHighlights(); };
+    g.onmouseleave = () => { sHoveredClass = null; updateSchemaHighlights(); };
+
+    const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    rect.setAttribute("x", cls.x); rect.setAttribute("y", cls.y);
+    rect.setAttribute("width", cls.w); rect.setAttribute("height", cls.h);
+    rect.setAttribute("rx", 8); rect.setAttribute("fill", cls.fill);
+    rect.setAttribute("stroke", cls.stroke); rect.setAttribute("stroke-width", "1.6");
+    rect.setAttribute("class", "s-rect");
+    g.appendChild(rect);
+
+    const title = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    title.setAttribute("x", cls.x + cls.w / 2); title.setAttribute("y", cls.y + (cls.sublabel ? 20 : 23));
+    title.setAttribute("text-anchor", "middle"); title.setAttribute("fill", cls.textColor);
+    title.setAttribute("font-size", "11.5"); title.setAttribute("font-weight", "700");
+    title.textContent = cls.label;
+    g.appendChild(title);
+
+    if (cls.sublabel) {
+      const sub = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      sub.setAttribute("x", cls.x + cls.w / 2); sub.setAttribute("y", cls.y + 34);
+      sub.setAttribute("text-anchor", "middle"); sub.setAttribute("fill", cls.textColor);
+      sub.setAttribute("opacity", "0.8"); sub.setAttribute("font-size", "9.5");
+      sub.textContent = cls.sublabel;
+      g.appendChild(sub);
+    }
+
+    const badgeColor = (SCHEMA_SOURCES[cls.owner] || { color: "#52525b" }).color;
+    const bRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    bRect.setAttribute("x", cls.x + cls.w / 2 - 23); bRect.setAttribute("y", cls.y + cls.h - 17);
+    bRect.setAttribute("width", 46); bRect.setAttribute("height", 13); bRect.setAttribute("rx", 4);
+    bRect.setAttribute("fill", badgeColor);
+    g.appendChild(bRect);
+
+    const bTxt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    bTxt.setAttribute("x", cls.x + cls.w / 2); bTxt.setAttribute("y", cls.y + cls.h - 10);
+    bTxt.setAttribute("text-anchor", "middle"); bTxt.setAttribute("dominant-baseline", "middle");
+    bTxt.setAttribute("fill", "#fff"); bTxt.setAttribute("font-size", "8.5"); bTxt.setAttribute("font-weight", "700");
+    bTxt.textContent = cls.owner;
+    g.appendChild(bTxt);
+    nLayer.appendChild(g);
+    sNodeEls.set(cls.id, g);
+  });
+  updateSchemaHighlights();
+}
+
+function renderSchemaInspector() {
+  const el = document.getElementById("schemaInspector");
+  if (sSelected.kind === "class") {
+    const cls = SCHEMA_CLASSES.find(c => c.id === sSelected.id);
+    const rels = SCHEMA_RELATIONS.filter(r => r.from === cls.id || r.to === cls.id);
+    el.innerHTML = `
+      <div class="insp-top"><span>${t("class_schema")}</span><span class="badge-src badge-${cls.owner}">${cls.owner}</span></div>
+      <div class="insp-hero">
+        <div class="insp-class">${cls.modelFile}</div>
+        <div class="insp-title">${cls.label}</div>
+        <div style="font-size:12px;color:var(--text-secondary);margin-top:6px;line-height:1.45;">${cls.desc}</div>
+      </div>
+      <div class="insp-scroll">
+        <div class="sec-label">${t("col_attr")}s (${cls.attributes.length})</div>
+        <div class="kv-list">
+          ${cls.attributes.map(a => `
+            <div class="kv-row">
+              <div class="kv-k" style="display:flex;justify-content:space-between;">
+                <span style="color:var(--text-primary);font-weight:600;">${a.name}</span>
+                <span>${a.type}</span>
+              </div>
+              <div class="kv-v" style="font-family:var(--font-mono);font-size:10.5px;color:#9ea8ff;margin-top:2px;">${a.path}</div>
+              ${a.note ? `<div style="font-size:10.5px;color:var(--text-muted);margin-top:2px;">${a.note}</div>` : ""}
+            </div>
+          `).join("")}
+        </div>
+        <div class="sec-label">${t("relations")} (${rels.length})</div>
+        ${rels.map(r => `
+          <div class="edge-card" onclick="selectSchemaRel('${r.id}')">
+            <span class="rel-code">(${r.from}) —[:${r.label}]→ (${r.to})</span>
+            <div style="margin-top:3px;"><span class="badge-src badge-${r.src}">${r.src}</span></div>
+          </div>
+        `).join("")}
+      </div>
+    `;
+  } else {
+    const r = SCHEMA_RELATIONS.find(x => x.id === sSelected.id);
+    el.innerHTML = `
+      <div class="insp-top"><span>${t("typed_rel")}</span><span class="badge-src badge-${r.src}">${r.src}</span></div>
+      <div class="insp-hero">
+        <div class="insp-class">${r.type === "sub" ? "SUBCLASS OF" : "REL TABLE (KuzuDB)"}</div>
+        <div class="insp-title">:${r.label}</div>
+        <div style="font-size:12px;color:var(--text-secondary);margin-top:6px;line-height:1.45;">${r.desc}</div>
+      </div>
+      <div class="insp-scroll">
+        <div class="sec-label">${t("signature")}</div>
+        <div class="kv-list"><div class="kv-row">
+          (<a href="#" style="color:#9ea8ff" onclick="selectSchemaClass('${r.from}');return false;">${r.from}</a>)
+          —[:<strong>${r.label}</strong>]→
+          (<a href="#" style="color:#9ea8ff" onclick="selectSchemaClass('${r.to}');return false;">${r.to}</a>)
+        </div></div>
+        <div class="sec-label">${t("api_origin")}</div>
+        <div class="kv-list"><div class="kv-row"><div class="kv-v" style="font-family:var(--font-mono);font-size:11px;">${r.path_api}</div></div></div>
+      </div>
+    `;
+  }
+}
+
+window.selectSchemaClass = (id) => { sSelected = { kind: "class", id }; updateSchemaHighlights(); renderSchemaInspector(); };
+window.selectSchemaRel = (id) => { sSelected = { kind: "rel", id }; updateSchemaHighlights(); renderSchemaInspector(); };
+
+function renderSchemaMatrix() {
+  const q = (document.getElementById("sMatrixSearch").value || "").toLowerCase().trim();
+  const rows = [];
+  SCHEMA_CLASSES.forEach(cls => {
+    if (sActiveSource !== "ALL" && cls.owner !== sActiveSource) return;
+    cls.attributes.forEach(a => {
+      const hay = `${cls.label} ${a.name} ${a.type} ${a.src} ${a.path} ${a.note}`.toLowerCase();
+      if (q && !hay.includes(q)) return;
+      rows.push({ cls, a });
+    });
+  });
+  document.getElementById("sMatrixCount").textContent = `${rows.length} ${t("attrs_word")}`;
+  document.getElementById("sMatrixBody").innerHTML = rows.map(({ cls, a }) => `
+    <tr>
+      <td><strong>${cls.label}</strong></td>
+      <td style="font-family:var(--font-mono);">${a.name}</td>
+      <td style="font-family:var(--font-mono);color:var(--text-secondary);">${a.type}</td>
+      <td><span class="badge-src badge-${a.src}">${a.src}</span></td>
+      <td style="font-family:var(--font-mono);color:#9ea8ff;">${a.path}</td>
+      <td style="color:var(--text-secondary);">${a.note}</td>
+    </tr>
+  `).join("");
+}
+
+function renderSchemaApis() {
+  document.getElementById("sApisGrid").innerHTML = Object.values(SCHEMA_SOURCES).map(s => `
+    <div class="api-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:14px;">${s.name}</strong>
+        <span class="badge-src badge-${s.short}">${s.short}</span>
+      </div>
+      <div style="font-size:12px;color:#9ea8ff;font-weight:500;">${s.role}</div>
+      <p style="font-size:12px;color:var(--text-secondary);line-height:1.45;">${s.desc}</p>
+      <div class="api-code">${s.endpoints.join("<br>")}</div>
+      <div style="font-size:11.5px;color:var(--text-muted);"><strong>ToICar / UTC:</strong> ${s.exampleNote}</div>
+      <a href="${s.docsUrl}" target="_blank" rel="noopener" style="color:#9ea8ff;font-size:12px;text-decoration:none;">${t("official_docs")}</a>
+    </div>
+  `).join("");
+}
+
+// Schema Sub-tabs, Source Filters & SVG Pan/Zoom
+document.querySelectorAll("[data-sview]").forEach(btn => btn.onclick = () => {
+  document.querySelectorAll("[data-sview]").forEach(b => b.classList.remove("active"));
+  document.querySelectorAll(".schema-subview").forEach(v => v.classList.remove("active"));
+  btn.classList.add("active");
+  document.getElementById(btn.dataset.sview).classList.add("active");
+});
+document.querySelectorAll("[data-ssrc]").forEach(chip => chip.onclick = () => {
+  document.querySelectorAll("[data-ssrc]").forEach(c => c.classList.remove("active"));
+  chip.classList.add("active");
+  sActiveSource = chip.dataset.ssrc;
+  updateSchemaHighlights(); renderSchemaInspector(); renderSchemaMatrix();
+});
+document.getElementById("sMatrixSearch").addEventListener("input", renderSchemaMatrix);
+document.getElementById("sFocusSelected").addEventListener("change", (e) => {
+  sFocusOnlySelected = e.target.checked;
+  updateSchemaHighlights();
+});
+
+// Smooth cursor-anchored SVG Pan & Zoom + clean hover reset
+const sSvg = document.getElementById("schemaSvg");
+const sViewport = document.getElementById("schemaViewport");
+const sWrap = document.getElementById("schemaCanvasWrap");
+let sPanning = false, sStartX = 0, sStartY = 0;
+
+function applySchemaTransform() {
+  sViewport.setAttribute("transform", `translate(${sPanX}, ${sPanY}) scale(${sScale})`);
+  const pctEl = document.getElementById("sZoomPct");
+  if (pctEl) pctEl.textContent = `${Math.round(sScale * 100)}%`;
+}
+
+function clientToSvgPoint(clientX, clientY) {
+  const pt = sSvg.createSVGPoint();
+  pt.x = clientX; pt.y = clientY;
+  const ctm = sSvg.getScreenCTM();
+  return ctm ? pt.matrixTransform(ctm.inverse()) : { x: 850, y: 447 };
+}
+
+function zoomSchemaAt(factor, clientX, clientY) {
+  const nextScale = Math.min(3.5, Math.max(0.35, sScale * factor));
+  if (nextScale === sScale) return;
+  const p = clientToSvgPoint(clientX, clientY);
+  const ratio = nextScale / sScale;
+  sPanX = p.x - (p.x - sPanX) * ratio;
+  sPanY = p.y - (p.y - sPanY) * ratio;
+  sScale = nextScale;
+  applySchemaTransform();
+}
+
+sWrap.onmousedown = (e) => {
+  if (e.target.closest(".s-node")) return;
+  sPanning = true;
+  const p = clientToSvgPoint(e.clientX, e.clientY);
+  sStartX = p.x - sPanX;
+  sStartY = p.y - sPanY;
+};
+sWrap.onmouseleave = () => {
+  if (sHoveredClass !== null) { sHoveredClass = null; updateSchemaHighlights(); }
+};
+window.addEventListener("mousemove", (e) => {
+  if (!sPanning) return;
+  const p = clientToSvgPoint(e.clientX, e.clientY);
+  sPanX = p.x - sStartX;
+  sPanY = p.y - sStartY;
+  applySchemaTransform();
+});
+window.addEventListener("mouseup", () => { sPanning = false; });
+sWrap.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const factor = e.deltaY < 0 ? 1.12 : 0.89;
+  zoomSchemaAt(factor, e.clientX, e.clientY);
+}, { passive: false });
+
+document.getElementById("sZoomIn").onclick = () => {
+  const rect = sWrap.getBoundingClientRect();
+  zoomSchemaAt(1.2, rect.left + rect.width / 2, rect.top + rect.height / 2);
+};
+document.getElementById("sZoomOut").onclick = () => {
+  const rect = sWrap.getBoundingClientRect();
+  zoomSchemaAt(0.83, rect.left + rect.width / 2, rect.top + rect.height / 2);
+};
+document.getElementById("sZoomReset").onclick = () => { sPanX = 0; sPanY = 0; sScale = 1; applySchemaTransform(); };
+
+// Init
+initCypherDock();
+renderSchemaDiagram();
+rebuildGraph();
+applyLanguage(currentLang);
+handleResize();
+setTimeout(() => Graph.zoomToFit(600, 35), 450);
+</script>
+</body>
+</html>

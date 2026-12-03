@@ -1,0 +1,3 @@
+- Use HAL for the base
+- Use the hierarchy of domains from HAL (cruzando with OALEX)
+- 
