@@ -1,4 +1,4 @@
-"""Person & Author schemas based on Hybrid-collaborator-recommendation-system/src/models/author.py."""
+"""Person & Author schemas (HAL Open Science base + ORCID)."""
 
 from __future__ import annotations
 
@@ -7,15 +7,16 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Person:
-    """Base person schema (authoritative source: OpenAlex authorships)."""
+    """Base person schema (HAL base: first_name, last_name, id_hal)."""
 
     id: str
     first_name: str
     last_name: str
+    id_hal: str = ""
     orcid_id: str = ""
     primary_affiliation: str = ""
     is_utc_primary: bool = False
-    source: str = "OALEX"
+    source: str = "HAL"
 
     @property
     def full_name(self) -> str:
@@ -31,6 +32,7 @@ class Person:
             "first_name": self.first_name,
             "last_name": self.last_name,
             "full_name": self.full_name,
+            "id_hal": self.id_hal,
             "orcid_id": self.orcid_id,
             "primary_affiliation": self.primary_affiliation,
             "is_utc_primary": self.is_utc_primary,
@@ -40,6 +42,6 @@ class Person:
 
 @dataclass(frozen=True)
 class Author(Person):
-    """Author specialization of Person (Marie-Hélène Abel: an Author is a Person who publishes)."""
+    """Author specialization of Person."""
 
     pass

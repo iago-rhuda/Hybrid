@@ -9,10 +9,8 @@ from typing import Any
 import kuzu
 
 from src.config import DB_DIR, ROOT_DIR
+from src.graph.official_exporter import build_all_projects_instances
 from src.graph.schema import ALL_NODE_TABLES
-from src.graph.schema_exporter import CLASSES as SCHEMA_CLASSES
-from src.graph.schema_exporter import RELATIONS as SCHEMA_RELATIONS
-from src.graph.schema_exporter import SOURCE_META as SCHEMA_SOURCE_META
 
 NODE_TABLES = list(ALL_NODE_TABLES)
 
@@ -43,17 +41,48 @@ REL_TABLES = [
 
 PRESET_CYPHER_QUERIES: list[dict[str, str]] = [
     {
-        "title": "Financiamento ANR → Grant → ToICar",
-        "title_fr": "Financement ANR → Grant → ToICar",
-        "title_en": "ANR → Grant → ToICar Funding",
-        "desc": "FundingAgency -[:FUNDS]-> Project + Grant (Luyen)",
-        "desc_fr": "FundingAgency -[:FUNDS]-> Project + Grant (Luyen)",
-        "desc_en": "FundingAgency -[:FUNDS]-> Project + Grant (Luyen)",
+        "title": "Projetos & Call for Project (ToICar, MS2T, ROBOTEX)",
+        "title_fr": "Projets & Call for Project (ToICar, MS2T, ROBOTEX)",
+        "title_en": "Projects & Call for Project (ToICar, MS2T, ROBOTEX)",
+        "desc": "FundingAgency -[:FUNDS]-> Project + CallForProject",
+        "desc_fr": "FundingAgency -[:FUNDS]-> Project + CallForProject",
+        "desc_en": "FundingAgency -[:FUNDS]-> Project + CallForProject",
         "query": (
-            "MATCH (f:FundingAgency)-[rf:FUNDS]->(p:Project {reference: 'ANR-21-CE33-0012'})\n"
-            "OPTIONAL MATCH (f)-[:AWARDS]->(g:Grant)-[:SUPPORTS]->(p)\n"
-            "RETURN f, g, p, f.name AS funder, g.openalex_award_id AS award_id, "
-            "g.start_date AS start_date, g.end_date AS end_date"
+            "MATCH (f:FundingAgency)-[rf:FUNDS]->(p:Project)\n"
+            "OPTIONAL MATCH (f)-[:AWARDS]->(c:CallForProject)-[:SUPPORTS]->(p)\n"
+            "RETURN f, c, p, p.acronym AS project, p.reference AS anr_code, "
+            "c.openalex_award_id AS award_id, c.amount AS amount, c.currency AS currency, c.scheme AS scheme"
+        ),
+    },
+    {
+        "title": "Joelle Al Hage — Projetos, Afiliações e Roles (leader/member)",
+        "title_fr": "Joelle Al Hage — Projets, Affiliations et Rôles (leader/member)",
+        "title_en": "Joelle Al Hage — Projects, Affiliations & Roles (leader/member)",
+        "desc": "Testa afiliação temporal e papel leader vs member entre projetos",
+        "desc_fr": "Teste l'affiliation temporelle et le rôle leader vs member",
+        "desc_en": "Tests temporal affiliation & leader vs member role across projects",
+        "query": (
+            "MATCH (a:Author)-[:HOLDS_AFFILIATION]->(aff:Affiliation)-[:RECORDED_FOR]->(pub)-[:ASSOCIATED_WITH]->(p:Project)\n"
+            "WHERE a.full_name CONTAINS 'Al Hage'\n"
+            "MATCH (aff)-[:AFFILIATED_AT]->(org)\n"
+            "RETURN a, aff, pub, p, org, p.acronym AS project, aff.role AS role, "
+            "aff.affiliation_date AS date, org.name AS organization, pub.title AS publication\n"
+            "ORDER BY aff.affiliation_date DESC"
+        ),
+    },
+    {
+        "title": "Coautores compartilhados entre ToICar, MS2T e ROBOTEX",
+        "title_fr": "Co-auteurs partagés entre ToICar, MS2T et ROBOTEX",
+        "title_en": "Shared Co-authors across ToICar, MS2T & ROBOTEX",
+        "desc": "Pessoas que participam de mais de um projeto no grafo",
+        "desc_fr": "Personnes participant à plusieurs projets dans le graphe",
+        "desc_en": "Researchers participating in multiple projects in the graph",
+        "query": (
+            "MATCH (a:Author)-[:PARTICIPATED_AT]->(p:Project)\n"
+            "WITH a, collect(DISTINCT p.acronym) AS projects, count(DISTINCT p) AS n_proj\n"
+            "WHERE n_proj > 1\n"
+            "RETURN a, a.full_name AS researcher, a.id_hal AS id_hal, n_proj AS project_count, projects\n"
+            "ORDER BY n_proj DESC, researcher ASC"
         ),
     },
     {
@@ -68,53 +97,21 @@ PRESET_CYPHER_QUERIES: list[dict[str, str]] = [
             "OPTIONAL MATCH (pub)-[:PUBLISHED_IN]->(j:Journal)\n"
             "OPTIONAL MATCH (pub)-[:PRESENTED_AT]->(c:Conference)\n"
             "RETURN pub, p, j, c, label(pub) AS class_type, pub.publication_date AS date, "
-            "pub.title AS title, COALESCE(j.title, c.title, '—') AS container, pub.citation_count AS citations\n"
+            "pub.title AS title, COALESCE(j.title, c.title, '—') AS container\n"
             "ORDER BY pub.publication_date DESC"
         ),
     },
     {
-        "title": "1 Artigo: Author + Affiliation + Date + University / Lab",
-        "title_fr": "1 Article : Auteur + Affiliation + Date + Université / Labo",
-        "title_en": "1 Paper: Author + Affiliation + Date + University / Lab",
-        "desc": "Modelo temporal pedido por Marie-Hélène Abel",
-        "desc_fr": "Modèle temporel demandé par Marie-Hélène Abel",
-        "desc_en": "Temporal model requested by Marie-Hélène Abel",
+        "title": "Domínios HAL e Hierarquia (SUBDOMAIN_OF)",
+        "title_fr": "Domaines HAL et Hiérarchie (SUBDOMAIN_OF)",
+        "title_en": "HAL Domains & Hierarchy (SUBDOMAIN_OF)",
+        "desc": "Hierarquia oficial de domínios HAL (0.* ← 1.*)",
+        "desc_fr": "Hiérarchie officielle des domaines HAL (0.* ← 1.*)",
+        "desc_en": "Official HAL domain hierarchy (0.* ← 1.*)",
         "query": (
-            "MATCH (author:Author)-[:AUTHORED]->(pub)-[:ASSOCIATED_WITH]->(proj:Project {reference: 'ANR-21-CE33-0012'})\n"
-            "MATCH (author)-[:HOLDS_AFFILIATION]->(aff:Affiliation)-[:RECORDED_FOR]->(pub)\n"
-            "MATCH (aff)-[:AFFILIATED_AT]->(org)\n"
-            "WHERE pub.publication_date = '2023-09-24'\n"
-            "RETURN author, aff, org, pub, author.full_name AS author_name, aff.affiliation_date AS date, "
-            "org.name AS organization, label(org) AS org_class, org.ror AS ror\n"
-            "ORDER BY aff.author_rank ASC"
-        ),
-    },
-    {
-        "title": "Autores da UTC no ToICar",
-        "title_fr": "Auteurs de l'UTC dans ToICar",
-        "title_en": "UTC Authors in ToICar",
-        "desc": "Author (is_utc_primary = true) e suas publicações",
-        "desc_fr": "Author (is_utc_primary = true) et leurs publications",
-        "desc_en": "Author (is_utc_primary = true) and their publications",
-        "query": (
-            "MATCH (author:Author {is_utc_primary: true})-[:AUTHORED]->(pub)\n"
-            "RETURN author, pub, author.full_name AS researcher, label(pub) AS pub_class, "
-            "pub.publication_date AS date, pub.title AS title\n"
-            "ORDER BY pub.publication_date DESC"
-        ),
-    },
-    {
-        "title": "Domínios e Hierarquia (SUBDOMAIN_OF)",
-        "title_fr": "Domaines et Hiérarchie (SUBDOMAIN_OF)",
-        "title_en": "Domains & Hierarchy (SUBDOMAIN_OF)",
-        "desc": "Áreas científicas cobertas pelas publicações do ToICar",
-        "desc_fr": "Domaines scientifiques couverts par les publications ToICar",
-        "desc_en": "Scientific domains covered by ToICar publications",
-        "query": (
-            "MATCH (pub)-[:COVERS_DOMAIN]->(topic:Domain)\n"
-            "OPTIONAL MATCH (topic)-[:SUBDOMAIN_OF]->(sub:Domain)-[:SUBDOMAIN_OF]->(field:Domain)\n"
-            "RETURN pub, topic, sub, field, topic.name AS topic_name, "
-            "sub.name AS subfield, field.name AS field_name"
+            "MATCH (child:Domain)-[:SUBDOMAIN_OF]->(parent:Domain)\n"
+            "RETURN child, parent, child.id AS hal_code, child.name AS subdomain, "
+            "parent.name AS parent_domain, child.scheme AS scheme"
         ),
     },
     {
@@ -137,8 +134,8 @@ PRESET_CYPHER_QUERIES: list[dict[str, str]] = [
 def _node_label(table: str, props: dict[str, Any]) -> str:
     if table == "Project":
         return str(props.get("acronym") or props.get("reference") or props.get("id"))
-    if table == "Grant":
-        return f"Grant {props.get('reference') or props.get('openalex_award_id')}"
+    if table == "CallForProject":
+        return f"Call {props.get('reference') or props.get('openalex_award_id')}"
     if table in ("Publication", "JournalArticle", "ConferencePaper", "BookChapter"):
         title = str(props.get("title") or props.get("id"))
         return title[:40] + ("…" if len(title) > 40 else "")
@@ -198,17 +195,17 @@ def extract_full_graph(conn: kuzu.Connection) -> dict[str, Any]:
 
 
 def export_graph_html(conn: kuzu.Connection, output_path: Path) -> Path:
-    """Export the full KuzuDB graph as a Linear-inspired 3D WebGL visualizer with separate Cypher Dock & Schema Tab."""
+    """Export the unified Linear-inspired 3D WebGL visualizer + Official Schema + Real Instances."""
     graph_data = extract_full_graph(conn)
+    diagrams_data = build_all_projects_instances(conn)
     payload_json = json.dumps(graph_data, ensure_ascii=False)
     presets_json = json.dumps(PRESET_CYPHER_QUERIES, ensure_ascii=False)
+    diagrams_json = json.dumps(diagrams_data, ensure_ascii=False)
     html = (
         _HTML_TEMPLATE
         .replace("__GRAPH_DATA_JSON__", payload_json)
         .replace("__PRESETS_JSON__", presets_json)
-        .replace("__SCHEMA_SOURCE_META__", json.dumps(SCHEMA_SOURCE_META, ensure_ascii=False))
-        .replace("__SCHEMA_CLASSES__", json.dumps(SCHEMA_CLASSES, ensure_ascii=False))
-        .replace("__SCHEMA_RELATIONS__", json.dumps(SCHEMA_RELATIONS, ensure_ascii=False))
+        .replace("__DIAGRAMS_JSON__", diagrams_json)
     )
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(html, encoding="utf-8")
@@ -798,10 +795,19 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       color: #fff;
       font-family: var(--font-mono);
     }
+    .badge-HAL   { background: #ca8a04; }
     .badge-OAIRE { background: #2563eb; }
     .badge-OALEX { background: #7c3aed; }
     .badge-ROR   { background: #d97706; }
     .badge-SCANR { background: #16a34a; }
+    .d-node { cursor: pointer; transition: opacity 0.14s; }
+    .d-node.dimmed { opacity: 0.14; }
+    .d-node.selected .box-rect { stroke-width: 2.5px !important; }
+    .d-edge { transition: opacity 0.14s; }
+    .d-edge.dimmed { opacity: 0.08; }
+    .d-edge path { fill: none; }
+    .proj-bar { display: none; align-items: center; gap: 6px; }
+    .proj-bar.visible { display: flex; }
 
     .matrix-box {
       flex: 1;
@@ -868,13 +874,16 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
 
   <div class="rail-section"><span data-i18n="workspace">Workspace</span></div>
   <div class="rail-nav-group">
-    <div class="nav-item active" id="navGraphTab"><span class="nav-left"><span class="txt" data-i18n="tab_graph_full">Grafo 3D (ToICar)</span></span><span class="count-tag">3D</span></div>
-    <div class="nav-item" id="navSchemaTab"><span class="nav-left"><span class="txt" data-i18n="tab_schema_short">Schema &amp; APIs</span></span><span class="count-tag">19</span></div>
+    <div class="nav-item active" id="navGraphTab"><span class="nav-left"><span class="txt" data-i18n="tab_graph_full">Grafo 3D (UTC)</span></span><span class="count-tag">3D</span></div>
+    <div class="nav-item" id="navOfficialTab"><span class="nav-left"><span class="txt" data-i18n="tab_official">Esquema Oficial</span></span><span class="count-tag">HAL</span></div>
+    <div class="nav-item" id="navInstancesTab"><span class="nav-left"><span class="txt" data-i18n="tab_instances">Instâncias Reais</span></span><span class="count-tag" id="projCountBadge">3</span></div>
   </div>
 
-  <div class="rail-section"><span data-i18n="view_3d">Visualização 3D</span></div>
+  <div class="rail-section"><span data-i18n="view_3d">Escopo &amp; Visualização 3D</span></div>
   <div class="rail-nav-group">
-    <div class="nav-item active" id="presetCleanBtn"><span class="nav-left"><span class="txt" data-i18n="clean_view">Visão Limpa</span></span><span class="count-tag" data-i18n="no_aff">sem Aff</span></div>
+    <div class="nav-item active" id="scopeJoelleBtn"><span class="nav-left"><span class="txt">Joelle Al Hage (3 Proj.)</span></span><span class="count-tag">Rápido</span></div>
+    <div class="nav-item" id="scopeToicarBtn"><span class="nav-left"><span class="txt">Apenas ToICar</span></span><span class="count-tag">5 pubs</span></div>
+    <div class="nav-item" id="presetCleanBtn"><span class="nav-left"><span class="txt" data-i18n="clean_view">Todos (sem Aff)</span></span><span class="count-tag" data-i18n="no_aff">leve</span></div>
     <div class="nav-item" id="presetAllBtn"><span class="nav-left"><span class="txt" data-i18n="full_graph">Grafo Completo</span></span><span class="count-tag" id="totalNodesCount"></span></div>
   </div>
 
@@ -901,11 +910,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     <div class="breadcrumb">
       <span>UTC</span>
       <span class="sep">/</span>
-      <strong>ToICar (ANR-21-CE33-0012)</strong>
-    </div>
-    <div class="seg-tabs" style="margin-left:8px;">
-      <button class="seg-tab active" data-ws="wsGraph" data-i18n="tab_graph">Grafo 3D</button>
-      <button class="seg-tab" data-ws="wsSchema" data-i18n="tab_schema">Schema &amp; Traçabilidade</button>
+      <strong>ToICar + MS2T + ROBOTEX</strong>
     </div>
     <span class="ws-badge" id="statsPill"></span>
     <div class="spacer"></div>
@@ -958,83 +963,41 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     </section>
   </div>
 
-  <!-- WORKSPACE 2: INCORPORATED SCHEMA EXPLORER (EXACT SAME LINEAR STYLE) -->
-  <div id="wsSchema" class="workspace-pane">
+  <!-- WORKSPACE 2 & 3: UNIFIED OFFICIAL SCHEMA & REAL INSTANCES (HAL-FIRST + PROVENANCE) -->
+  <div id="wsDiagram" class="workspace-pane">
     <div class="schema-shell">
       <div class="schema-subbar">
-        <div class="seg-tabs">
-          <button class="seg-tab active" data-sview="sDiagram" data-i18n="schema_diagram">Diagrama (19 Classes)</button>
-          <button class="seg-tab" data-sview="sMatrix" data-i18n="schema_matrix">Matriz de Traçabilidade</button>
-          <button class="seg-tab" data-sview="sApis" data-i18n="schema_apis">APIs Autoritativas</button>
-        </div>
-        <span class="sep">|</span>
-        <button class="src-chip active" data-ssrc="ALL" data-i18n="all">Todas</button>
-        <button class="src-chip" data-ssrc="OAIRE"><span class="dot" style="background:#2563eb"></span>OpenAIRE</button>
-        <button class="src-chip" data-ssrc="OALEX"><span class="dot" style="background:#7c3aed"></span>OpenAlex</button>
-        <button class="src-chip" data-ssrc="ROR"><span class="dot" style="background:#d97706"></span>ROR v2</button>
-        <button class="src-chip" data-ssrc="SCANR"><span class="dot" style="background:#16a34a"></span>scanR</button>
+        <div class="proj-bar" id="instanceProjBar"></div>
+        <span class="src-chip" style="cursor:default;"><span class="badge-src badge-HAL">HAL</span> Base + Domínios</span>
+        <span class="src-chip" style="cursor:default;"><span class="badge-src badge-OALEX">OALEX</span> Call for Project + PI</span>
+        <span class="src-chip" style="cursor:default;"><span class="badge-src badge-OAIRE">OAIRE</span> Project</span>
+        <span class="src-chip" style="cursor:default;"><span class="badge-src badge-ROR">ROR</span> Organizações</span>
+        <span class="src-chip" style="cursor:default;"><span class="badge-src badge-SCANR">SCANR</span> Patentes/SIREN</span>
         <div class="spacer"></div>
-        <label class="check-inline" style="margin-right:8px;">
-          <input type="checkbox" id="sFocusSelected" />
-          <span data-i18n="focus_selected_rels">Focar só relações da classe selecionada</span>
-        </label>
-        <span style="font-size:11px;color:var(--text-muted);" data-i18n="single_source_rule">Fonte única autoritativa por classe</span>
+        <span id="diagramSummaryPill" style="font-size:11px;color:var(--text-secondary);"></span>
       </div>
 
       <div class="schema-body">
-        <div id="sDiagram" class="schema-subview active">
-          <div class="svg-stage" id="schemaCanvasWrap">
-            <svg id="schemaSvg" viewBox="0 0 1700 895">
-              <defs>
-                <marker id="sa-default" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#8a8f98" /></marker>
-                <marker id="sa-sub" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#08090a" stroke="#8a8f98" stroke-width="1.3" /></marker>
-                <marker id="sa-pub" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#f87171" /></marker>
-                <marker id="sa-proj" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#5e6ad2" /></marker>
-                <marker id="sa-org" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#f97316" /></marker>
-                <marker id="sa-pat" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#65a30d" /></marker>
-                <marker id="sa-author" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#f59e0b" /></marker>
-                <marker id="sa-person" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#2dd4bf" /></marker>
-                <marker id="sa-grant" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#c084fc" /></marker>
-              </defs>
-              <g id="schemaViewport"><g id="schemaEdges"></g><g id="schemaNodes"></g></g>
-            </svg>
-            <div class="svg-zoom">
-              <button class="btn ghost" id="sZoomOut" style="padding:2px 8px;">−</button>
-              <span id="sZoomPct" style="font-size:11px;color:var(--text-secondary);min-width:40px;text-align:center;line-height:22px;font-variant-numeric:tabular-nums;">100%</span>
-              <button class="btn ghost" id="sZoomIn" style="padding:2px 8px;">+</button>
-              <button class="btn ghost" id="sZoomReset" style="padding:2px 8px;">Fit</button>
-            </div>
-          </div>
-          <aside class="right-inspector" id="schemaInspector" style="width:350px;min-width:350px;"></aside>
-        </div>
-
-        <div id="sMatrix" class="schema-subview">
-          <div class="matrix-box">
-            <div style="display:flex;align-items:center;gap:10px;">
-              <input type="text" id="sMatrixSearch" class="input" style="max-width:340px;" placeholder="Buscar classe, atributo ou campo JSON..." />
-              <span class="count-tag" id="sMatrixCount"></span>
-            </div>
-            <div class="matrix-scroll">
-              <table class="res-table">
-                <thead>
-                  <tr>
-                    <th data-i18n="col_class">Classe (Tabela KuzuDB)</th>
-                    <th data-i18n="col_attr">Atributo</th>
-                    <th data-i18n="col_type">Tipo</th>
-                    <th data-i18n="col_source">Fonte Única</th>
-                    <th data-i18n="col_path">Caminho Oficial na API</th>
-                    <th data-i18n="col_notes">Notas</th>
-                  </tr>
-                </thead>
-                <tbody id="sMatrixBody"></tbody>
-              </table>
-            </div>
+        <div class="svg-stage" id="diagramCanvasWrap">
+          <svg id="diagramSvg" style="width:100%;height:100%;display:block;overflow:visible;">
+            <defs>
+              <marker id="da-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#94a3b8" />
+              </marker>
+              <marker id="da-sub" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#08090a" stroke="#cbd5e1" stroke-width="1.3" />
+              </marker>
+            </defs>
+            <g id="diagramViewport"><g id="diagramEdges"></g><g id="diagramNodes"></g></g>
+          </svg>
+          <div class="svg-zoom">
+            <button class="btn ghost" id="dZoomOut" style="padding:2px 8px;">−</button>
+            <span id="dZoomPct" style="font-size:11px;color:var(--text-secondary);min-width:40px;text-align:center;line-height:22px;font-variant-numeric:tabular-nums;">100%</span>
+            <button class="btn ghost" id="dZoomIn" style="padding:2px 8px;">+</button>
+            <button class="btn ghost" id="dZoomReset" style="padding:2px 8px;">Fit</button>
           </div>
         </div>
-
-        <div id="sApis" class="schema-subview">
-          <div class="api-grid" id="sApisGrid"></div>
-        </div>
+        <aside class="right-inspector" id="diagramInspector" style="width:350px;min-width:350px;"></aside>
       </div>
     </div>
   </div>
@@ -1052,14 +1015,12 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
 <script>
 const RAW_GRAPH = __GRAPH_DATA_JSON__;
 const PRESET_QUERIES = __PRESETS_JSON__;
-const SCHEMA_SOURCES = __SCHEMA_SOURCE_META__;
-const SCHEMA_CLASSES = __SCHEMA_CLASSES__;
-const SCHEMA_RELATIONS = __SCHEMA_RELATIONS__;
+const DIAGRAMS_DATA = __DIAGRAMS_JSON__;
 
 // Minimalist matte Linear palette — 1-to-1 with every exact class in Graph.png
 const COLORS = {
   Project:         { color: "#5e6ad2", size: 9.0 },
-  Grant:           { color: "#c084fc", size: 7.0 },
+  CallForProject:  { color: "#c084fc", size: 7.0 },
   Publication:     { color: "#f87171", size: 7.0 },
   JournalArticle:  { color: "#fb7185", size: 7.2 },
   ConferencePaper: { color: "#e5484d", size: 7.0 },
@@ -1083,10 +1044,10 @@ const COLORS = {
 const I18N = {
   pt: {
     workspace: "Workspace",
-    tab_graph_full: "Grafo 3D (ToICar)",
-    tab_schema_short: "Schema & APIs",
+    tab_graph_full: "Grafo 3D (UTC)",
+    tab_official: "Esquema Oficial",
+    tab_instances: "Instâncias Reais",
     tab_graph: "Grafo 3D",
-    tab_schema: "Schema & Traçabilidade",
     view_3d: "Visualização 3D",
     clean_view: "Visão Limpa",
     no_aff: "sem Aff",
@@ -1145,10 +1106,10 @@ const I18N = {
   },
   fr: {
     workspace: "Espace de travail",
-    tab_graph_full: "Graphe 3D (ToICar)",
-    tab_schema_short: "Schéma & APIs",
+    tab_graph_full: "Graphe 3D (UTC)",
+    tab_official: "Schéma Officiel",
+    tab_instances: "Instances Réelles",
     tab_graph: "Graphe 3D",
-    tab_schema: "Schéma & Traçabilité",
     view_3d: "Vue 3D",
     clean_view: "Vue épurée",
     no_aff: "sans Aff",
@@ -1207,10 +1168,10 @@ const I18N = {
   },
   en: {
     workspace: "Workspace",
-    tab_graph_full: "3D Graph (ToICar)",
-    tab_schema_short: "Schema & APIs",
+    tab_graph_full: "3D Graph (UTC)",
+    tab_official: "Official Schema",
+    tab_instances: "Real Instances",
     tab_graph: "3D Graph",
-    tab_schema: "Schema & Traceability",
     view_3d: "3D View",
     clean_view: "Clean View",
     no_aff: "no Aff",
@@ -1298,7 +1259,6 @@ function applyLanguage(lang) {
   });
   document.getElementById("searchInput").placeholder = t("search_node");
   document.getElementById("listSearch").placeholder = t("filter_node");
-  document.getElementById("sMatrixSearch").placeholder = t("search_matrix");
   document.getElementById("toggleLabelsBtn").textContent = `${t("labels_3d")}: ${show3DLabels ? "ON" : "OFF"}`;
   const st = document.getElementById("cypherStatus");
   if (!st.classList.contains("ok") && !st.classList.contains("err")) {
@@ -1308,9 +1268,6 @@ function applyLanguage(lang) {
   document.getElementById("statsPill").textContent = `${data.nodes.length} ${t("nodes_word")} · ${data.links.length} ${t("edges_word")}`;
   renderPresetButtons();
   renderInspector();
-  renderSchemaInspector();
-  renderSchemaMatrix();
-  renderSchemaApis();
 }
 
 document.querySelectorAll("#langSwitcher [data-lang]").forEach(btn => {
@@ -1328,12 +1285,74 @@ const rawNodeById = new Map(RAW_GRAPH.nodes.map(n => [n.id, n]));
 const meshRegistry = new Map();
 document.getElementById("totalNodesCount").textContent = RAW_GRAPH.nodes.length;
 
+let activeScope = "joelle"; // "joelle" | "toicar" | "all"
+let currentVisibleCount = 0;
+
+function computeScopeIds(mode) {
+  if (mode === "all") return null;
+  const keep = new Set();
+  const adj = new Map();
+  RAW_GRAPH.edges.forEach(e => {
+    if (!adj.has(e.source)) adj.set(e.source, []);
+    if (!adj.has(e.target)) adj.set(e.target, []);
+    adj.get(e.source).push(e.target);
+    adj.get(e.target).push(e.source);
+  });
+  // Always keep Projects, CallForProjects, and ROR Organizations
+  RAW_GRAPH.nodes.forEach(n => {
+    if (["Project", "CallForProject", "University", "Laboratory", "FundingAgency", "Company"].includes(n.table)) {
+      if (mode === "toicar" && (n.table === "Project" || n.table === "CallForProject") && !n.id.includes("ANR-21-CE33-0012")) return;
+      keep.add(n.id);
+    }
+  });
+  const seedPubs = new Set();
+  if (mode === "toicar") {
+    (adj.get("project:ANR-21-CE33-0012") || []).forEach(id => {
+      const n = rawNodeById.get(id);
+      if (n && ["JournalArticle", "ConferencePaper", "BookChapter", "Publication"].includes(n.table)) seedPubs.add(id);
+    });
+  } else {
+    // Joelle Al Hage across ALL 3 projects: her publications + coauthors + containers + domains + affiliations
+    const joelleNodes = RAW_GRAPH.nodes.filter(n => n.table === "Author" && (n.label || "").toLowerCase().includes("al hage"));
+    joelleNodes.forEach(jn => {
+      keep.add(jn.id);
+      (adj.get(jn.id) || []).forEach(id => {
+        const n = rawNodeById.get(id);
+        if (n && ["JournalArticle", "ConferencePaper", "BookChapter", "Publication"].includes(n.table)) seedPubs.add(id);
+      });
+    });
+  }
+  seedPubs.forEach(pid => {
+    keep.add(pid);
+    (adj.get(pid) || []).forEach(nb => {
+      keep.add(nb);
+      const n = rawNodeById.get(nb);
+      if (n && n.table === "Domain") {
+        (adj.get(nb) || []).forEach(pdom => {
+          const dn = rawNodeById.get(pdom);
+          if (dn && dn.table === "Domain") keep.add(pdom);
+        });
+      }
+    });
+  });
+  return keep;
+}
+
+const SCOPE_CACHE = {
+  joelle: computeScopeIds("joelle"),
+  toicar: computeScopeIds("toicar"),
+  all: null
+};
+
 function isNodeVisible(node) {
+  const scopeSet = SCOPE_CACHE[activeScope];
+  if (scopeSet && !scopeSet.has(node.id)) return false;
   return activeTypes.has(node.table) && !hiddenNodeIds.has(node.id);
 }
 
 function getFilteredData() {
   const nodes = RAW_GRAPH.nodes.filter(isNodeVisible).map(n => ({ ...n }));
+  currentVisibleCount = nodes.length;
   const visIds = new Set(nodes.map(n => n.id));
   const links = RAW_GRAPH.edges
     .filter(e => visIds.has(e.source) && visIds.has(e.target))
@@ -1341,32 +1360,37 @@ function getFilteredData() {
   return { nodes, links };
 }
 
+const SHARED_SPHERE_GEOM = new THREE.SphereGeometry(1, 14, 14);
+const SHARED_RING_GEOM = new THREE.RingGeometry(1.22, 1.38, 24);
+const MAJOR_LABEL_TYPES = new Set(["Project", "CallForProject", "University", "Laboratory", "FundingAgency"]);
+
 function buildNodeMesh(n) {
   const style = COLORS[n.table] || { color: "#a1a1aa", size: 5.5 };
   const isSel = selectedNode && n.id === selectedNode.id;
   const group = new THREE.Group();
 
-  const geom = new THREE.SphereGeometry(style.size, 24, 24);
   const mat = new THREE.MeshStandardMaterial({
     color: isSel ? "#f7f8f8" : style.color,
     roughness: 0.65,
     metalness: 0.06
   });
-  const sphere = new THREE.Mesh(geom, mat);
+  const sphere = new THREE.Mesh(SHARED_SPHERE_GEOM, mat);
+  sphere.scale.setScalar(style.size);
   group.add(sphere);
 
-  const ringGeom = new THREE.RingGeometry(style.size + 1.4, style.size + 2.1, 32);
   const ringMat = new THREE.MeshBasicMaterial({
     color: "#f7f8f8",
     side: THREE.DoubleSide,
     transparent: true,
     opacity: isSel ? 0.85 : 0.0
   });
-  const ring = new THREE.Mesh(ringGeom, ringMat);
+  const ring = new THREE.Mesh(SHARED_RING_GEOM, ringMat);
+  ring.scale.setScalar(style.size);
   group.add(ring);
 
   let labelSprite = null;
-  if (show3DLabels && n.table !== "Affiliation") {
+  const allowLabel = show3DLabels && n.table !== "Affiliation" && (currentVisibleCount <= 120 || MAJOR_LABEL_TYPES.has(n.table));
+  if (allowLabel) {
     labelSprite = new SpriteText(n.label);
     labelSprite.color = isSel ? "#ffffff" : "#d4d4d8";
     labelSprite.textHeight = n.table === "Project" ? 3.5 : 2.3;
@@ -1458,6 +1482,7 @@ function refreshVisualsInPlace() {
 function rebuildGraph() {
   meshRegistry.clear();
   const data = getFilteredData();
+  Graph.warmupTicks(data.nodes.length > 250 ? 25 : 90);
   Graph.graphData(data);
   document.getElementById("statsPill").textContent = `${data.nodes.length} ${t("nodes_word")} · ${data.links.length} ${t("edges_word")}`;
   renderTypeList();
@@ -1490,25 +1515,32 @@ function renderTypeList() {
   });
 }
 
-// Left Rail: Individual nodes checklist
+// Left Rail: Individual nodes checklist (capped at 80 DOM rows to keep UI instant)
 function renderNodesChecklist() {
   const q = (document.getElementById("listSearch").value || "").trim().toLowerCase();
   const el = document.getElementById("nodesChecklist");
-  const sorted = [...RAW_GRAPH.nodes].sort((a, b) => a.table.localeCompare(b.table) || a.label.localeCompare(b.label));
-  el.innerHTML = sorted
+  const scopeSet = SCOPE_CACHE[activeScope];
+  const base = scopeSet ? RAW_GRAPH.nodes.filter(n => scopeSet.has(n.id)) : RAW_GRAPH.nodes;
+  const filtered = base
     .filter(n => !q || n.label.toLowerCase().includes(q) || n.table.toLowerCase().includes(q))
-    .map(n => {
-      const vis = isNodeVisible(n);
-      const color = (COLORS[n.table] || { color: "#a1a1aa" }).color;
-      const safeId = n.id.replace(/'/g, "\\'");
-      return `
-        <div class="node-mini-row">
-          <input type="checkbox" ${vis ? "checked" : ""} onchange="setNodeVisibility('${safeId}', this.checked)" />
-          <span class="dot" style="background:${color}"></span>
-          <span class="node-mini-lbl ${vis ? "" : "hidden-lbl"}" onclick="selectAndFocus('${safeId}')" title="${n.label} (${n.table})">${n.label}</span>
-        </div>
-      `;
-    }).join("");
+    .sort((a, b) => a.table.localeCompare(b.table) || a.label.localeCompare(b.label));
+  const slice = filtered.slice(0, 80);
+  const rowsHtml = slice.map(n => {
+    const vis = isNodeVisible(n);
+    const color = (COLORS[n.table] || { color: "#a1a1aa" }).color;
+    const safeId = n.id.replace(/'/g, "\\'");
+    return `
+      <div class="node-mini-row">
+        <input type="checkbox" ${vis ? "checked" : ""} onchange="setNodeVisibility('${safeId}', this.checked)" />
+        <span class="dot" style="background:${color}"></span>
+        <span class="node-mini-lbl ${vis ? "" : "hidden-lbl"}" onclick="selectAndFocus('${safeId}')" title="${n.label} (${n.table})">${n.label}</span>
+      </div>
+    `;
+  }).join("");
+  const extra = filtered.length > 80
+    ? `<div style="padding:6px 8px;font-size:10.5px;color:var(--text-muted);">Mostrando 80 de ${filtered.length} — use a busca acima</div>`
+    : "";
+  el.innerHTML = rowsHtml + extra;
 }
 
 // Right Sidebar: Dedicated Node Inspector ONLY
@@ -1671,6 +1703,7 @@ function initCypherDock() {
       }
 
       if (document.getElementById("filterGraphByCypher").checked && matched.length > 0) {
+        activeScope = "all";
         const keep = new Set(matched);
         Object.keys(COLORS).forEach(tKey => activeTypes.add(tKey));
         hiddenNodeIds.clear();
@@ -1688,11 +1721,7 @@ function initCypherDock() {
 
   document.getElementById("runCypherBtn").onclick = runCypherQuery;
   document.getElementById("clearCypherFilterBtn").onclick = () => {
-    Object.keys(COLORS).forEach(t => activeTypes.add(t));
-    activeTypes.delete("Affiliation");
-    hiddenNodeIds.clear();
-    rebuildGraph();
-    setTimeout(() => Graph.zoomToFit(500, 35), 200);
+    setScopePreset("scopeJoelleBtn", "joelle", false);
   };
   input.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); runCypherQuery(); }
@@ -1727,24 +1756,23 @@ window.addEventListener("keydown", (e) => {
   }
 });
 
-// Left Rail Presets & Search
-document.getElementById("presetCleanBtn").onclick = () => {
-  document.getElementById("presetCleanBtn").classList.add("active");
-  document.getElementById("presetAllBtn").classList.remove("active");
+// Left Rail Scope Presets & Search
+function setScopePreset(btnId, scope, includeAff) {
+  ["scopeJoelleBtn", "scopeToicarBtn", "presetCleanBtn", "presetAllBtn"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle("active", id === btnId);
+  });
+  activeScope = scope;
   Object.keys(COLORS).forEach(t => activeTypes.add(t));
-  activeTypes.delete("Affiliation");
+  if (!includeAff) activeTypes.delete("Affiliation");
   hiddenNodeIds.clear();
   rebuildGraph();
-  setTimeout(() => Graph.zoomToFit(550, 35), 200);
-};
-document.getElementById("presetAllBtn").onclick = () => {
-  document.getElementById("presetAllBtn").classList.add("active");
-  document.getElementById("presetCleanBtn").classList.remove("active");
-  Object.keys(COLORS).forEach(t => activeTypes.add(t));
-  hiddenNodeIds.clear();
-  rebuildGraph();
-  setTimeout(() => Graph.zoomToFit(550, 35), 200);
-};
+  setTimeout(() => Graph.zoomToFit(500, 35), 180);
+}
+document.getElementById("scopeJoelleBtn").onclick = () => setScopePreset("scopeJoelleBtn", "joelle", false);
+document.getElementById("scopeToicarBtn").onclick = () => setScopePreset("scopeToicarBtn", "toicar", false);
+document.getElementById("presetCleanBtn").onclick = () => setScopePreset("presetCleanBtn", "all", false);
+document.getElementById("presetAllBtn").onclick = () => setScopePreset("presetAllBtn", "all", true);
 document.getElementById("showAllNodesBtn").onclick = () => {
   Object.keys(COLORS).forEach(t => activeTypes.add(t));
   hiddenNodeIds.clear();
@@ -1767,363 +1795,314 @@ document.getElementById("searchInput").addEventListener("keydown", (e) => {
 });
 document.getElementById("listSearch").addEventListener("input", renderNodesChecklist);
 
-// ==================== WORKSPACE SWITCHER & INCORPORATED SCHEMA EXPLORER ====================
+// ==================== WORKSPACE SWITCHER & UNIFIED OFFICIAL / INSTANCES VIEWER ====================
+const SRC_COLOR = { HAL: "#ca8a04", OALEX: "#7c3aed", OAIRE: "#2563eb", ROR: "#ea580c", SCANR: "#16a34a" };
+const dSvg = document.getElementById("diagramSvg");
+const dViewport = document.getElementById("diagramViewport");
+const dWrap = document.getElementById("diagramCanvasWrap");
+const dEdgesLayer = document.getElementById("diagramEdges");
+const dNodesLayer = document.getElementById("diagramNodes");
+const dInspector = document.getElementById("diagramInspector");
+
+let activeWorkspace = "wsGraph";
+let activeProjIdx = 0;
+let dSelectedId = null;
+let dHoveredId = null;
+let dPanX = 0, dPanY = 0, dScale = 1;
+let dMaxX = 1660, dMaxY = 960;
+let dPanning = false, dStartX = 0, dStartY = 0;
+const dNodeEls = new Map();
+const dEdgeEls = new Map();
+
+document.getElementById("projCountBadge").textContent = String(
+  (DIAGRAMS_DATA.projects || []).filter(p => p.reference !== "ALL_LINKED").length
+);
+
+function currentDiagramData() {
+  if (activeWorkspace === "wsOfficial") return DIAGRAMS_DATA.official;
+  const projs = DIAGRAMS_DATA.projects || [];
+  return projs[activeProjIdx] || DIAGRAMS_DATA.official;
+}
+
+function renderProjectButtons() {
+  const bar = document.getElementById("instanceProjBar");
+  const isInst = activeWorkspace === "wsInstances";
+  bar.classList.toggle("visible", isInst);
+  if (!isInst) return;
+  const projs = DIAGRAMS_DATA.projects || [];
+  bar.innerHTML = projs.map((p, idx) => `
+    <button class="src-chip ${idx === activeProjIdx ? "active" : ""}" data-pidx="${idx}">
+      <strong>${p.acronym}</strong> <span style="opacity:0.75;font-size:10.5px;">(${p.summary.publications_total} pubs)</span>
+    </button>
+  `).join("");
+  bar.querySelectorAll("[data-pidx]").forEach(btn => {
+    btn.onclick = () => {
+      activeProjIdx = Number(btn.dataset.pidx);
+      dSelectedId = null;
+      dHoveredId = null;
+      renderProjectButtons();
+      renderUnifiedDiagram(true);
+    };
+  });
+}
+
+function updateDiagramHighlights() {
+  const data = currentDiagramData();
+  const focusId = dHoveredId;
+  data.edges.forEach((e, idx) => {
+    const g = dEdgeEls.get(idx);
+    if (!g) return;
+    const touches = !focusId || e.from === focusId || e.to === focusId;
+    g.classList.toggle("dimmed", !touches);
+  });
+  data.nodes.forEach(n => {
+    const g = dNodeEls.get(n.id);
+    if (!g) return;
+    const connected = !focusId || n.id === focusId ||
+      data.edges.some(e => (e.from === focusId && e.to === n.id) || (e.to === focusId && e.from === n.id));
+    g.classList.toggle("dimmed", !connected);
+    g.classList.toggle("selected", n.id === dSelectedId);
+  });
+}
+
+function renderDiagramInspector() {
+  const data = currentDiagramData();
+  const node = data.nodes.find(n => n.id === dSelectedId) || data.nodes[0];
+  if (!node) { dInspector.innerHTML = ""; return; }
+  const rels = data.edges.filter(e => e.from === node.id || e.to === node.id);
+  dInspector.innerHTML = `
+    <div class="insp-top"><span>${node.classLabel || "Classe"}</span><span class="count-tag">${activeWorkspace === "wsOfficial" ? "OFICIAL" : "REAL"}</span></div>
+    <div class="insp-hero">
+      <div class="insp-class">${node.id}</div>
+      <div class="insp-title">${node.label}</div>
+      <div style="font-size:12px;color:var(--text-secondary);margin-top:6px;line-height:1.45;">${node.desc || ""}</div>
+    </div>
+    <div class="insp-scroll">
+      <div class="sec-label">Atributos &amp; Proveniência (${node.attrs.length})</div>
+      <div class="kv-list">
+        ${node.attrs.map(a => `
+          <div class="kv-row">
+            <div class="kv-k" style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="color:var(--text-primary);font-weight:600;">${a.k}</span>
+              <span class="badge-src badge-${a.src}">${a.src}</span>
+            </div>
+            <div class="kv-v" style="margin-top:2px;">${a.v}</div>
+            <div style="font-family:var(--font-mono);font-size:10px;color:#9ea8ff;margin-top:2px;">${a.api}</div>
+          </div>
+        `).join("")}
+      </div>
+      <div class="sec-label">Relações (${rels.length})</div>
+      ${rels.map(r => `
+        <div class="edge-card" onclick="selectDiagramNode('${r.from === node.id ? r.to : r.from}')">
+          <span class="rel-code">${r.from === node.id ? "→" : "←"} [:${r.label}] ${r.from === node.id ? r.to : r.from}</span>
+        </div>
+      `).join("")}
+    </div>
+  `;
+}
+
+window.selectDiagramNode = (id) => {
+  dSelectedId = id;
+  updateDiagramHighlights();
+  renderDiagramInspector();
+};
+
+function renderUnifiedDiagram(resetView = false) {
+  const data = currentDiagramData();
+  dEdgesLayer.innerHTML = "";
+  dNodesLayer.innerHTML = "";
+  dNodeEls.clear();
+  dEdgeEls.clear();
+
+  let maxX = 1660, maxY = 960;
+  data.nodes.forEach(n => {
+    if (n.x + n.w + 40 > maxX) maxX = n.x + n.w + 40;
+    if (n.y + n.h + 50 > maxY) maxY = n.y + n.h + 50;
+  });
+  dMaxX = maxX;
+  dMaxY = maxY;
+
+  const pill = document.getElementById("diagramSummaryPill");
+  if (activeWorkspace === "wsOfficial") {
+    pill.textContent = `${data.nodes.length} classes · ${data.edges.length} relações · HAL-First + Call for Project`;
+  } else if (data.summary) {
+    const s = data.summary;
+    const pubNote = s.publications < s.publications_total ? `${s.publications}/${s.publications_total} pubs (foco Joelle & PI)` : `${s.publications} pubs`;
+    pill.textContent = `${data.acronym}: ${s.authors} pessoas · ${pubNote} · ${s.domains} domínios HAL · ${s.organizations} orgs ROR`;
+  }
+
+  data.edges.forEach((e, idx) => {
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.setAttribute("class", "d-edge");
+    const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    p.setAttribute("d", e.path);
+    p.setAttribute("stroke", e.sub ? "#94a3b8" : "#64748b");
+    p.setAttribute("stroke-width", "1.35");
+    if (e.sub) p.setAttribute("stroke-dasharray", "5,4");
+    p.setAttribute("marker-end", e.sub ? "url(#da-sub)" : "url(#da-arr)");
+    g.appendChild(p);
+
+    const w = e.label.length * 5.6 + 10;
+    const r = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    r.setAttribute("x", e.lx - w / 2); r.setAttribute("y", e.ly - 8);
+    r.setAttribute("width", w); r.setAttribute("height", 16); r.setAttribute("rx", 4);
+    r.setAttribute("fill", "#0b0c0e"); r.setAttribute("stroke", "rgba(255,255,255,0.14)");
+    g.appendChild(r);
+
+    const tx = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    tx.setAttribute("x", e.lx); tx.setAttribute("y", e.ly + 0.5);
+    tx.setAttribute("text-anchor", "middle"); tx.setAttribute("dominant-baseline", "middle");
+    tx.setAttribute("fill", "#e2e8f0"); tx.setAttribute("font-size", "9"); tx.setAttribute("font-weight", "600");
+    tx.textContent = e.label;
+    g.appendChild(tx);
+    dEdgesLayer.appendChild(g);
+    dEdgeEls.set(idx, g);
+  });
+
+  data.nodes.forEach(n => {
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.setAttribute("class", "d-node");
+    g.onclick = (ev) => { ev.stopPropagation(); dSelectedId = n.id; updateDiagramHighlights(); renderDiagramInspector(); };
+    g.onmouseenter = () => { dHoveredId = n.id; updateDiagramHighlights(); };
+    g.onmouseleave = () => { dHoveredId = null; updateDiagramHighlights(); };
+
+    const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    rect.setAttribute("x", n.x); rect.setAttribute("y", n.y);
+    rect.setAttribute("width", n.w); rect.setAttribute("height", n.h);
+    rect.setAttribute("rx", 8); rect.setAttribute("fill", "#111215");
+    rect.setAttribute("stroke", n.stroke || "#5e6ad2"); rect.setAttribute("stroke-width", "1.5");
+    rect.setAttribute("class", "box-rect");
+    g.appendChild(rect);
+
+    const hdr = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    hdr.setAttribute("x", n.x); hdr.setAttribute("y", n.y);
+    hdr.setAttribute("width", n.w); hdr.setAttribute("height", 26); hdr.setAttribute("rx", 8);
+    hdr.setAttribute("fill", "rgba(255,255,255,0.04)");
+    g.appendChild(hdr);
+
+    const ttl = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    ttl.setAttribute("x", n.x + 10); ttl.setAttribute("y", n.y + 17);
+    ttl.setAttribute("fill", "#f7f8f8"); ttl.setAttribute("font-size", "11"); ttl.setAttribute("font-weight", "700");
+    ttl.textContent = n.label;
+    g.appendChild(ttl);
+
+    n.attrs.forEach((a, idx) => {
+      const ay = n.y + 42 + idx * 17;
+      const bg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      bg.setAttribute("x", n.x + 8); bg.setAttribute("y", ay - 9.5);
+      bg.setAttribute("width", 34); bg.setAttribute("height", 12); bg.setAttribute("rx", 3);
+      bg.setAttribute("fill", SRC_COLOR[a.src] || "#475569");
+      g.appendChild(bg);
+
+      const st = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      st.setAttribute("x", n.x + 25); st.setAttribute("y", ay - 3);
+      st.setAttribute("text-anchor", "middle"); st.setAttribute("dominant-baseline", "middle");
+      st.setAttribute("fill", "#fff"); st.setAttribute("font-size", "7.5"); st.setAttribute("font-weight", "700");
+      st.textContent = a.src;
+      g.appendChild(st);
+
+      const kv = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      kv.setAttribute("x", n.x + 48); kv.setAttribute("y", ay);
+      kv.setAttribute("fill", "#cbd5e1"); kv.setAttribute("font-size", "9.6");
+      const line = `${a.k}: ${a.v}`;
+      kv.textContent = line.length > 34 ? line.slice(0, 33) + "…" : line;
+      g.appendChild(kv);
+    });
+
+    dNodesLayer.appendChild(g);
+    dNodeEls.set(n.id, g);
+  });
+
+  if (!dSelectedId && data.nodes.length) dSelectedId = data.nodes[0].id;
+  if (resetView) fitDiagramToStage();
+  updateDiagramHighlights();
+  renderDiagramInspector();
+}
+
+function fitDiagramToStage() {
+  const cw = dWrap.clientWidth || 1000;
+  const ch = dWrap.clientHeight || 680;
+  const pad = 28;
+  dScale = Math.min((cw - pad * 2) / dMaxX, (ch - pad * 2) / dMaxY, 1.0);
+  dPanX = (cw - dMaxX * dScale) / 2;
+  dPanY = Math.max(16, (ch - dMaxY * dScale) / 2);
+  applyDiagramTransform();
+}
+
+function applyDiagramTransform() {
+  dViewport.setAttribute("transform", `translate(${dPanX}, ${dPanY}) scale(${dScale})`);
+  document.getElementById("dZoomPct").textContent = `${Math.round(dScale * 100)}%`;
+}
+
+function clientToDiagramPt(clientX, clientY) {
+  const rect = dSvg.getBoundingClientRect();
+  return { x: clientX - rect.left, y: clientY - rect.top };
+}
+
+function zoomDiagramAt(factor, clientX, clientY) {
+  const nextScale = Math.min(3.5, Math.max(0.2, dScale * factor));
+  if (nextScale === dScale) return;
+  const p = clientToDiagramPt(clientX, clientY);
+  const ratio = nextScale / dScale;
+  dPanX = p.x - (p.x - dPanX) * ratio;
+  dPanY = p.y - (p.y - dPanY) * ratio;
+  dScale = nextScale;
+  applyDiagramTransform();
+}
+
+dWrap.onmousedown = (e) => {
+  if (e.target.closest(".d-node")) return;
+  dPanning = true;
+  const p = clientToDiagramPt(e.clientX, e.clientY);
+  dStartX = p.x - dPanX; dStartY = p.y - dPanY;
+};
+dWrap.onmouseleave = () => { if (dHoveredId !== null) { dHoveredId = null; updateDiagramHighlights(); } };
+window.addEventListener("mousemove", (e) => {
+  if (!dPanning) return;
+  const p = clientToDiagramPt(e.clientX, e.clientY);
+  dPanX = p.x - dStartX; dPanY = p.y - dStartY;
+  applyDiagramTransform();
+});
+window.addEventListener("mouseup", () => { dPanning = false; });
+dWrap.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  zoomDiagramAt(e.deltaY < 0 ? 1.12 : 0.89, e.clientX, e.clientY);
+}, { passive: false });
+
+document.getElementById("dZoomIn").onclick = () => { const r = dWrap.getBoundingClientRect(); zoomDiagramAt(1.2, r.left + r.width / 2, r.top + r.height / 2); };
+document.getElementById("dZoomOut").onclick = () => { const r = dWrap.getBoundingClientRect(); zoomDiagramAt(0.83, r.left + r.width / 2, r.top + r.height / 2); };
+document.getElementById("dZoomReset").onclick = () => fitDiagramToStage();
+
 function switchWorkspace(wsId) {
-  document.querySelectorAll(".workspace-pane").forEach(p => p.classList.remove("active"));
-  document.getElementById(wsId).classList.add("active");
+  activeWorkspace = wsId;
+  const isGraph = wsId === "wsGraph";
+  document.getElementById("wsGraph").classList.toggle("active", isGraph);
+  document.getElementById("wsDiagram").classList.toggle("active", !isGraph);
   document.querySelectorAll("[data-ws]").forEach(b => b.classList.toggle("active", b.dataset.ws === wsId));
   document.getElementById("navGraphTab").classList.toggle("active", wsId === "wsGraph");
-  document.getElementById("navSchemaTab").classList.toggle("active", wsId === "wsSchema");
-
-  const isGraph = wsId === "wsGraph";
+  document.getElementById("navOfficialTab").classList.toggle("active", wsId === "wsOfficial");
+  document.getElementById("navInstancesTab").classList.toggle("active", wsId === "wsInstances");
   document.getElementById("graphTopControls").style.display = isGraph ? "flex" : "none";
   document.getElementById("rightInspector").style.display = isGraph ? "" : "none";
-  if (isGraph) setTimeout(handleResize, 60);
+  if (isGraph) {
+    Graph.resumeAnimation();
+    setTimeout(handleResize, 60);
+  } else {
+    Graph.pauseAnimation();
+    dSelectedId = null;
+    dHoveredId = null;
+    renderProjectButtons();
+    renderUnifiedDiagram(true);
+  }
 }
 
 document.querySelectorAll("[data-ws]").forEach(btn => btn.onclick = () => switchWorkspace(btn.dataset.ws));
 document.getElementById("navGraphTab").onclick = () => switchWorkspace("wsGraph");
-document.getElementById("navSchemaTab").onclick = () => switchWorkspace("wsSchema");
-
-let sActiveSource = "ALL";
-let sSelected = { kind: "class", id: "Project" };
-let sHoveredClass = null;
-let sFocusOnlySelected = false;
-let sPanX = 0, sPanY = 0, sScale = 1;
-const sEdgeEls = new Map();
-const sNodeEls = new Map();
-
-function mapMarker(m) { return m.replace("arrow-", "sa-"); }
-
-function updateSchemaHighlights() {
-  const focusClassId = sHoveredClass || (sFocusOnlySelected && sSelected.kind === "class" ? sSelected.id : null);
-
-  SCHEMA_RELATIONS.forEach(rel => {
-    const entry = sEdgeEls.get(rel.id);
-    if (!entry) return;
-    const matchSource = sActiveSource === "ALL" || rel.src === sActiveSource;
-    const isSel = sSelected.kind === "rel" && sSelected.id === rel.id;
-    const touchesFocus = !focusClassId || rel.from === focusClassId || rel.to === focusClassId;
-    const dimmed = !matchSource || !touchesFocus;
-
-    entry.g.classList.toggle("dimmed", dimmed);
-    entry.g.classList.toggle("selected", isSel);
-    entry.path.setAttribute("stroke-width", (isSel || (focusClassId && touchesFocus)) ? "2.4" : "1.4");
-    entry.rect.setAttribute("fill", isSel ? "#5e6ad2" : "#0b0c0e");
-    entry.rect.setAttribute("stroke", isSel ? "#8f9bff" : rel.color);
-  });
-
-  SCHEMA_CLASSES.forEach(cls => {
-    const g = sNodeEls.get(cls.id);
-    if (!g) return;
-    const matchSource = sActiveSource === "ALL" || cls.owner === sActiveSource;
-    const isSel = sSelected.kind === "class" && sSelected.id === cls.id;
-    const isConnectedToFocus = !focusClassId || cls.id === focusClassId ||
-      SCHEMA_RELATIONS.some(r => (r.from === focusClassId && r.to === cls.id) || (r.to === focusClassId && r.from === cls.id));
-    const dimmed = !matchSource || (focusClassId && !isConnectedToFocus);
-
-    g.classList.toggle("dimmed", dimmed);
-    g.classList.toggle("selected", isSel);
-  });
-}
-
-function renderSchemaDiagram() {
-  const eLayer = document.getElementById("schemaEdges");
-  const nLayer = document.getElementById("schemaNodes");
-  eLayer.innerHTML = ""; nLayer.innerHTML = "";
-  sEdgeEls.clear(); sNodeEls.clear();
-
-  const zones = [
-    { x: 24, y: 78, w: 452, h: 442, title: "PUBLICATION CONTAINERS & SUBTYPES" },
-    { x: 545, y: 78, w: 215, h: 442, title: "CORE OUTPUT" },
-    { x: 855, y: 78, w: 215, h: 798, title: "PROJECT, DOMAIN & PEOPLE" },
-    { x: 1195, y: 78, w: 215, h: 750, title: "GRANT & ORGANIZATIONS" },
-    { x: 1455, y: 270, w: 195, h: 440, title: "INNOVATION & LABS" }
-  ];
-  zones.forEach(z => {
-    const r = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-    r.setAttribute("x", z.x); r.setAttribute("y", z.y);
-    r.setAttribute("width", z.w); r.setAttribute("height", z.h);
-    r.setAttribute("rx", 10); r.setAttribute("fill", "rgba(255,255,255,0.015)");
-    r.setAttribute("stroke", "rgba(255,255,255,0.05)"); r.setAttribute("stroke-dasharray", "4,4");
-    eLayer.appendChild(r);
-    const lbl = document.createElementNS("http://www.w3.org/2000/svg", "text");
-    lbl.setAttribute("x", z.x + 10); lbl.setAttribute("y", z.y + 15);
-    lbl.setAttribute("fill", "rgba(138,143,152,0.5)"); lbl.setAttribute("font-size", "9");
-    lbl.setAttribute("font-weight", "600"); lbl.setAttribute("letter-spacing", "0.08em");
-    lbl.textContent = z.title;
-    eLayer.appendChild(lbl);
-  });
-
-  SCHEMA_RELATIONS.forEach(rel => {
-    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
-    g.setAttribute("class", "s-edge");
-    g.onclick = (e) => { e.stopPropagation(); sSelected = { kind: "rel", id: rel.id }; updateSchemaHighlights(); renderSchemaInspector(); };
-
-    const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    p.setAttribute("d", rel.path);
-    p.setAttribute("class", "s-edge-path");
-    p.setAttribute("stroke", rel.color);
-    p.setAttribute("stroke-width", "1.4");
-    if (rel.type === "sub") p.setAttribute("stroke-dasharray", "5,4");
-    p.setAttribute("marker-end", `url(#${mapMarker(rel.marker)})`);
-    g.appendChild(p);
-
-    const w = rel.label.length * 5.7 + 12;
-    const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-    rect.setAttribute("x", rel.lx - w / 2); rect.setAttribute("y", rel.ly - 8.5);
-    rect.setAttribute("width", w); rect.setAttribute("height", 17); rect.setAttribute("rx", 4);
-    rect.setAttribute("fill", "#0b0c0e");
-    rect.setAttribute("stroke", rel.color); rect.setAttribute("stroke-width", "0.9");
-    g.appendChild(rect);
-
-    const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
-    txt.setAttribute("x", rel.lx); txt.setAttribute("y", rel.ly + 0.5);
-    txt.setAttribute("text-anchor", "middle"); txt.setAttribute("dominant-baseline", "middle");
-    txt.setAttribute("fill", "#f7f8f8"); txt.setAttribute("font-size", "9.2"); txt.setAttribute("font-weight", "600");
-    txt.textContent = rel.label;
-    g.appendChild(txt);
-    eLayer.appendChild(g);
-    sEdgeEls.set(rel.id, { g, path: p, rect });
-  });
-
-  SCHEMA_CLASSES.forEach(cls => {
-    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
-    g.setAttribute("class", "s-node");
-    g.onclick = (e) => { e.stopPropagation(); sSelected = { kind: "class", id: cls.id }; updateSchemaHighlights(); renderSchemaInspector(); };
-    g.onmouseenter = () => { sHoveredClass = cls.id; updateSchemaHighlights(); };
-    g.onmouseleave = () => { sHoveredClass = null; updateSchemaHighlights(); };
-
-    const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-    rect.setAttribute("x", cls.x); rect.setAttribute("y", cls.y);
-    rect.setAttribute("width", cls.w); rect.setAttribute("height", cls.h);
-    rect.setAttribute("rx", 8); rect.setAttribute("fill", cls.fill);
-    rect.setAttribute("stroke", cls.stroke); rect.setAttribute("stroke-width", "1.6");
-    rect.setAttribute("class", "s-rect");
-    g.appendChild(rect);
-
-    const title = document.createElementNS("http://www.w3.org/2000/svg", "text");
-    title.setAttribute("x", cls.x + cls.w / 2); title.setAttribute("y", cls.y + (cls.sublabel ? 20 : 23));
-    title.setAttribute("text-anchor", "middle"); title.setAttribute("fill", cls.textColor);
-    title.setAttribute("font-size", "11.5"); title.setAttribute("font-weight", "700");
-    title.textContent = cls.label;
-    g.appendChild(title);
-
-    if (cls.sublabel) {
-      const sub = document.createElementNS("http://www.w3.org/2000/svg", "text");
-      sub.setAttribute("x", cls.x + cls.w / 2); sub.setAttribute("y", cls.y + 34);
-      sub.setAttribute("text-anchor", "middle"); sub.setAttribute("fill", cls.textColor);
-      sub.setAttribute("opacity", "0.8"); sub.setAttribute("font-size", "9.5");
-      sub.textContent = cls.sublabel;
-      g.appendChild(sub);
-    }
-
-    const badgeColor = (SCHEMA_SOURCES[cls.owner] || { color: "#52525b" }).color;
-    const bRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-    bRect.setAttribute("x", cls.x + cls.w / 2 - 23); bRect.setAttribute("y", cls.y + cls.h - 17);
-    bRect.setAttribute("width", 46); bRect.setAttribute("height", 13); bRect.setAttribute("rx", 4);
-    bRect.setAttribute("fill", badgeColor);
-    g.appendChild(bRect);
-
-    const bTxt = document.createElementNS("http://www.w3.org/2000/svg", "text");
-    bTxt.setAttribute("x", cls.x + cls.w / 2); bTxt.setAttribute("y", cls.y + cls.h - 10);
-    bTxt.setAttribute("text-anchor", "middle"); bTxt.setAttribute("dominant-baseline", "middle");
-    bTxt.setAttribute("fill", "#fff"); bTxt.setAttribute("font-size", "8.5"); bTxt.setAttribute("font-weight", "700");
-    bTxt.textContent = cls.owner;
-    g.appendChild(bTxt);
-    nLayer.appendChild(g);
-    sNodeEls.set(cls.id, g);
-  });
-  updateSchemaHighlights();
-}
-
-function renderSchemaInspector() {
-  const el = document.getElementById("schemaInspector");
-  if (sSelected.kind === "class") {
-    const cls = SCHEMA_CLASSES.find(c => c.id === sSelected.id);
-    const rels = SCHEMA_RELATIONS.filter(r => r.from === cls.id || r.to === cls.id);
-    el.innerHTML = `
-      <div class="insp-top"><span>${t("class_schema")}</span><span class="badge-src badge-${cls.owner}">${cls.owner}</span></div>
-      <div class="insp-hero">
-        <div class="insp-class">${cls.modelFile}</div>
-        <div class="insp-title">${cls.label}</div>
-        <div style="font-size:12px;color:var(--text-secondary);margin-top:6px;line-height:1.45;">${cls.desc}</div>
-      </div>
-      <div class="insp-scroll">
-        <div class="sec-label">${t("col_attr")}s (${cls.attributes.length})</div>
-        <div class="kv-list">
-          ${cls.attributes.map(a => `
-            <div class="kv-row">
-              <div class="kv-k" style="display:flex;justify-content:space-between;">
-                <span style="color:var(--text-primary);font-weight:600;">${a.name}</span>
-                <span>${a.type}</span>
-              </div>
-              <div class="kv-v" style="font-family:var(--font-mono);font-size:10.5px;color:#9ea8ff;margin-top:2px;">${a.path}</div>
-              ${a.note ? `<div style="font-size:10.5px;color:var(--text-muted);margin-top:2px;">${a.note}</div>` : ""}
-            </div>
-          `).join("")}
-        </div>
-        <div class="sec-label">${t("relations")} (${rels.length})</div>
-        ${rels.map(r => `
-          <div class="edge-card" onclick="selectSchemaRel('${r.id}')">
-            <span class="rel-code">(${r.from}) —[:${r.label}]→ (${r.to})</span>
-            <div style="margin-top:3px;"><span class="badge-src badge-${r.src}">${r.src}</span></div>
-          </div>
-        `).join("")}
-      </div>
-    `;
-  } else {
-    const r = SCHEMA_RELATIONS.find(x => x.id === sSelected.id);
-    el.innerHTML = `
-      <div class="insp-top"><span>${t("typed_rel")}</span><span class="badge-src badge-${r.src}">${r.src}</span></div>
-      <div class="insp-hero">
-        <div class="insp-class">${r.type === "sub" ? "SUBCLASS OF" : "REL TABLE (KuzuDB)"}</div>
-        <div class="insp-title">:${r.label}</div>
-        <div style="font-size:12px;color:var(--text-secondary);margin-top:6px;line-height:1.45;">${r.desc}</div>
-      </div>
-      <div class="insp-scroll">
-        <div class="sec-label">${t("signature")}</div>
-        <div class="kv-list"><div class="kv-row">
-          (<a href="#" style="color:#9ea8ff" onclick="selectSchemaClass('${r.from}');return false;">${r.from}</a>)
-          —[:<strong>${r.label}</strong>]→
-          (<a href="#" style="color:#9ea8ff" onclick="selectSchemaClass('${r.to}');return false;">${r.to}</a>)
-        </div></div>
-        <div class="sec-label">${t("api_origin")}</div>
-        <div class="kv-list"><div class="kv-row"><div class="kv-v" style="font-family:var(--font-mono);font-size:11px;">${r.path_api}</div></div></div>
-      </div>
-    `;
-  }
-}
-
-window.selectSchemaClass = (id) => { sSelected = { kind: "class", id }; updateSchemaHighlights(); renderSchemaInspector(); };
-window.selectSchemaRel = (id) => { sSelected = { kind: "rel", id }; updateSchemaHighlights(); renderSchemaInspector(); };
-
-function renderSchemaMatrix() {
-  const q = (document.getElementById("sMatrixSearch").value || "").toLowerCase().trim();
-  const rows = [];
-  SCHEMA_CLASSES.forEach(cls => {
-    if (sActiveSource !== "ALL" && cls.owner !== sActiveSource) return;
-    cls.attributes.forEach(a => {
-      const hay = `${cls.label} ${a.name} ${a.type} ${a.src} ${a.path} ${a.note}`.toLowerCase();
-      if (q && !hay.includes(q)) return;
-      rows.push({ cls, a });
-    });
-  });
-  document.getElementById("sMatrixCount").textContent = `${rows.length} ${t("attrs_word")}`;
-  document.getElementById("sMatrixBody").innerHTML = rows.map(({ cls, a }) => `
-    <tr>
-      <td><strong>${cls.label}</strong></td>
-      <td style="font-family:var(--font-mono);">${a.name}</td>
-      <td style="font-family:var(--font-mono);color:var(--text-secondary);">${a.type}</td>
-      <td><span class="badge-src badge-${a.src}">${a.src}</span></td>
-      <td style="font-family:var(--font-mono);color:#9ea8ff;">${a.path}</td>
-      <td style="color:var(--text-secondary);">${a.note}</td>
-    </tr>
-  `).join("");
-}
-
-function renderSchemaApis() {
-  document.getElementById("sApisGrid").innerHTML = Object.values(SCHEMA_SOURCES).map(s => `
-    <div class="api-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong style="font-size:14px;">${s.name}</strong>
-        <span class="badge-src badge-${s.short}">${s.short}</span>
-      </div>
-      <div style="font-size:12px;color:#9ea8ff;font-weight:500;">${s.role}</div>
-      <p style="font-size:12px;color:var(--text-secondary);line-height:1.45;">${s.desc}</p>
-      <div class="api-code">${s.endpoints.join("<br>")}</div>
-      <div style="font-size:11.5px;color:var(--text-muted);"><strong>ToICar / UTC:</strong> ${s.exampleNote}</div>
-      <a href="${s.docsUrl}" target="_blank" rel="noopener" style="color:#9ea8ff;font-size:12px;text-decoration:none;">${t("official_docs")}</a>
-    </div>
-  `).join("");
-}
-
-// Schema Sub-tabs, Source Filters & SVG Pan/Zoom
-document.querySelectorAll("[data-sview]").forEach(btn => btn.onclick = () => {
-  document.querySelectorAll("[data-sview]").forEach(b => b.classList.remove("active"));
-  document.querySelectorAll(".schema-subview").forEach(v => v.classList.remove("active"));
-  btn.classList.add("active");
-  document.getElementById(btn.dataset.sview).classList.add("active");
-});
-document.querySelectorAll("[data-ssrc]").forEach(chip => chip.onclick = () => {
-  document.querySelectorAll("[data-ssrc]").forEach(c => c.classList.remove("active"));
-  chip.classList.add("active");
-  sActiveSource = chip.dataset.ssrc;
-  updateSchemaHighlights(); renderSchemaInspector(); renderSchemaMatrix();
-});
-document.getElementById("sMatrixSearch").addEventListener("input", renderSchemaMatrix);
-document.getElementById("sFocusSelected").addEventListener("change", (e) => {
-  sFocusOnlySelected = e.target.checked;
-  updateSchemaHighlights();
-});
-
-// Smooth cursor-anchored SVG Pan & Zoom + clean hover reset
-const sSvg = document.getElementById("schemaSvg");
-const sViewport = document.getElementById("schemaViewport");
-const sWrap = document.getElementById("schemaCanvasWrap");
-let sPanning = false, sStartX = 0, sStartY = 0;
-
-function applySchemaTransform() {
-  sViewport.setAttribute("transform", `translate(${sPanX}, ${sPanY}) scale(${sScale})`);
-  const pctEl = document.getElementById("sZoomPct");
-  if (pctEl) pctEl.textContent = `${Math.round(sScale * 100)}%`;
-}
-
-function clientToSvgPoint(clientX, clientY) {
-  const pt = sSvg.createSVGPoint();
-  pt.x = clientX; pt.y = clientY;
-  const ctm = sSvg.getScreenCTM();
-  return ctm ? pt.matrixTransform(ctm.inverse()) : { x: 850, y: 447 };
-}
-
-function zoomSchemaAt(factor, clientX, clientY) {
-  const nextScale = Math.min(3.5, Math.max(0.35, sScale * factor));
-  if (nextScale === sScale) return;
-  const p = clientToSvgPoint(clientX, clientY);
-  const ratio = nextScale / sScale;
-  sPanX = p.x - (p.x - sPanX) * ratio;
-  sPanY = p.y - (p.y - sPanY) * ratio;
-  sScale = nextScale;
-  applySchemaTransform();
-}
-
-sWrap.onmousedown = (e) => {
-  if (e.target.closest(".s-node")) return;
-  sPanning = true;
-  const p = clientToSvgPoint(e.clientX, e.clientY);
-  sStartX = p.x - sPanX;
-  sStartY = p.y - sPanY;
-};
-sWrap.onmouseleave = () => {
-  if (sHoveredClass !== null) { sHoveredClass = null; updateSchemaHighlights(); }
-};
-window.addEventListener("mousemove", (e) => {
-  if (!sPanning) return;
-  const p = clientToSvgPoint(e.clientX, e.clientY);
-  sPanX = p.x - sStartX;
-  sPanY = p.y - sStartY;
-  applySchemaTransform();
-});
-window.addEventListener("mouseup", () => { sPanning = false; });
-sWrap.addEventListener("wheel", (e) => {
-  e.preventDefault();
-  const factor = e.deltaY < 0 ? 1.12 : 0.89;
-  zoomSchemaAt(factor, e.clientX, e.clientY);
-}, { passive: false });
-
-document.getElementById("sZoomIn").onclick = () => {
-  const rect = sWrap.getBoundingClientRect();
-  zoomSchemaAt(1.2, rect.left + rect.width / 2, rect.top + rect.height / 2);
-};
-document.getElementById("sZoomOut").onclick = () => {
-  const rect = sWrap.getBoundingClientRect();
-  zoomSchemaAt(0.83, rect.left + rect.width / 2, rect.top + rect.height / 2);
-};
-document.getElementById("sZoomReset").onclick = () => { sPanX = 0; sPanY = 0; sScale = 1; applySchemaTransform(); };
+document.getElementById("navOfficialTab").onclick = () => switchWorkspace("wsOfficial");
+document.getElementById("navInstancesTab").onclick = () => switchWorkspace("wsInstances");
 
 // Init
 initCypherDock();
-renderSchemaDiagram();
 rebuildGraph();
 applyLanguage(currentLang);
 handleResize();
@@ -2135,14 +2114,10 @@ setTimeout(() => Graph.zoomToFit(600, 35), 450);
 
 
 def main() -> None:
-    from src.graph.schema_exporter import DEFAULT_SCHEMA_HTML_PATH, export_schema_explorer_html
-
     db = kuzu.Database(str(DB_DIR))
     conn = kuzu.Connection(db)
     out = export_graph_html(conn, ROOT_DIR / "src" / "toicar_graph.html")
-    schema_out = export_schema_explorer_html(DEFAULT_SCHEMA_HTML_PATH)
-    print(f"Visualizador 3D gerado em: {out}")
-    print(f"Schema Explorer sincronizado em: {schema_out}")
+    print(f"Visualizador unificado gerado em: {out}")
 
 
 if __name__ == "__main__":

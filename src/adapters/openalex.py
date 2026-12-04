@@ -13,10 +13,10 @@ from src.models import (
     AuthorOrganization,
     Book,
     BookChapter,
+    CallForProject,
     Conference,
     ConferencePaper,
     EdgeRecord,
-    Grant,
     GraphBundle,
     Journal,
     JournalArticle,
@@ -116,6 +116,8 @@ class OpenAlexAdapter(BaseSourceAdapter):
         *,
         anr_code: str = TOICAR_ANR_CODE,
         award_id: str = TOICAR_OPENALEX_AWARD_ID,
+        default_acronym: str = "ToICar",
+        include_works: bool = True,
     ) -> GraphBundle:
         bundle = GraphBundle()
         award = raw_data.get("award") or {}
@@ -123,45 +125,61 @@ class OpenAlexAdapter(BaseSourceAdapter):
         utc_code = self.normalize_ror_code(UTC_ROR_ID)
 
         bundle.metrics["openalex_pubs"] = len(works)
+        lead_inv = award.get("lead_investigator") or {}
+        lead_author = lead_inv.get("author") or {}
+        lead_full = (
+            lead_author.get("display_name")
+            or f"{lead_inv.get('given_name', '')} {lead_inv.get('family_name', '')}".strip()
+        )
+        if lead_full:
+            bundle.metrics["lead_investigator"] = lead_full
 
         project_id = f"project:{anr_code}"
-        grant_id = f"grant:{anr_code}"
+        cfp_id = f"cfp:{anr_code}"
 
         # Project fallback (used only if OpenAIRE did not provide the project record)
         bundle.projects[project_id] = ResearchProject(
             id=project_id,
             reference=anr_code,
-            acronym="ToICar",
-            title=award.get("display_name") or "ToICar",
+            acronym=default_acronym,
+            title=award.get("display_name") or default_acronym,
             funding_source="ANR",
             summary=award.get("description") or "",
-            start_date=str(award.get("start_date") or "2022-03-01"),
-            end_date=str(award.get("end_date") or "2025-12-31"),
+            start_date=str(award.get("start_date") or ""),
+            end_date=str(award.get("end_date") or ""),
             source=self.source_code,
         )
 
-        # Grant (authoritative from OpenAlex Award, including real ANR amount & scheme)
-        bundle.grants[grant_id] = Grant(
-            id=grant_id,
+        # CallForProject (authoritative from OpenAlex Award, including real ANR amount & scheme)
+        bundle.call_for_projects[cfp_id] = CallForProject(
+            id=cfp_id,
             reference=anr_code,
             openalex_award_id=award_id,
             scheme=str(award.get("funder_scheme") or "ANR"),
             amount=float(award.get("amount") or 0.0),
             currency=str(award.get("currency") or "EUR"),
-            start_date=str(award.get("start_date") or "2022-03-01"),
+            start_date=str(award.get("start_date") or ""),
             end_date=str(award.get("end_date") or ""),
             source=self.source_code,
         )
 
-        # Grant -> AWARD -> Institution awarded (e.g., Heudiasyc Laboratory)
+        # CallForProject -> AWARD -> Institution awarded (e.g., Heudiasyc, UTC, CNRS)
+        awarded_rors: set[str] = set()
         for inst_aw in award.get("institution_awarded") or []:
-            aw_ror = inst_aw.get("ror") or ""
-            if aw_ror:
-                bundle.ror_ids_to_resolve.add(aw_ror)
-                aw_org_id = f"org:ror:{self.normalize_ror_code(aw_ror)}"
-                bundle.edges.append(
-                    EdgeRecord("AWARD", "Grant", grant_id, "Laboratory", aw_org_id, {"source": self.source_code})
-                )
+            if inst_aw.get("ror"):
+                awarded_rors.add(str(inst_aw["ror"]))
+        for inst_li in (lead_inv.get("institutions") or []):
+            if inst_li.get("ror"):
+                awarded_rors.add(str(inst_li["ror"]))
+        for aw_ror in sorted(awarded_rors):
+            bundle.ror_ids_to_resolve.add(aw_ror)
+            aw_org_id = f"org:ror:{self.normalize_ror_code(aw_ror)}"
+            bundle.edges.append(
+                EdgeRecord("AWARD", "CallForProject", cfp_id, "Organization", aw_org_id, {"source": self.source_code})
+            )
+
+        if not include_works:
+            return bundle
 
         # Project -> TARGETS_DOMAIN -> Domain (from OpenAlex Award topics)
         for topic in award.get("topics") or []:
@@ -235,7 +253,7 @@ class OpenAlexAdapter(BaseSourceAdapter):
                 EdgeRecord("ASSOCIATED_WITH", pub_table, pub_id, "Project", project_id, {"source": self.source_code})
             )
             bundle.edges.append(
-                EdgeRecord("FUNDED_BY", pub_table, pub_id, "Grant", grant_id, {"source": self.source_code})
+                EdgeRecord("FUNDED_BY", pub_table, pub_id, "CallForProject", cfp_id, {"source": self.source_code})
             )
 
             # Exact Container class: Journal / Conference / Book

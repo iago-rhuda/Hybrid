@@ -1,4 +1,4 @@
-"""AuthorOrganization (Affiliation) schema based on Hybrid-collaborator-recommendation-system/src/models/author_organization.py."""
+"""AuthorOrganization (Person - Affiliation) schema with role ('leader' | 'member') & affiliation_date."""
 
 from __future__ import annotations
 
@@ -15,9 +15,9 @@ def affiliation_identifier(publication_id: str, author_id: str, organization_id:
 
 @dataclass(frozen=True)
 class AuthorOrganization:
-    """Contextual temporal affiliation (Marie-Hélène Abel: Author + Organization + Publication + Date).
+    """Contextual Person - Affiliation node (Author + Organization + Publication + Date + Role).
 
-    Sole authoritative source: OpenAlex authorships + publication_date.
+    role: 'leader' (project coordinator / PI) or 'member' (project member).
     """
 
     id: str
@@ -25,9 +25,10 @@ class AuthorOrganization:
     author_id: str
     organization_id: str
     affiliation_date: str = ""
+    role: str = "member"  # 'leader' | 'member'
     author_rank: int = 0
     is_corresponding: bool = False
-    source: str = "OALEX"
+    source: str = "HAL"
 
     def to_kuzu_dict(self) -> dict:
         return {
@@ -36,6 +37,7 @@ class AuthorOrganization:
             "author_id": self.author_id,
             "organization_id": self.organization_id,
             "affiliation_date": self.affiliation_date,
+            "role": self.role,
             "author_rank": self.author_rank,
             "is_corresponding": self.is_corresponding,
             "source": self.source,

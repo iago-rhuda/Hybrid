@@ -18,11 +18,9 @@ from typing import Any
 import kuzu
 
 from src.config import DB_DIR, ROOT_DIR
-from src.graph.schema_exporter import DEFAULT_SCHEMA_HTML_PATH, export_schema_explorer_html
 from src.graph.visualizer import export_graph_html, extract_full_graph
 
 VIZ_PATH = ROOT_DIR / "src" / "toicar_graph.html"
-SCHEMA_PATH = DEFAULT_SCHEMA_HTML_PATH
 
 
 def _serialize_cell(value: Any, matched_node_ids: set[str]) -> Any:
@@ -101,21 +99,10 @@ def make_handler(conn: kuzu.Connection, html_path: Path):
             self.end_headers()
 
         def do_GET(self) -> None:
-            if self.path in ("/", "/index.html", "/toicar_graph.html"):
+            if self.path in ("/", "/index.html", "/toicar_graph.html", "/official", "/schema"):
                 if not html_path.exists():
                     export_graph_html(conn, html_path)
                 content = html_path.read_bytes()
-                self.send_response(HTTPStatus.OK)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.send_header("Content-Length", str(len(content)))
-                self.end_headers()
-                self.wfile.write(content)
-                return
-
-            if self.path in ("/schema", "/schema_explorer.html"):
-                if not SCHEMA_PATH.exists():
-                    export_schema_explorer_html(SCHEMA_PATH)
-                content = SCHEMA_PATH.read_bytes()
                 self.send_response(HTTPStatus.OK)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(content)))
@@ -159,11 +146,9 @@ def run_server(host: str = "127.0.0.1", port: int = 8000, db_path: Path = DB_DIR
     db = kuzu.Database(str(db_path))
     conn = kuzu.Connection(db)
     export_graph_html(conn, VIZ_PATH)
-    export_schema_explorer_html(SCHEMA_PATH)
 
     server = ThreadingHTTPServer((host, port), make_handler(conn, VIZ_PATH))
-    print(f"Visualizador 3D + Cypher ativo em: http://{host}:{port}")
-    print(f"Schema Explorer sincronizado em:  http://{host}:{port}/schema")
+    print(f"Visualizador Unificado (3D + Oficial + Instâncias + Cypher) ativo em: http://{host}:{port}")
     print("Pressione Ctrl+C para encerrar.")
     try:
         server.serve_forever()

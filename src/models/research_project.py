@@ -1,4 +1,4 @@
-"""ResearchProject & Grant schemas based on Hybrid-collaborator-recommendation-system/src/models/research_project.py."""
+"""ResearchProject & CallForProject schemas based on Hybrid-collaborator-recommendation-system/src/models/research_project.py."""
 
 from __future__ import annotations
 
@@ -34,8 +34,8 @@ class ResearchProject:
 
 
 @dataclass(frozen=True)
-class Grant:
-    """Detailed grant award schema (Luyen: reference, amount, dates; authoritative source: OpenAlex Award)."""
+class CallForProject:
+    """Call for Project (award/call) schema (reference, scheme, amount, dates; authoritative source: OpenAlex Award)."""
 
     id: str
     reference: str

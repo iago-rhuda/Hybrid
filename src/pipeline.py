@@ -15,8 +15,8 @@ import kuzu
 from rich.console import Console
 from rich.table import Table
 
-from src.adapters import OpenAIREAdapter, OpenAlexAdapter, RORAdapter
-from src.config import DB_DIR, ROOT_DIR, TOICAR_ANR_CODE, TOICAR_OPENALEX_AWARD_ID
+from src.adapters import HALAdapter, OpenAIREAdapter, OpenAlexAdapter, RORAdapter
+from src.config import DB_DIR, ROOT_DIR, TARGET_PROJECTS
 from src.graph.loader import load_bundle_into_kuzu
 from src.graph.queries import (
     query_sample_paper_full_trace,
@@ -25,7 +25,6 @@ from src.graph.queries import (
     query_toicar_publications,
 )
 from src.graph.schema import initialize_schema
-from src.graph.schema_exporter import DEFAULT_SCHEMA_HTML_PATH, export_schema_explorer_html
 from src.graph.visualizer import export_graph_html
 from src.models import GraphBundle
 
@@ -39,31 +38,55 @@ def build_toicar_database(
     recreate_db: bool = True,
     viz_output: Path | None = None,
 ) -> tuple[kuzu.Database, kuzu.Connection, dict]:
-    """Run independent API adapters (OpenAIRE, OpenAlex, ROR v2), merge GraphBundles, and load KuzuDB."""
-    console.rule("[bold cyan]1. Executando adaptadores independentes (OpenAIRE, OpenAlex, ROR v2)")
+    """Run independent API adapters (OpenAIRE, OpenAlex, HAL, ROR v2) across TARGET_PROJECTS and load KuzuDB."""
+    console.rule("[bold cyan]1. Executando adaptadores (HAL Base + OpenAIRE + OpenAlex + ROR v2)")
 
     bundle = GraphBundle()
-
-    # Adapter 1: OpenAIRE (Primary project & funding backbone)
     openaire = OpenAIREAdapter()
-    oaire_raw = openaire.fetch(TOICAR_ANR_CODE, force_refresh=force_refresh)
-    bundle.merge(openaire.to_graph_bundle(oaire_raw, anr_code=TOICAR_ANR_CODE))
-    console.print(
-        f"[blue]OpenAIREAdapter[/blue] ({TOICAR_ANR_CODE}): "
-        f"projeto={'OK' if bundle.metrics.get('openaire_project_found') else 'N/A'}, "
-        f"publicações=[bold]{bundle.metrics.get('openaire_pubs', 0)}[/bold]"
-    )
-
-    # Adapter 2: OpenAlex (Enrichment for project-publication links, authors, affiliations, venues, domains)
     openalex = OpenAlexAdapter()
-    oalex_raw = openalex.fetch(TOICAR_OPENALEX_AWARD_ID, force_refresh=force_refresh)
-    bundle.merge(openalex.to_graph_bundle(oalex_raw, anr_code=TOICAR_ANR_CODE, award_id=TOICAR_OPENALEX_AWARD_ID))
-    console.print(
-        f"[magenta]OpenAlexAdapter[/magenta] (awards.id:{TOICAR_OPENALEX_AWARD_ID}): "
-        f"publicações associadas=[bold green]{bundle.metrics.get('openalex_pubs', 0)}[/bold green]"
-    )
+    hal = HALAdapter()
 
-    # Adapter 3: ROR v2 (Canonical organization normalization)
+    total_oaire_pubs = 0
+    total_oalex_pubs = 0
+    total_hal_pubs = 0
+
+    for proj in TARGET_PROJECTS:
+        acronym = proj["acronym"]
+        anr_code = proj["anr_code"]
+        award_id = proj["openalex_award_id"]
+
+        # Adapter 1: OpenAIRE (Authoritative Project & consortium backbone)
+        oaire_raw = openaire.fetch(anr_code, force_refresh=force_refresh)
+        oaire_bundle = openaire.to_graph_bundle(oaire_raw, anr_code=anr_code, default_acronym=acronym)
+        bundle.merge(oaire_bundle)
+        total_oaire_pubs += int(oaire_bundle.metrics.get("openaire_pubs", 0))
+
+        # Adapter 2: OpenAlex (Authoritative CallForProject, amount, lead_investigator, AWARD)
+        oalex_raw = openalex.fetch(award_id, force_refresh=force_refresh)
+        oalex_bundle = openalex.to_graph_bundle(
+            oalex_raw, anr_code=anr_code, award_id=award_id, default_acronym=acronym, include_works=False
+        )
+        bundle.merge(oalex_bundle)
+        total_oalex_pubs += int(oalex_bundle.metrics.get("openalex_pubs", 0))
+        leader_name = oalex_bundle.metrics.get("lead_investigator", "")
+
+        # Adapter 3: HAL Open Science (Base model: Publications, Containers, Authors, Affiliations + role, HAL Domains)
+        hal_raw = hal.fetch(anr_code, force_refresh=force_refresh)
+        hal_bundle = hal.to_graph_bundle(
+            hal_raw,
+            anr_code=anr_code,
+            leader_names={leader_name} if leader_name else set(),
+        )
+        bundle.merge(hal_bundle)
+        total_hal_pubs += int(hal_bundle.metrics.get("hal_pubs", 0))
+
+        console.print(
+            f"[bold cyan]{acronym}[/bold cyan] ({anr_code} / {award_id}): "
+            f"HAL=[bold green]{hal_bundle.metrics.get('hal_pubs', 0)}[/bold green] pubs, "
+            f"leader=[bold yellow]{leader_name or 'N/A'}[/bold yellow]"
+        )
+
+    # Adapter 4: ROR v2 (Sole authoritative source for University, Laboratory, FundingAgency, Company)
     ror = RORAdapter()
     ror.enrich_bundle(bundle, force_refresh=force_refresh)
     console.print(
@@ -86,14 +109,13 @@ def build_toicar_database(
 
     if viz_output is not None:
         export_graph_html(conn, viz_output)
-        export_schema_explorer_html(DEFAULT_SCHEMA_HTML_PATH)
-        console.print(f"[bold cyan]Visualizador 3D gerado em:[/bold cyan] {viz_output}")
-        console.print(f"[bold cyan]Schema Explorer sincronizado em:[/bold cyan] {DEFAULT_SCHEMA_HTML_PATH}")
+        console.print(f"[bold cyan]Visualizador Unificado (3D + Oficial + Instâncias) gerado em:[/bold cyan] {viz_output}")
 
     return db, conn, {
         "counts": counts,
-        "openaire_pubs": bundle.metrics.get("openaire_pubs", 0),
-        "openalex_pubs": bundle.metrics.get("openalex_pubs", 0),
+        "openaire_pubs": total_oaire_pubs,
+        "openalex_pubs": total_oalex_pubs,
+        "hal_pubs": total_hal_pubs,
         "ror_orgs": bundle.metrics.get("ror_orgs", 0),
     }
 
@@ -111,7 +133,7 @@ def print_report(conn: kuzu.Connection, summary: dict) -> None:
     console.print(t_counts)
 
     funding_rows = query_toicar_funding(conn)
-    t_fund = Table(title="Financiamento (ANR -[:FUNDS]-> ToICar + Grant)")
+    t_fund = Table(title="Financiamento (ANR -[:FUNDS]-> ToICar + Call for Project)")
     for col in ("funder", "project", "anr_code", "openalex_award_id", "start_date", "end_date", "link_source"):
         t_fund.add_column(col)
     for row in funding_rows:

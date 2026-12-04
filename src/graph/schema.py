@@ -14,7 +14,7 @@ PERSON_TABLES = ("Person", "Author")
 
 ALL_NODE_TABLES = (
     "Project",
-    "Grant",
+    "CallForProject",
     "Publication",
     "JournalArticle",
     "ConferencePaper",
@@ -68,6 +68,7 @@ _PERSON_COLUMNS = """
     first_name STRING,
     last_name STRING,
     full_name STRING,
+    id_hal STRING,
     orcid_id STRING,
     primary_affiliation STRING,
     is_utc_primary BOOL,
@@ -121,7 +122,7 @@ NODE_TABLES_DDL: list[str] = [
         PRIMARY KEY (id)
     )
     """,
-    # Project & Grant Layer
+    # Project & Call for Project Layer
     """
     CREATE NODE TABLE IF NOT EXISTS Project (
         id STRING, reference STRING, acronym STRING, title STRING,
@@ -131,7 +132,7 @@ NODE_TABLES_DDL: list[str] = [
     )
     """,
     """
-    CREATE NODE TABLE IF NOT EXISTS Grant (
+    CREATE NODE TABLE IF NOT EXISTS CallForProject (
         id STRING, reference STRING, openalex_award_id STRING, scheme STRING,
         amount DOUBLE, currency STRING, start_date STRING, end_date STRING, source STRING,
         PRIMARY KEY (id)
@@ -161,7 +162,7 @@ NODE_TABLES_DDL: list[str] = [
     """
     CREATE NODE TABLE IF NOT EXISTS Affiliation (
         id STRING, publication_id STRING, author_id STRING, organization_id STRING,
-        affiliation_date STRING, author_rank INT64, is_corresponding BOOL, source STRING,
+        affiliation_date STRING, role STRING, author_rank INT64, is_corresponding BOOL, source STRING,
         PRIMARY KEY (id)
     )
     """,
@@ -188,11 +189,11 @@ REL_TABLES_DDL: list[str] = [
     f"CREATE REL TABLE IF NOT EXISTS AFFILIATED_AT ({_pairs(('Affiliation',), ORGANIZATION_TABLES)}, source STRING)",
     f"CREATE REL TABLE IF NOT EXISTS RECORDED_FOR ({_pairs(('Affiliation',), PUBLICATION_TABLES)}, source STRING)",
     f"CREATE REL TABLE IF NOT EXISTS ASSOCIATED_WITH ({_pairs(PUBLICATION_TABLES, ('Project',))}, source STRING)",
-    f"CREATE REL TABLE IF NOT EXISTS FUNDED_BY ({_pairs(PUBLICATION_TABLES, ('Grant',))}, source STRING)",
+    f"CREATE REL TABLE IF NOT EXISTS FUNDED_BY ({_pairs(PUBLICATION_TABLES, ('CallForProject',))}, source STRING)",
     f"CREATE REL TABLE IF NOT EXISTS FUNDS ({_pairs(('FundingAgency', 'Organization'), ('Project',))}, source STRING)",
-    f"CREATE REL TABLE IF NOT EXISTS AWARDS ({_pairs(('FundingAgency', 'Organization'), ('Grant',))}, source STRING)",
-    f"CREATE REL TABLE IF NOT EXISTS AWARD ({_pairs(('Grant',), ORGANIZATION_TABLES)}, source STRING)",
-    "CREATE REL TABLE IF NOT EXISTS SUPPORTS (FROM Grant TO Project, source STRING)",
+    f"CREATE REL TABLE IF NOT EXISTS AWARDS ({_pairs(('FundingAgency', 'Organization'), ('CallForProject',))}, source STRING)",
+    f"CREATE REL TABLE IF NOT EXISTS AWARD ({_pairs(('CallForProject',), ORGANIZATION_TABLES)}, source STRING)",
+    "CREATE REL TABLE IF NOT EXISTS SUPPORTS (FROM CallForProject TO Project, source STRING)",
     f"CREATE REL TABLE IF NOT EXISTS PARTICIPATES_IN_PROJECT ({_pairs(ORGANIZATION_TABLES, ('Project',))}, role STRING, source STRING)",
     f"CREATE REL TABLE IF NOT EXISTS PARTICIPATED_AT ({_pairs(PERSON_TABLES, ('Project',))}, source STRING)",
     f"CREATE REL TABLE IF NOT EXISTS IS_RESPONSIBLE_FOR ({_pairs(PERSON_TABLES, ('Project',))}, source STRING)",

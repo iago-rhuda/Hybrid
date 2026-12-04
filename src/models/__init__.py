@@ -10,19 +10,19 @@ from src.models.organization import Company, FundingAgency, Laboratory, Organiza
 from src.models.patent import Patent
 from src.models.publication import BookChapter, ConferencePaper, JournalArticle, Publication
 from src.models.research_domain import ResearchDomain
-from src.models.research_project import Grant, ResearchProject
+from src.models.research_project import CallForProject, ResearchProject
 
 __all__ = [
     "Author",
     "AuthorOrganization",
     "Book",
     "BookChapter",
+    "CallForProject",
     "Company",
     "Conference",
     "ConferencePaper",
     "EdgeRecord",
     "FundingAgency",
-    "Grant",
     "GraphBundle",
     "Journal",
     "JournalArticle",

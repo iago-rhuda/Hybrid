@@ -14,7 +14,7 @@ from src.models.organization import Organization
 from src.models.patent import Patent
 from src.models.publication import Publication
 from src.models.research_domain import ResearchDomain
-from src.models.research_project import Grant, ResearchProject
+from src.models.research_project import CallForProject, ResearchProject
 
 
 @dataclass(frozen=True)
@@ -32,7 +32,7 @@ class GraphBundle:
     """Container of typed nodes and edges produced by adapters (no duplicate multi-API attributes)."""
 
     projects: dict[str, ResearchProject] = field(default_factory=dict)
-    grants: dict[str, Grant] = field(default_factory=dict)
+    call_for_projects: dict[str, CallForProject] = field(default_factory=dict)
     publications: dict[str, Publication] = field(default_factory=dict)
     journals: dict[str, Journal] = field(default_factory=dict)
     conferences: dict[str, Conference] = field(default_factory=dict)
@@ -50,7 +50,7 @@ class GraphBundle:
         """Combine bundles keeping exactly ONE authoritative record per entity (no mixed-API attributes)."""
         for attr in (
             "projects",
-            "grants",
+            "call_for_projects",
             "publications",
             "journals",
             "conferences",

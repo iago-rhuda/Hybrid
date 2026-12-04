@@ -18,12 +18,12 @@ def _fetchall(conn: kuzu.Connection, query: str, params: dict[str, Any] | None =
 
 
 def query_toicar_funding(conn: kuzu.Connection) -> list[dict[str, Any]]:
-    """Show FundingAgency (ANR) -[:FUNDS]-> Project (ToICar) and detailed Grant."""
+    """Show FundingAgency (ANR) -[:FUNDS]-> Project (ToICar) and detailed CallForProject."""
     return _fetchall(
         conn,
         """
         MATCH (f:FundingAgency)-[rf:FUNDS]->(p:Project {reference: 'ANR-21-CE33-0012'})
-        OPTIONAL MATCH (f)-[:AWARDS]->(g:Grant)-[:SUPPORTS]->(p)
+        OPTIONAL MATCH (f)-[:AWARDS]->(g:CallForProject)-[:SUPPORTS]->(p)
         RETURN f.name AS funder,
                f.ror AS funder_ror,
                p.acronym AS project,

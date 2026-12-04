@@ -117,7 +117,7 @@ class OpenAIREAdapter(BaseSourceAdapter):
         bundle.metrics["openaire_pubs"] = len(products)
 
         project_id = f"project:{anr_code}"
-        grant_id = f"grant:{anr_code}"
+        cfp_id = f"cfp:{anr_code}"
 
         if oaire_proj:
             bundle.projects[project_id] = ResearchProject(
@@ -142,10 +142,10 @@ class OpenAIREAdapter(BaseSourceAdapter):
             EdgeRecord("FUNDS", "FundingAgency", anr_org_id, "Project", project_id, {"source": self.source_code})
         )
         bundle.edges.append(
-            EdgeRecord("AWARDS", "FundingAgency", anr_org_id, "Grant", grant_id, {"source": self.source_code})
+            EdgeRecord("AWARDS", "FundingAgency", anr_org_id, "CallForProject", cfp_id, {"source": self.source_code})
         )
         bundle.edges.append(
-            EdgeRecord("SUPPORTS", "Grant", grant_id, "Project", project_id, {"source": self.source_code})
+            EdgeRecord("SUPPORTS", "CallForProject", cfp_id, "Project", project_id, {"source": self.source_code})
         )
         bundle.edges.append(
             EdgeRecord(
