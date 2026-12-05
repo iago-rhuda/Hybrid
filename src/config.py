@@ -7,7 +7,7 @@ DATA_DIR = ROOT_DIR / "data"
 RAW_DIR = DATA_DIR / "raw"
 DB_DIR = DATA_DIR / "kuzu_db" / "toicar"
 
-# Reference Case Study: ToICar (UTC) + 2 additional UTC/Joelle Al Hage projects (MS2T & ROBOTEX)
+# Reference Case Study: ToICar (UTC) + 2 small UTC/Heudiasyc projects sharing ToICar researchers (PRETIV & TAURUS)
 TOICAR_ANR_CODE = "ANR-21-CE33-0012"
 TOICAR_OPENALEX_AWARD_ID = "G3527574243"
 UTC_ROR_ID = "https://ror.org/04y5kwa70"
@@ -19,14 +19,14 @@ TARGET_PROJECTS: list[dict[str, str]] = [
         "openalex_award_id": "G3527574243",
     },
     {
-        "acronym": "MS2T",
-        "anr_code": "ANR-10-LABX-0071",
-        "openalex_award_id": "G8751970360",
+        "acronym": "PRETIV",
+        "anr_code": "ANR-11-IS03-0001",
+        "openalex_award_id": "G6577002796",
     },
     {
-        "acronym": "ROBOTEX",
-        "anr_code": "ANR-10-EQPX-0044",
-        "openalex_award_id": "G4993965127",
+        "acronym": "TAURUS",
+        "anr_code": "ANR-23-MOXE-0003",
+        "openalex_award_id": "G8444483199",
     },
 ]
 

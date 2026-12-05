@@ -18,7 +18,7 @@ TABLE_STYLE: dict[str, str] = {
     "ConferencePaper": "#e5484d",
     "BookChapter": "#fda4af",
     "Publication": "#f87171",
-    "Project": "#5e6ad2",
+    "Project": "#e07a7a",
     "CallForProject": "#c084fc",
     "Domain": "#818cf8",
     "Affiliation": "#2dd4bf",
@@ -193,7 +193,7 @@ OFFICIAL_SCHEMA: dict[str, Any] = {
             ],
         },
         {
-            "id": "Project", "label": "Project", "x": 850, "y": 425, "w": 255, "h": 148, "stroke": "#5e6ad2",
+            "id": "Project", "label": "Project", "x": 850, "y": 425, "w": 255, "h": 148, "stroke": "#e07a7a",
             "desc": "Projeto de pesquisa financiado (OpenAIRE search/projects + vínculo HAL anrProjectReference_s).",
             "attrs": [
                 {"k": "reference", "v": "STRING (PK)", "src": "OAIRE", "api": "oaf:project -> code"},
@@ -733,7 +733,7 @@ def build_combined_joelle_instances_layout(conn: kuzu.Connection) -> dict[str, A
     e_subdom = _fetch_edges(conn, "SUBDOMAIN_OF")
     e_authored = _fetch_edges(conn, "AUTHORED")
 
-    # Find all publications authored by Joelle Al Hage across ALL projects
+    # Include ALL publications across the 3 compact projects (ToICar + PRETIV + TAURUS)
     joelle_ids = {aid for aid, a in all_authors.items() if "al hage" in str(a.get("full_name", "")).lower()}
     pub_to_projects: dict[str, set[str]] = {}
     for a, b, _ in e_assoc:
@@ -741,15 +741,7 @@ def build_combined_joelle_instances_layout(conn: kuzu.Connection) -> dict[str, A
     pub_to_authors: dict[str, set[str]] = {}
     for a, b, _ in e_authored:
         pub_to_authors.setdefault(b, set()).add(a)
-
-    selected_pub_ids: set[str] = set()
-    for pid, auts in pub_to_authors.items():
-        if (auts & joelle_ids) and pid in all_pubs:
-            selected_pub_ids.add(pid)
-    # Also ensure every ToICar pub is included
-    for a, b, _ in e_assoc:
-        if b == "project:ANR-21-CE33-0012" and a in all_pubs:
-            selected_pub_ids.add(a)
+    selected_pub_ids: set[str] = set(all_pubs.keys())
 
     sorted_pub_ids = sorted(
         selected_pub_ids,
@@ -972,9 +964,25 @@ def build_combined_joelle_instances_layout(conn: kuzu.Connection) -> dict[str, A
         )
         y_aut += 145
 
-    # Col 6 (x=1885): Organizations (ROR v2)
+    # Col 6 (x=1885): Organizations actually connected to these 3 projects or rendered authors
+    sel_org_ids: set[str] = {"org:ror:00rbzpz17"}
+    for a, b, _ in e_award:
+        if b in all_orgs:
+            sel_org_ids.add(b)
+    for a, b, _ in e_part_proj:
+        if a in all_orgs:
+            sel_org_ids.add(a)
+    for aut in sorted_authors:
+        for af in aff_by_author.get(aut["id"], []):
+            if af["organization_id"] in all_orgs:
+                sel_org_ids.add(af["organization_id"])
+    priority_orgs = {"org:ror:04y5kwa70", "org:ror:0075hvk77", "org:ror:00rbzpz17", "org:ror:02feahw73"}
+    sorted_sel_orgs = sorted(
+        [all_orgs[oid] for oid in sel_org_ids if oid in all_orgs],
+        key=lambda pair: (0 if pair[1]["id"] in priority_orgs else 1, pair[0], pair[1].get("name", "")),
+    )[:14]
     y_org = 35
-    for cls_name, o in sorted(all_orgs.values(), key=lambda pair: (pair[0], pair[1].get("name", ""))):
+    for cls_name, o in sorted_sel_orgs:
         add_card(
             o["id"], cls_name, f"{cls_name}: {o.get('acronym') or _short(o.get('name'), 18)}", 1885, y_org, 275, TABLE_STYLE.get(cls_name, "#fb923c"),
             [
@@ -1055,7 +1063,7 @@ def build_combined_joelle_instances_layout(conn: kuzu.Connection) -> dict[str, A
     return {
         "reference": "ALL_LINKED",
         "acronym": "Todos Linkados (3 Proj.)",
-        "title": "ToICar + MS2T + ROBOTEX — Joelle Al Hage & Coautores",
+        "title": "ToICar + PRETIV + TAURUS — Todas as Instâncias Reais",
         "nodes": nodes,
         "edges": edges,
         "summary": {

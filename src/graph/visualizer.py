@@ -41,91 +41,109 @@ REL_TABLES = [
 
 PRESET_CYPHER_QUERIES: list[dict[str, str]] = [
     {
-        "title": "Projetos & Call for Project (ToICar, MS2T, ROBOTEX)",
-        "title_fr": "Projets & Call for Project (ToICar, MS2T, ROBOTEX)",
-        "title_en": "Projects & Call for Project (ToICar, MS2T, ROBOTEX)",
-        "desc": "FundingAgency -[:FUNDS]-> Project + CallForProject",
-        "desc_fr": "FundingAgency -[:FUNDS]-> Project + CallForProject",
-        "desc_en": "FundingAgency -[:FUNDS]-> Project + CallForProject",
-        "query": (
-            "MATCH (f:FundingAgency)-[rf:FUNDS]->(p:Project)\n"
-            "OPTIONAL MATCH (f)-[:AWARDS]->(c:CallForProject)-[:SUPPORTS]->(p)\n"
-            "RETURN f, c, p, p.acronym AS project, p.reference AS anr_code, "
-            "c.openalex_award_id AS award_id, c.amount AS amount, c.currency AS currency, c.scheme AS scheme"
-        ),
-    },
-    {
-        "title": "Joelle Al Hage — Projetos, Afiliações e Roles (leader/member)",
-        "title_fr": "Joelle Al Hage — Projets, Affiliations et Rôles (leader/member)",
-        "title_en": "Joelle Al Hage — Projects, Affiliations & Roles (leader/member)",
-        "desc": "Testa afiliação temporal e papel leader vs member entre projetos",
-        "desc_fr": "Teste l'affiliation temporelle et le rôle leader vs member",
-        "desc_en": "Tests temporal affiliation & leader vs member role across projects",
+        "title": "1. Trajetória Temporal de Afiliações (Joelle Al Hage)",
+        "title_fr": "1. Trajectoire Temporelle d'Affiliations (Joelle Al Hage)",
+        "title_en": "1. Temporal Affiliation Trajectory (Joelle Al Hage)",
+        "desc": "Por quê: Valida o modelo temporal — em quais datas Joelle Al Hage publicou, em qual projeto, com qual papel (leader/member) e afiliada a qual instituição.",
+        "desc_fr": "Pourquoi : Valide le modèle temporel — dates de publication, projet, rôle (leader/member) et institution exacte.",
+        "desc_en": "Why: Validates the temporal model — publication dates, project, role (leader/member), and exact institution.",
         "query": (
             "MATCH (a:Author)-[:HOLDS_AFFILIATION]->(aff:Affiliation)-[:RECORDED_FOR]->(pub)-[:ASSOCIATED_WITH]->(p:Project)\n"
             "WHERE a.full_name CONTAINS 'Al Hage'\n"
             "MATCH (aff)-[:AFFILIATED_AT]->(org)\n"
-            "RETURN a, aff, pub, p, org, p.acronym AS project, aff.role AS role, "
-            "aff.affiliation_date AS date, org.name AS organization, pub.title AS publication\n"
-            "ORDER BY aff.affiliation_date DESC"
+            "RETURN a, pub, p, org, aff.affiliation_date AS data_pub, p.acronym AS projeto, "
+            "aff.role AS papel, collect(DISTINCT org.name + ' [' + label(org) + ']') AS afiliacoes, pub.title AS publicacao\n"
+            "ORDER BY data_pub DESC"
         ),
     },
     {
-        "title": "Coautores compartilhados entre ToICar, MS2T e ROBOTEX",
-        "title_fr": "Co-auteurs partagés entre ToICar, MS2T et ROBOTEX",
-        "title_en": "Shared Co-authors across ToICar, MS2T & ROBOTEX",
-        "desc": "Pessoas que participam de mais de um projeto no grafo",
-        "desc_fr": "Personnes participant à plusieurs projets dans le graphe",
-        "desc_en": "Researchers participating in multiple projects in the graph",
+        "title": "2. Produção por Pesquisador × Ano × Instituição",
+        "title_fr": "2. Production par Chercheur × Année × Institution",
+        "title_en": "2. Output by Researcher × Year × Institution",
+        "desc": "Por quê: Mostra quantas publicações cada pesquisador produziu em cada ano estando afiliado a cada organização real (Universidade, Laboratório ou Empresa).",
+        "desc_fr": "Pourquoi : Mesure le volume annuel par chercheur et par institution d'affiliation réelle.",
+        "desc_en": "Why: Measures annual publication count per researcher and their true affiliated institution.",
         "query": (
-            "MATCH (a:Author)-[:PARTICIPATED_AT]->(p:Project)\n"
-            "WITH a, collect(DISTINCT p.acronym) AS projects, count(DISTINCT p) AS n_proj\n"
+            "MATCH (a:Author)-[:HOLDS_AFFILIATION]->(aff:Affiliation)-[:RECORDED_FOR]->(pub)\n"
+            "MATCH (aff)-[:AFFILIATED_AT]->(org)\n"
+            "WHERE pub.publication_year > 0\n"
+            "RETURN a, org, a.full_name AS pesquisador, pub.publication_year AS ano, "
+            "org.name AS organizacao, label(org) AS tipo_org, count(DISTINCT pub) AS qtd_pubs\n"
+            "ORDER BY qtd_pubs DESC, ano DESC\n"
+            "LIMIT 15"
+        ),
+    },
+    {
+        "title": "3. Pontes entre Projetos e Mudança de Papel (leader/member)",
+        "title_fr": "3. Ponts entre Projets et Changement de Rôle (leader/member)",
+        "title_en": "3. Cross-Project Bridges & Role Changes (leader/member)",
+        "desc": "Por quê: Identifica pesquisadores que conectam múltiplos projetos (ToICar, PRETIV, TAURUS) e se atuam como coordenador (leader) ou membro (member).",
+        "desc_fr": "Pourquoi : Identifie les chercheurs présents dans plusieurs projets et l'évolution de leur rôle.",
+        "desc_en": "Why: Identifies researchers bridging multiple projects and how their role changes across projects.",
+        "query": (
+            "MATCH (a:Author)-[:HOLDS_AFFILIATION]->(aff:Affiliation)-[:RECORDED_FOR]->(pub)-[:ASSOCIATED_WITH]->(p:Project)\n"
+            "WITH a, p, collect(DISTINCT aff.role) AS roles, count(DISTINCT pub) AS pubs\n"
+            "WITH a, collect(p.acronym + ' (' + roles[1] + ', ' + CAST(pubs AS STRING) + ' pubs)') AS projetos, count(DISTINCT p) AS n_proj\n"
             "WHERE n_proj > 1\n"
-            "RETURN a, a.full_name AS researcher, a.id_hal AS id_hal, n_proj AS project_count, projects\n"
-            "ORDER BY n_proj DESC, researcher ASC"
+            "RETURN a, a.full_name AS pesquisador, n_proj AS total_projetos, projetos\n"
+            "ORDER BY n_proj DESC, pesquisador ASC\n"
+            "LIMIT 15"
         ),
     },
     {
-        "title": "5 Publicações do ToICar (Journal / Conference)",
-        "title_fr": "5 Publications de ToICar (Journal / Conférence)",
-        "title_en": "5 ToICar Publications (Journal / Conference)",
-        "desc": "JournalArticle -> Journal e ConferencePaper -> Conference",
-        "desc_fr": "JournalArticle -> Journal et ConferencePaper -> Conference",
-        "desc_en": "JournalArticle -> Journal and ConferencePaper -> Conference",
+        "title": "4. Recomendação de Colaboradores UTC (Robótica / Automática)",
+        "title_fr": "4. Recommandation de Collaborateurs UTC (Robotique / Automatique)",
+        "title_en": "4. UTC Collaborator Recommendation (Robotics / Control)",
+        "desc": "Por quê: Objetivo central do sistema — recomenda pesquisadores realmente afiliados à UTC que publicam em Robótica/Automática (HAL) e ainda não participaram do ToICar.",
+        "desc_fr": "Pourquoi : Objectif central — recommande des chercheurs affiliés à l'UTC en Robotique/Automatique hors ToICar.",
+        "desc_en": "Why: Core recommendation goal — finds true UTC researchers in Robotics/Control who have not yet collaborated in ToICar.",
         "query": (
-            "MATCH (pub)-[r:ASSOCIATED_WITH]->(p:Project {reference: 'ANR-21-CE33-0012'})\n"
-            "OPTIONAL MATCH (pub)-[:PUBLISHED_IN]->(j:Journal)\n"
-            "OPTIONAL MATCH (pub)-[:PRESENTED_AT]->(c:Conference)\n"
-            "RETURN pub, p, j, c, label(pub) AS class_type, pub.publication_date AS date, "
-            "pub.title AS title, COALESCE(j.title, c.title, '—') AS container\n"
-            "ORDER BY pub.publication_date DESC"
+            "MATCH (cand:Author)-[:AUTHORED]->(pub)-[:COVERS_DOMAIN]->(d:Domain)\n"
+            "WHERE d.id IN ['domain:hal:info.info-rb', 'domain:hal:spi.auto']\n"
+            "MATCH (cand)-[:HOLDS_AFFILIATION]->(aff:Affiliation)-[:RECORDED_FOR]->(pub)\n"
+            "MATCH (aff)-[:AFFILIATED_AT]->(u:University {ror: 'https://ror.org/04y5kwa70'})\n"
+            "MATCH (pub)-[:ASSOCIATED_WITH]->(p:Project)\n"
+            "WHERE NOT EXISTS {\n"
+            "  MATCH (cand)-[:AUTHORED]->(tp)-[:ASSOCIATED_WITH]->(:Project {reference: 'ANR-21-CE33-0012'})\n"
+            "}\n"
+            "RETURN cand, u, cand.full_name AS candidato, u.acronym AS universidade, "
+            "collect(DISTINCT p.acronym) AS projetos, count(DISTINCT pub) AS pubs_no_dominio\n"
+            "ORDER BY pubs_no_dominio DESC\n"
+            "LIMIT 12"
         ),
     },
     {
-        "title": "Domínios HAL e Hierarquia (SUBDOMAIN_OF)",
-        "title_fr": "Domaines HAL et Hiérarchie (SUBDOMAIN_OF)",
-        "title_en": "HAL Domains & Hierarchy (SUBDOMAIN_OF)",
-        "desc": "Hierarquia oficial de domínios HAL (0.* ← 1.*)",
-        "desc_fr": "Hiérarchie officielle des domaines HAL (0.* ← 1.*)",
-        "desc_en": "Official HAL domain hierarchy (0.* ← 1.*)",
+        "title": "5. Auditoria de Cobertura de Afiliações Reais por Projeto",
+        "title_fr": "5. Audit de Couverture des Affiliations Réelles par Projet",
+        "title_en": "5. True Affiliation Coverage Audit per Project",
+        "desc": "Por quê: Mede a qualidade dos dados — quantos autores/publicações possuem afiliação autor-específica resolvida no ROR vs. sem afiliação (deixados vazios sem chute).",
+        "desc_fr": "Pourquoi : Mesure la qualité — combien d'auteurs ont une affiliation ROR vérifiée par auteur vs vide.",
+        "desc_en": "Why: Audits data fidelity — how many publications/authors have verified per-author ROR affiliations vs left empty.",
         "query": (
-            "MATCH (child:Domain)-[:SUBDOMAIN_OF]->(parent:Domain)\n"
-            "RETURN child, parent, child.id AS hal_code, child.name AS subdomain, "
-            "parent.name AS parent_domain, child.scheme AS scheme"
+            "MATCH (pub)-[:ASSOCIATED_WITH]->(p:Project)\n"
+            "OPTIONAL MATCH (aff:Affiliation)-[:RECORDED_FOR]->(pub)\n"
+            "RETURN p, p.acronym AS projeto, count(DISTINCT pub) AS total_pubs, "
+            "count(DISTINCT CASE WHEN aff IS NOT NULL THEN pub.id END) AS pubs_com_afiliacao_ror, "
+            "count(DISTINCT aff.id) AS total_nos_affiliation\n"
+            "ORDER BY total_pubs DESC"
         ),
     },
     {
-        "title": "Universidades, Laboratórios & Agências (ROR v2)",
-        "title_fr": "Universités, Laboratoires & Agences (ROR v2)",
-        "title_en": "Universities, Laboratories & Agencies (ROR v2)",
-        "desc": "University, Laboratory (PART_OF University) e FundingAgency",
-        "desc_fr": "University, Laboratory (PART_OF University) et FundingAgency",
-        "desc_en": "University, Laboratory (PART_OF University) and FundingAgency",
+        "title": "6. Rastreabilidade Completa: Financiamento → Coordenador → Produção",
+        "title_fr": "6. Traçabilité Complète : Financement → Coordinateur → Production",
+        "title_en": "6. Full Traceability: Funding → Coordinator → Output",
+        "desc": "Por quê: Conecta a agência financiadora (ANR) ao Call for Project (valor e chamada OpenAlex), ao Projeto (OpenAIRE), ao líder (leader) e ao volume de publicações e autores.",
+        "desc_fr": "Pourquoi : Relie l'ANR au Call for Project (montant), au Projet, au leader et aux publications générées.",
+        "desc_en": "Why: Traces ANR funding to Call for Project (budget & scheme), Project, lead investigator, and resulting publications.",
         "query": (
-            "MATCH (o:University:Laboratory:FundingAgency:Company:Organization)\n"
-            "OPTIONAL MATCH (o)-[:PART_OF]->(parent:University)\n"
-            "RETURN o, parent, label(o) AS class_type, o.name AS name, "
-            "parent.name AS part_of_university, o.ror AS ror, o.city AS city, o.source AS source"
+            "MATCH (f:FundingAgency)-[:AWARDS]->(c:CallForProject)-[:SUPPORTS]->(p:Project)\n"
+            "OPTIONAL MATCH (leader:Author)-[:IS_RESPONSIBLE_FOR]->(p)\n"
+            "OPTIONAL MATCH (pub)-[:ASSOCIATED_WITH]->(p)\n"
+            "OPTIONAL MATCH (aut:Author)-[:PARTICIPATED_AT]->(p)\n"
+            "RETURN f, c, p, p.acronym AS projeto, c.reference AS anr_code, c.amount AS valor_eur, "
+            "c.scheme AS chamada, collect(DISTINCT leader.full_name) AS coordenador, "
+            "count(DISTINCT pub) AS pubs, count(DISTINCT aut) AS autores\n"
+            "ORDER BY valor_eur ASC"
         ),
     },
 ]
@@ -217,13 +235,13 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ToICar — Hybrid RKG</title>
+  <title>EdgeWatch</title>
   <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
   <script src="https://unpkg.com/three-spritetext@1.9.1/dist/three-spritetext.min.js"></script>
   <script src="https://unpkg.com/3d-force-graph@1.73.4/dist/3d-force-graph.min.js"></script>
   <style>
     :root {
-      /* Linear.app dark design tokens */
+      /* EdgeWatch dark design tokens — pastel red accent */
       --bg-canvas: #08090a;
       --bg-panel: #0f1012;
       --bg-elevated: #16171a;
@@ -233,9 +251,10 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       --text-primary: #f7f8f8;
       --text-secondary: #8a8f98;
       --text-muted: #5c6068;
-      --accent: #5e6ad2;
-      --accent-hover: #6c78e0;
-      --accent-soft: rgba(94, 106, 210, 0.16);
+      --accent: #e07a7a;
+      --accent-hover: #ea8c8c;
+      --accent-soft: rgba(224, 122, 122, 0.16);
+      --accent-tint: #f5b8b8;
       --danger: #e5484d;
       --ok: #30a46c;
       --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -304,8 +323,8 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     .btn.ghost:hover { background: var(--bg-hover); color: var(--text-primary); }
     .btn.active-toggle {
       background: var(--accent-soft);
-      border-color: rgba(94, 106, 210, 0.45);
-      color: #c4cbff;
+      border-color: rgba(224, 122, 122, 0.45);
+      color: var(--accent-tint);
     }
     .btn.danger {
       background: rgba(229, 72, 77, 0.12);
@@ -315,9 +334,106 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     /* ==================== LEFT SIDEBAR (Linear Navigation & Filters) ==================== */
     aside.left-rail {
-      width: 236px;
-      min-width: 236px;
+      width: 244px;
+      min-width: 244px;
       background: var(--bg-panel);
+      transition: width 0.16s ease, min-width 0.16s ease;
+    }
+    aside.left-rail.collapsed {
+      width: 0 !important;
+      min-width: 0 !important;
+      border-right: none !important;
+      overflow: hidden !important;
+      padding: 0 !important;
+    }
+    .ws-nav-card {
+      margin: 6px 8px 10px;
+      padding: 6px;
+      background: rgba(224, 122, 122, 0.07);
+      border: 1px solid rgba(224, 122, 122, 0.28);
+      border-radius: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .ws-nav-title {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-tint);
+      padding: 2px 6px 4px;
+    }
+    .ws-page-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 500;
+      border: 1px solid transparent;
+      transition: background 0.12s, color 0.12s, border-color 0.12s;
+    }
+    .ws-page-btn:hover {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-primary);
+    }
+    .ws-page-btn.active {
+      background: var(--accent);
+      color: #16090a;
+      font-weight: 600;
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+    .ws-page-btn.active .count-tag {
+      background: rgba(0, 0, 0, 0.2);
+      color: #16090a;
+    }
+    .cypher-q-banner {
+      background: rgba(224, 122, 122, 0.1);
+      border: 1px solid rgba(224, 122, 122, 0.3);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 11px;
+      color: #f7d2d2;
+      line-height: 1.35;
+      margin-bottom: 5px;
+    }
+    .bar-collapse-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      border-radius: 5px;
+      padding: 2px 6px;
+      font-size: 12px;
+      line-height: 1.2;
+      cursor: pointer;
+    }
+    .bar-collapse-btn:hover { background: var(--bg-hover); color: var(--text-primary); border-color: var(--border-strong); }
+    .edge-handle {
+      position: fixed;
+      z-index: 40;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      transition: left 0.16s ease, right 0.16s ease, background 0.12s, color 0.12s, border-color 0.12s;
+    }
+    .edge-handle:hover { background: var(--bg-hover); color: var(--accent-tint); border-color: var(--accent); }
+    .edge-handle.visible { display: flex; }
+    .edge-handle-left { display: flex; left: 244px; top: 50%; transform: translateY(-50%); width: 22px; height: 54px; border-left: none; border-radius: 0 8px 8px 0; }
+    .edge-handle-left.is-collapsed { left: 0; }
+    .edge-handle-right { display: flex; right: 332px; top: 50%; transform: translateY(-50%); width: 22px; height: 54px; border-right: none; border-radius: 8px 0 0 8px; }
+    .edge-handle-right.is-collapsed { right: 0; }
+    .edge-handle-bottom { left: 50%; bottom: 0; transform: translateX(-50%); padding: 4px 14px; border-bottom: none; border-radius: 8px 8px 0 0; gap: 6px; }
       border-right: 1px solid var(--border);
       display: flex;
       flex-direction: column;
@@ -697,7 +813,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       transition: border-color 0.12s, background 0.12s;
     }
     .edge-card:hover { border-color: var(--border-strong); background: var(--bg-hover); }
-    .rel-code { font-family: var(--font-mono); font-size: 10.5px; color: #9ea8ff; }
+    .rel-code { font-family: var(--font-mono); font-size: 10.5px; color: #f5b8b8; }
 
     /* ==================== WORKSPACE TABS & INCORPORATED SCHEMA EXPLORER (Linear style) ==================== */
     .seg-tabs {
@@ -803,6 +919,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     .d-node { cursor: pointer; transition: opacity 0.14s; }
     .d-node.dimmed { opacity: 0.14; }
     .d-node.selected .box-rect { stroke-width: 2.5px !important; }
+    .d-node.cypher-hit .box-rect { stroke: #f7f8f8 !important; stroke-width: 2.8px !important; }
     .d-edge { transition: opacity 0.14s; }
     .d-edge.dimmed { opacity: 0.08; }
     .d-edge path { fill: none; }
@@ -851,7 +968,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       padding: 8px 10px;
       font-family: var(--font-mono);
       font-size: 11px;
-      color: #9ea8ff;
+      color: #f5b8b8;
       line-height: 1.5;
     }
   </style>
@@ -859,32 +976,38 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
 <body>
 
 <!-- LEFT NAVIGATION & FILTERS RAIL -->
-<aside class="left-rail">
+<aside class="left-rail" id="leftRail">
   <div class="ws-header">
     <div class="ws-brand">
-      <div class="ws-logo">H</div>
-      <span>Hybrid RKG</span>
+      <div class="ws-logo" style="color:#16090a;">E</div>
+      <span>EdgeWatch</span>
     </div>
-    <span class="ws-badge">KuzuDB</span>
+  </div>
+
+  <div class="ws-nav-card">
+    <div class="ws-nav-title" data-i18n="workspace">Navegar Páginas</div>
+    <div class="ws-page-btn active" id="navGraphTab">
+      <span class="nav-left"><span>◈</span><span class="txt" data-i18n="tab_graph_full">Grafo 3D</span></span>
+      <span class="count-tag">3D</span>
+    </div>
+    <div class="ws-page-btn" id="navOfficialTab">
+      <span class="nav-left"><span>⊞</span><span class="txt" data-i18n="tab_official">Esquema Oficial</span></span>
+      <span class="count-tag">HAL</span>
+    </div>
+    <div class="ws-page-btn" id="navInstancesTab">
+      <span class="nav-left"><span>◎</span><span class="txt" data-i18n="tab_instances">Instâncias Reais</span></span>
+      <span class="count-tag" id="projCountBadge">3</span>
+    </div>
   </div>
 
   <div class="rail-search">
     <input type="text" id="searchInput" class="input" placeholder="Buscar nó + Enter..." />
   </div>
 
-  <div class="rail-section"><span data-i18n="workspace">Workspace</span></div>
+  <div class="rail-section"><span data-i18n="view_3d">Escopo 3D</span></div>
   <div class="rail-nav-group">
-    <div class="nav-item active" id="navGraphTab"><span class="nav-left"><span class="txt" data-i18n="tab_graph_full">Grafo 3D (UTC)</span></span><span class="count-tag">3D</span></div>
-    <div class="nav-item" id="navOfficialTab"><span class="nav-left"><span class="txt" data-i18n="tab_official">Esquema Oficial</span></span><span class="count-tag">HAL</span></div>
-    <div class="nav-item" id="navInstancesTab"><span class="nav-left"><span class="txt" data-i18n="tab_instances">Instâncias Reais</span></span><span class="count-tag" id="projCountBadge">3</span></div>
-  </div>
-
-  <div class="rail-section"><span data-i18n="view_3d">Escopo &amp; Visualização 3D</span></div>
-  <div class="rail-nav-group">
-    <div class="nav-item active" id="scopeJoelleBtn"><span class="nav-left"><span class="txt">Joelle Al Hage (3 Proj.)</span></span><span class="count-tag">Rápido</span></div>
+    <div class="nav-item active" id="scopeAll3Btn"><span class="nav-left"><span class="txt">Todos os 3 Projetos</span></span><span class="count-tag">17 pubs</span></div>
     <div class="nav-item" id="scopeToicarBtn"><span class="nav-left"><span class="txt">Apenas ToICar</span></span><span class="count-tag">5 pubs</span></div>
-    <div class="nav-item" id="presetCleanBtn"><span class="nav-left"><span class="txt" data-i18n="clean_view">Todos (sem Aff)</span></span><span class="count-tag" data-i18n="no_aff">leve</span></div>
-    <div class="nav-item" id="presetAllBtn"><span class="nav-left"><span class="txt" data-i18n="full_graph">Grafo Completo</span></span><span class="count-tag" id="totalNodesCount"></span></div>
   </div>
 
   <div class="rail-scroll">
@@ -907,18 +1030,10 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
 <!-- CENTER: TOPBAR + WORKSPACE TABS (Grafo 3D | Schema Explorer) -->
 <div class="center-col">
   <div class="topbar">
-    <div class="breadcrumb">
-      <span>UTC</span>
-      <span class="sep">/</span>
-      <strong>ToICar + MS2T + ROBOTEX</strong>
-    </div>
-    <span class="ws-badge" id="statsPill"></span>
     <div class="spacer"></div>
     <div id="graphTopControls" style="display:flex;align-items:center;gap:6px;">
       <button class="btn ghost" id="toggleLabelsBtn">Rótulos 3D: ON</button>
       <button class="btn ghost" id="resetCamBtn" data-i18n="center">Centralizar</button>
-      <button class="btn active-toggle" id="toggleCypherDockBtn"><span data-i18n="cypher_console">Console Cypher</span> <kbd>⌃J</kbd></button>
-      <button class="btn ghost" id="toggleInspectorBtn" data-i18n="inspector">Inspetor</button>
     </div>
     <div class="seg-tabs" id="langSwitcher" title="Idioma / Langue / Language" style="margin-left:6px;">
       <button class="seg-tab active" data-lang="pt">PT</button>
@@ -927,40 +1042,12 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     </div>
   </div>
 
-  <!-- WORKSPACE 1: 3D GRAPH + DEDICATED BOTTOM CYPHER DOCK -->
+  <!-- WORKSPACE 1: 3D GRAPH -->
   <div id="wsGraph" class="workspace-pane active" style="flex-direction:column;">
     <div class="stage">
       <div id="graph3d"></div>
-      <div class="canvas-hint" data-i18n="canvas_hint">Arraste: girar 3D • Scroll: zoom • Clique no nó: inspecionar à direita</div>
+      <div class="canvas-hint" data-i18n="canvas_hint">Arraste: girar 3D • Scroll: zoom • Clique no nó: inspecionar • Clique no fundo: limpar seleção</div>
     </div>
-
-    <!-- DEDICATED CYPHER DOCK (COMPLETELY SEPARATE FROM NODE INSPECTOR) -->
-    <section class="cypher-dock" id="cypherDock">
-      <div class="dock-header">
-        <div class="dock-title" data-i18n="cypher_dock_title">Console Cypher (KuzuDB)</div>
-        <span class="dock-status" id="cypherStatus">Pronto — selecione uma consulta ou escreva Cypher</span>
-        <div class="spacer"></div>
-        <button class="btn ghost" id="closeDockBtn" style="padding:2px 7px;" data-i18n="hide">Ocultar</button>
-      </div>
-      <div class="dock-body">
-        <div class="dock-presets" id="presetGrid"></div>
-        <div class="dock-editor">
-          <textarea id="cypherInput" class="cypher-textarea" spellcheck="false" placeholder="MATCH (n) RETURN n LIMIT 10"></textarea>
-          <div class="editor-bar">
-            <button class="btn primary" id="runCypherBtn"><span data-i18n="run">Executar</span> <kbd style="color:#fff;border-color:rgba(255,255,255,0.25);">⌃↵</kbd></button>
-            <label class="check-inline">
-              <input type="checkbox" id="filterGraphByCypher" checked />
-              <span data-i18n="filter_3d">Filtrar grafo 3D</span>
-            </label>
-            <div class="spacer"></div>
-            <button class="btn ghost" id="clearCypherFilterBtn" data-i18n="clear_filter">Limpar filtro</button>
-          </div>
-        </div>
-        <div class="dock-results" id="cypherResults">
-          <div class="empty-state" data-i18n="cypher_empty">Clique em uma consulta pronta à esquerda ou pressione <strong>Ctrl + Enter</strong> para consultar o KuzuDB em tempo real.</div>
-        </div>
-      </div>
-    </section>
   </div>
 
   <!-- WORKSPACE 2 & 3: UNIFIED OFFICIAL SCHEMA & REAL INSTANCES (HAL-FIRST + PROVENANCE) -->
@@ -997,10 +1084,39 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
             <button class="btn ghost" id="dZoomReset" style="padding:2px 8px;">Fit</button>
           </div>
         </div>
-        <aside class="right-inspector" id="diagramInspector" style="width:350px;min-width:350px;"></aside>
+        <aside class="right-inspector" id="diagramInspector"></aside>
       </div>
     </div>
   </div>
+
+  <!-- SHARED BOTTOM CYPHER DOCK (AVAILABLE IN BOTH 3D GRAPH & INSTÂNCIAS REAIS) -->
+  <section class="cypher-dock" id="cypherDock">
+    <div class="dock-header">
+      <div class="dock-title" data-i18n="cypher_dock_title">Console Cypher</div>
+      <span class="dock-status" id="cypherStatus">Pronto — selecione uma consulta ou escreva Cypher</span>
+      <div class="spacer"></div>
+      <button class="bar-collapse-btn" id="closeDockBtn" title="Recolher Console Cypher">▾</button>
+    </div>
+    <div class="dock-body">
+      <div class="dock-presets" id="presetGrid"></div>
+      <div class="dock-editor">
+        <div class="cypher-q-banner" id="cypherQuestionBanner"></div>
+        <textarea id="cypherInput" class="cypher-textarea" spellcheck="false" placeholder="MATCH (n) RETURN n LIMIT 10"></textarea>
+        <div class="editor-bar">
+          <button class="btn primary" id="runCypherBtn"><span data-i18n="run">Executar</span> <kbd style="color:#fff;border-color:rgba(255,255,255,0.25);">⌃↵</kbd></button>
+          <label class="check-inline">
+            <input type="checkbox" id="filterGraphByCypher" checked />
+            <span data-i18n="filter_3d">Filtrar / destacar grafo</span>
+          </label>
+          <div class="spacer"></div>
+          <button class="btn ghost" id="clearCypherFilterBtn" data-i18n="clear_filter">Limpar filtro</button>
+        </div>
+      </div>
+      <div class="dock-results" id="cypherResults">
+        <div class="empty-state" data-i18n="cypher_empty">Clique em uma consulta pronta à esquerda ou pressione <strong>Ctrl + Enter</strong> para consultar o KuzuDB em tempo real.</div>
+      </div>
+    </div>
+  </section>
 </div>
 
 <!-- RIGHT SIDEBAR: DEDICATED NODE INSPECTOR ONLY -->
@@ -1012,6 +1128,11 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
   <div id="inspectorContent" style="display:flex;flex-direction:column;flex:1;overflow:hidden;"></div>
 </aside>
 
+<!-- SIDE & BOTTOM EDGE TOGGLE HANDLES (COLLAPSE + EXPAND ON THE BARS THEMSELVES) -->
+<button class="edge-handle edge-handle-left" id="expandLeftBtn" title="Recolher / expandir barra lateral">‹</button>
+<button class="edge-handle edge-handle-right" id="expandRightBtn" title="Recolher / expandir inspetor">›</button>
+<button class="edge-handle edge-handle-bottom" id="expandCypherBtn" title="Expandir Console Cypher">▴ Console Cypher</button>
+
 <script>
 const RAW_GRAPH = __GRAPH_DATA_JSON__;
 const PRESET_QUERIES = __PRESETS_JSON__;
@@ -1019,7 +1140,7 @@ const DIAGRAMS_DATA = __DIAGRAMS_JSON__;
 
 // Minimalist matte Linear palette — 1-to-1 with every exact class in Graph.png
 const COLORS = {
-  Project:         { color: "#5e6ad2", size: 9.0 },
+  Project:         { color: "#e07a7a", size: 9.0 },
   CallForProject:  { color: "#c084fc", size: 7.0 },
   Publication:     { color: "#f87171", size: 7.0 },
   JournalArticle:  { color: "#fb7185", size: 7.2 },
@@ -1265,7 +1386,8 @@ function applyLanguage(lang) {
     st.textContent = t("cypher_ready");
   }
   const data = Graph.graphData();
-  document.getElementById("statsPill").textContent = `${data.nodes.length} ${t("nodes_word")} · ${data.links.length} ${t("edges_word")}`;
+  const sp = document.getElementById("statsPill");
+  if (sp) sp.textContent = `${data.nodes.length} ${t("nodes_word")} · ${data.links.length} ${t("edges_word")}`;
   renderPresetButtons();
   renderInspector();
 }
@@ -1283,9 +1405,8 @@ let selectedNode = RAW_GRAPH.nodes.find(n => n.table === "Project") || RAW_GRAPH
 
 const rawNodeById = new Map(RAW_GRAPH.nodes.map(n => [n.id, n]));
 const meshRegistry = new Map();
-document.getElementById("totalNodesCount").textContent = RAW_GRAPH.nodes.length;
 
-let activeScope = "joelle"; // "joelle" | "toicar" | "all"
+let activeScope = "all"; // "all" (all 3 compact projects) | "toicar"
 let currentVisibleCount = 0;
 
 function computeScopeIds(mode) {
@@ -1424,7 +1545,7 @@ const Graph = ForceGraph3D({ antialias: true })(container)
   .linkColor(l => {
     const sid = typeof l.source === "object" ? l.source.id : l.source;
     const tid = typeof l.target === "object" ? l.target.id : l.target;
-    if (selectedNode && (sid === selectedNode.id || tid === selectedNode.id)) return "#8f9bff";
+    if (selectedNode && (sid === selectedNode.id || tid === selectedNode.id)) return "#e07a7a";
     return "rgba(255, 255, 255, 0.14)";
   })
   .linkWidth(l => {
@@ -1435,12 +1556,18 @@ const Graph = ForceGraph3D({ antialias: true })(container)
   .linkOpacity(0.8)
   .linkDirectionalArrowLength(2.6)
   .linkDirectionalArrowRelPos(1)
-  .linkLabel(l => `<span style="background:#16171a;border:1px solid rgba(255,255,255,0.14);padding:3px 7px;border-radius:5px;font-size:11px;color:#c4cbff;">:${l.rel}</span>`)
+  .linkLabel(l => `<span style="background:#16171a;border:1px solid rgba(255,255,255,0.14);padding:3px 7px;border-radius:5px;font-size:11px;color:#f5b8b8;">:${l.rel}</span>`)
   .warmupTicks(120)
   .cooldownTicks(0)
   .onNodeDragEnd(node => { node.fx = node.x; node.fy = node.y; node.fz = node.z; })
   .onNodeClick(node => {
     selectedNode = rawNodeById.get(node.id) || node;
+    refreshVisualsInPlace();
+    renderInspector();
+  })
+  .onBackgroundClick(() => {
+    if (!selectedNode) return;
+    selectedNode = null;
     refreshVisualsInPlace();
     renderInspector();
   });
@@ -1484,7 +1611,8 @@ function rebuildGraph() {
   const data = getFilteredData();
   Graph.warmupTicks(data.nodes.length > 250 ? 25 : 90);
   Graph.graphData(data);
-  document.getElementById("statsPill").textContent = `${data.nodes.length} ${t("nodes_word")} · ${data.links.length} ${t("edges_word")}`;
+  const sp = document.getElementById("statsPill");
+  if (sp) sp.textContent = `${data.nodes.length} ${t("nodes_word")} · ${data.links.length} ${t("edges_word")}`;
   renderTypeList();
   renderNodesChecklist();
   renderInspector();
@@ -1643,6 +1771,7 @@ let runCypherQueryFn = null;
 function renderPresetButtons() {
   const grid = document.getElementById("presetGrid");
   const input = document.getElementById("cypherInput");
+  const qBanner = document.getElementById("cypherQuestionBanner");
   grid.innerHTML = "";
   PRESET_QUERIES.forEach((p, idx) => {
     const btn = document.createElement("button");
@@ -1652,10 +1781,14 @@ function renderPresetButtons() {
       activePresetIdx = idx;
       renderPresetButtons();
       input.value = p.query;
+      if (qBanner) qBanner.textContent = presetDesc(p);
       if (runCypherQueryFn) runCypherQueryFn();
     };
     grid.appendChild(btn);
   });
+  if (qBanner && PRESET_QUERIES[activePresetIdx]) {
+    qBanner.textContent = presetDesc(PRESET_QUERIES[activePresetIdx]);
+  }
 }
 
 function initCypherDock() {
@@ -1703,14 +1836,22 @@ function initCypherDock() {
       }
 
       if (document.getElementById("filterGraphByCypher").checked && matched.length > 0) {
-        activeScope = "all";
-        const keep = new Set(matched);
-        Object.keys(COLORS).forEach(tKey => activeTypes.add(tKey));
-        hiddenNodeIds.clear();
-        RAW_GRAPH.nodes.forEach(n => { if (!keep.has(n.id)) hiddenNodeIds.add(n.id); });
-        selectedNode = rawNodeById.get(matched[0]) || selectedNode;
-        rebuildGraph();
-        setTimeout(() => Graph.zoomToFit(500, 40), 200);
+        if (activeWorkspace === "wsGraph") {
+          activeScope = "all";
+          const keep = new Set(matched);
+          Object.keys(COLORS).forEach(tKey => activeTypes.add(tKey));
+          hiddenNodeIds.clear();
+          RAW_GRAPH.nodes.forEach(n => { if (!keep.has(n.id)) hiddenNodeIds.add(n.id); });
+          selectedNode = rawNodeById.get(matched[0]) || selectedNode;
+          rebuildGraph();
+          setTimeout(() => Graph.zoomToFit(500, 40), 200);
+        } else if (activeWorkspace === "wsInstances") {
+          dCypherLayout = buildDynamicInstancesLayout(matched);
+          dSelectedId = null;
+          dHoveredId = null;
+          renderProjectButtons();
+          renderUnifiedDiagram(true);
+        }
       }
     } catch (err) {
       statusEl.className = "dock-status err";
@@ -1721,7 +1862,15 @@ function initCypherDock() {
 
   document.getElementById("runCypherBtn").onclick = runCypherQuery;
   document.getElementById("clearCypherFilterBtn").onclick = () => {
-    setScopePreset("scopeJoelleBtn", "joelle", false);
+    dCypherHighlightIds = null;
+    dCypherLayout = null;
+    if (activeWorkspace === "wsGraph") {
+      setScopePreset("scopeAll3Btn", "all", false);
+    } else {
+      dSelectedId = null;
+      renderProjectButtons();
+      renderUnifiedDiagram(true);
+    }
   };
   input.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); runCypherQuery(); }
@@ -1734,20 +1883,52 @@ function handleResize() {
 }
 window.addEventListener("resize", handleResize);
 
-function toggleCypherDock() {
-  const dock = document.getElementById("cypherDock");
-  const btn = document.getElementById("toggleCypherDockBtn");
-  dock.classList.toggle("collapsed");
-  btn.classList.toggle("active-toggle", !dock.classList.contains("collapsed"));
-  setTimeout(handleResize, 180);
-}
-document.getElementById("toggleCypherDockBtn").onclick = toggleCypherDock;
-document.getElementById("closeDockBtn").onclick = toggleCypherDock;
+function syncEdgeHandles() {
+  const leftCollapsed = document.getElementById("leftRail").classList.contains("collapsed");
+  const leftBtn = document.getElementById("expandLeftBtn");
+  leftBtn.classList.toggle("is-collapsed", leftCollapsed);
+  leftBtn.textContent = leftCollapsed ? "›" : "‹";
 
-document.getElementById("toggleInspectorBtn").onclick = () => {
-  document.getElementById("rightInspector").classList.toggle("collapsed");
-  setTimeout(handleResize, 60);
-};
+  const rightEl = activeWorkspace === "wsGraph"
+    ? document.getElementById("rightInspector")
+    : document.getElementById("diagramInspector");
+  const rightCollapsed = rightEl.classList.contains("collapsed");
+  const rightBtn = document.getElementById("expandRightBtn");
+  rightBtn.classList.toggle("is-collapsed", rightCollapsed);
+  rightBtn.textContent = rightCollapsed ? "‹" : "›";
+
+  const canCypher = (activeWorkspace === "wsGraph" || activeWorkspace === "wsInstances");
+  const dockCollapsed = document.getElementById("cypherDock").classList.contains("collapsed");
+  document.getElementById("expandCypherBtn").classList.toggle("visible", canCypher && dockCollapsed);
+}
+
+function toggleLeftRail() {
+  document.getElementById("leftRail").classList.toggle("collapsed");
+  syncEdgeHandles();
+  setTimeout(() => { handleResize(); if (activeWorkspace !== "wsGraph") fitDiagramToStage(); }, 180);
+}
+
+function toggleRightInspector() {
+  const rightEl = activeWorkspace === "wsGraph"
+    ? document.getElementById("rightInspector")
+    : document.getElementById("diagramInspector");
+  rightEl.classList.toggle("collapsed");
+  syncEdgeHandles();
+  setTimeout(() => { handleResize(); if (activeWorkspace !== "wsGraph") fitDiagramToStage(); }, 180);
+}
+window.toggleRightInspector = toggleRightInspector;
+
+function toggleCypherDock() {
+  if (activeWorkspace === "wsOfficial") return;
+  document.getElementById("cypherDock").classList.toggle("collapsed");
+  syncEdgeHandles();
+  setTimeout(() => { handleResize(); if (activeWorkspace === "wsInstances") fitDiagramToStage(); }, 180);
+}
+
+document.getElementById("expandLeftBtn").onclick = toggleLeftRail;
+document.getElementById("expandRightBtn").onclick = toggleRightInspector;
+document.getElementById("closeDockBtn").onclick = toggleCypherDock;
+document.getElementById("expandCypherBtn").onclick = toggleCypherDock;
 
 window.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "j") {
@@ -1758,7 +1939,7 @@ window.addEventListener("keydown", (e) => {
 
 // Left Rail Scope Presets & Search
 function setScopePreset(btnId, scope, includeAff) {
-  ["scopeJoelleBtn", "scopeToicarBtn", "presetCleanBtn", "presetAllBtn"].forEach(id => {
+  ["scopeAll3Btn", "scopeToicarBtn"].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.toggle("active", id === btnId);
   });
@@ -1769,10 +1950,8 @@ function setScopePreset(btnId, scope, includeAff) {
   rebuildGraph();
   setTimeout(() => Graph.zoomToFit(500, 35), 180);
 }
-document.getElementById("scopeJoelleBtn").onclick = () => setScopePreset("scopeJoelleBtn", "joelle", false);
+document.getElementById("scopeAll3Btn").onclick = () => setScopePreset("scopeAll3Btn", "all", false);
 document.getElementById("scopeToicarBtn").onclick = () => setScopePreset("scopeToicarBtn", "toicar", false);
-document.getElementById("presetCleanBtn").onclick = () => setScopePreset("presetCleanBtn", "all", false);
-document.getElementById("presetAllBtn").onclick = () => setScopePreset("presetAllBtn", "all", true);
 document.getElementById("showAllNodesBtn").onclick = () => {
   Object.keys(COLORS).forEach(t => activeTypes.add(t));
   hiddenNodeIds.clear();
@@ -1808,6 +1987,8 @@ let activeWorkspace = "wsGraph";
 let activeProjIdx = 0;
 let dSelectedId = null;
 let dHoveredId = null;
+let dCypherHighlightIds = null;
+let dCypherLayout = null;
 let dPanX = 0, dPanY = 0, dScale = 1;
 let dMaxX = 1660, dMaxY = 960;
 let dPanning = false, dStartX = 0, dStartY = 0;
@@ -1818,8 +1999,93 @@ document.getElementById("projCountBadge").textContent = String(
   (DIAGRAMS_DATA.projects || []).filter(p => p.reference !== "ALL_LINKED").length
 );
 
+function buildDynamicInstancesLayout(matchedIds) {
+  const idSet = new Set(matchedIds);
+  const matchedNodes = RAW_GRAPH.nodes.filter(n => idSet.has(n.id));
+  const COL_X = {
+    Journal: 30, Conference: 30, Book: 30,
+    JournalArticle: 345, ConferencePaper: 345, BookChapter: 345, Publication: 345, Patent: 345,
+    CallForProject: 690, Project: 690, Domain: 690,
+    Affiliation: 1035,
+    Author: 1365, Person: 1365,
+    University: 1705, Laboratory: 1705, Company: 1705, FundingAgency: 1705, Organization: 1705
+  };
+  const colY = {};
+  const nodes = [];
+  const pos = new Map();
+
+  const shortStr = (v, m = 28) => { const s = String(v ?? "—"); return s.length <= m ? s : s.slice(0, m - 1) + "…"; };
+
+  matchedNodes.forEach(rn => {
+    const tbl = rn.table;
+    const x = COL_X[tbl] ?? 690;
+    const y = colY[x] ?? 35;
+    const p = rn.props || {};
+    const src = rn.source || "HAL";
+    const attrs = Object.entries(p)
+      .filter(([k, v]) => k !== "id" && k !== "source" && k !== "abstract" && k !== "summary" && v !== "" && v !== null && v !== undefined)
+      .slice(0, 4)
+      .map(([k, v]) => ({ k, v: shortStr(v, 26), src, api: `${tbl}.${k}` }));
+    if (attrs.length === 0) attrs.push({ k: "id", v: shortStr(rn.id, 26), src, api: `${tbl}.id` });
+    const w = 265;
+    const h = Math.max(82, 40 + attrs.length * 17 + 8);
+    const stroke = (COLORS[tbl] || { color: "#e07a7a" }).color;
+    const classLabel = tbl === "CallForProject" ? "Call for Project" : tbl;
+    nodes.push({
+      id: rn.id,
+      classLabel,
+      label: `${classLabel}: ${shortStr(rn.label, 22)}`,
+      x, y, w, h, stroke,
+      desc: `Instância retornada dinamicamente pela consulta Cypher (${tbl}).`,
+      attrs
+    });
+    pos.set(rn.id, { x, y, w, h });
+    colY[x] = y + h + 22;
+  });
+
+  const edges = [];
+  const seenE = new Set();
+  RAW_GRAPH.edges.forEach(e => {
+    if (!pos.has(e.source) || !pos.has(e.target)) return;
+    const sig = `${e.source}|${e.target}|${e.rel}`;
+    if (seenE.has(sig)) return;
+    seenE.add(sig);
+    const a = pos.get(e.source), b = pos.get(e.target);
+    const cx1 = a.x + a.w / 2, cy1 = a.y + a.h / 2;
+    const cx2 = b.x + b.w / 2, cy2 = b.y + b.h / 2;
+    let path, lx, ly;
+    if (Math.abs(cx1 - cx2) < 40) {
+      const sx = a.x + a.w - 18, sy = cy2 > cy1 ? a.y + a.h : a.y;
+      const tx = b.x + b.w - 18, ty = cy2 > cy1 ? b.y : b.y + b.h;
+      const mx = sx + 28;
+      path = `M ${sx} ${sy} C ${mx} ${sy}, ${mx} ${ty}, ${tx} ${ty}`;
+      lx = mx + 6; ly = (sy + ty) / 2;
+    } else if (cx2 > cx1) {
+      const sx = a.x + a.w, sy = cy1, tx = b.x, ty = cy2;
+      const dx = Math.max(40, (tx - sx) * 0.45);
+      path = `M ${sx} ${sy} C ${sx + dx} ${sy}, ${tx - dx} ${ty}, ${tx} ${ty}`;
+      lx = (sx + tx) / 2; ly = (sy + ty) / 2;
+    } else {
+      const sx = a.x, sy = cy1, tx = b.x + b.w, ty = cy2;
+      const dx = Math.max(40, (sx - tx) * 0.45);
+      path = `M ${sx} ${sy} C ${sx - dx} ${sy}, ${tx + dx} ${ty}, ${tx} ${ty}`;
+      lx = (sx + tx) / 2; ly = (sy + ty) / 2;
+    }
+    edges.push({ from: e.source, to: e.target, label: e.rel, sub: e.rel === "SUBDOMAIN_OF", path, lx, ly });
+  });
+
+  return {
+    reference: "CYPHER_DYNAMIC",
+    acronym: "Consulta Cypher",
+    nodes,
+    edges,
+    isDynamicCypher: true
+  };
+}
+
 function currentDiagramData() {
   if (activeWorkspace === "wsOfficial") return DIAGRAMS_DATA.official;
+  if (dCypherLayout) return dCypherLayout;
   const projs = DIAGRAMS_DATA.projects || [];
   return projs[activeProjIdx] || DIAGRAMS_DATA.official;
 }
@@ -1831,12 +2097,13 @@ function renderProjectButtons() {
   if (!isInst) return;
   const projs = DIAGRAMS_DATA.projects || [];
   bar.innerHTML = projs.map((p, idx) => `
-    <button class="src-chip ${idx === activeProjIdx ? "active" : ""}" data-pidx="${idx}">
+    <button class="src-chip ${!dCypherLayout && idx === activeProjIdx ? "active" : ""}" data-pidx="${idx}">
       <strong>${p.acronym}</strong> <span style="opacity:0.75;font-size:10.5px;">(${p.summary.publications_total} pubs)</span>
     </button>
   `).join("");
   bar.querySelectorAll("[data-pidx]").forEach(btn => {
     btn.onclick = () => {
+      dCypherLayout = null;
       activeProjIdx = Number(btn.dataset.pidx);
       dSelectedId = null;
       dHoveredId = null;
@@ -1849,19 +2116,29 @@ function renderProjectButtons() {
 function updateDiagramHighlights() {
   const data = currentDiagramData();
   const focusId = dHoveredId;
+  const cyHits = (activeWorkspace === "wsInstances" && dCypherHighlightIds && dCypherHighlightIds.size > 0) ? dCypherHighlightIds : null;
   data.edges.forEach((e, idx) => {
     const g = dEdgeEls.get(idx);
     if (!g) return;
-    const touches = !focusId || e.from === focusId || e.to === focusId;
-    g.classList.toggle("dimmed", !touches);
+    let dimmed = false;
+    if (focusId) dimmed = !(e.from === focusId || e.to === focusId);
+    else if (cyHits) dimmed = !(cyHits.has(e.from) || cyHits.has(e.to));
+    g.classList.toggle("dimmed", dimmed);
   });
   data.nodes.forEach(n => {
     const g = dNodeEls.get(n.id);
     if (!g) return;
-    const connected = !focusId || n.id === focusId ||
-      data.edges.some(e => (e.from === focusId && e.to === n.id) || (e.to === focusId && e.from === n.id));
-    g.classList.toggle("dimmed", !connected);
+    let dimmed = false;
+    if (focusId) {
+      const connected = n.id === focusId ||
+        data.edges.some(e => (e.from === focusId && e.to === n.id) || (e.to === focusId && e.from === n.id));
+      dimmed = !connected;
+    } else if (cyHits) {
+      dimmed = !cyHits.has(n.id);
+    }
+    g.classList.toggle("dimmed", dimmed);
     g.classList.toggle("selected", n.id === dSelectedId);
+    g.classList.toggle("cypher-hit", Boolean(cyHits && cyHits.has(n.id)));
   });
 }
 
@@ -1871,7 +2148,10 @@ function renderDiagramInspector() {
   if (!node) { dInspector.innerHTML = ""; return; }
   const rels = data.edges.filter(e => e.from === node.id || e.to === node.id);
   dInspector.innerHTML = `
-    <div class="insp-top"><span>${node.classLabel || "Classe"}</span><span class="count-tag">${activeWorkspace === "wsOfficial" ? "OFICIAL" : "REAL"}</span></div>
+    <div class="insp-top">
+      <span>${node.classLabel || "Classe"}</span>
+      <span class="count-tag">${activeWorkspace === "wsOfficial" ? "OFICIAL" : "REAL"}</span>
+    </div>
     <div class="insp-hero">
       <div class="insp-class">${node.id}</div>
       <div class="insp-title">${node.label}</div>
@@ -1887,7 +2167,7 @@ function renderDiagramInspector() {
               <span class="badge-src badge-${a.src}">${a.src}</span>
             </div>
             <div class="kv-v" style="margin-top:2px;">${a.v}</div>
-            <div style="font-family:var(--font-mono);font-size:10px;color:#9ea8ff;margin-top:2px;">${a.api}</div>
+            <div style="font-family:var(--font-mono);font-size:10px;color:#f5b8b8;margin-top:2px;">${a.api}</div>
           </div>
         `).join("")}
       </div>
@@ -1925,6 +2205,8 @@ function renderUnifiedDiagram(resetView = false) {
   const pill = document.getElementById("diagramSummaryPill");
   if (activeWorkspace === "wsOfficial") {
     pill.textContent = `${data.nodes.length} classes · ${data.edges.length} relações · HAL-First + Call for Project`;
+  } else if (data.isDynamicCypher) {
+    pill.textContent = `Consulta Cypher: ${data.nodes.length} instâncias · ${data.edges.length} relações (clique "Limpar filtro" para voltar)`;
   } else if (data.summary) {
     const s = data.summary;
     const pubNote = s.publications < s.publications_total ? `${s.publications}/${s.publications_total} pubs (foco Joelle & PI)` : `${s.publications} pubs`;
@@ -2084,6 +2366,10 @@ function switchWorkspace(wsId) {
   document.getElementById("navInstancesTab").classList.toggle("active", wsId === "wsInstances");
   document.getElementById("graphTopControls").style.display = isGraph ? "flex" : "none";
   document.getElementById("rightInspector").style.display = isGraph ? "" : "none";
+  const showCypher = (wsId === "wsGraph" || wsId === "wsInstances");
+  if (!showCypher) {
+    document.getElementById("cypherDock").classList.add("collapsed");
+  }
   if (isGraph) {
     Graph.resumeAnimation();
     setTimeout(handleResize, 60);
@@ -2094,6 +2380,7 @@ function switchWorkspace(wsId) {
     renderProjectButtons();
     renderUnifiedDiagram(true);
   }
+  syncEdgeHandles();
 }
 
 document.querySelectorAll("[data-ws]").forEach(btn => btn.onclick = () => switchWorkspace(btn.dataset.ws));
@@ -2105,6 +2392,7 @@ document.getElementById("navInstancesTab").onclick = () => switchWorkspace("wsIn
 initCypherDock();
 rebuildGraph();
 applyLanguage(currentLang);
+syncEdgeHandles();
 handleResize();
 setTimeout(() => Graph.zoomToFit(600, 35), 450);
 </script>

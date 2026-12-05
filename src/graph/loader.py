@@ -37,7 +37,7 @@ def _copy_nodes(conn: kuzu.Connection, table: str, rows: list[dict[str, Any]], t
         writer.writerow(cols)
         for r in rows:
             writer.writerow([_clean_cell(r.get(c, "")) for c in cols])
-    conn.execute(f"COPY {table} FROM '{csv_path.as_posix()}' (HEADER=true)")
+    conn.execute(f"COPY {table} FROM '{csv_path.as_posix()}' (HEADER=true, ESCAPE='\"')")
 
 
 def _copy_edges(
@@ -58,7 +58,7 @@ def _copy_edges(
         for f_id, t_id, props in rows:
             writer.writerow([f_id, t_id, *[_clean_cell(props.get(k, "")) for k in prop_keys]])
     conn.execute(
-        f"COPY {rel_type} FROM '{csv_path.as_posix()}' (FROM='{from_tbl}', TO='{to_tbl}', HEADER=true)"
+        f"COPY {rel_type} FROM '{csv_path.as_posix()}' (FROM='{from_tbl}', TO='{to_tbl}', HEADER=true, ESCAPE='\"')"
     )
 
 

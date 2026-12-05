@@ -24,6 +24,7 @@ from src.models import (
 )
 
 HAL_SEARCH_URL = "https://api.archives-ouvertes.fr/search/"
+HAL_REF_STRUCTURE_URL = "https://api.archives-ouvertes.fr/ref/structure/"
 
 # Official HAL domain taxonomy labels (level 0 & level 1 used in UTC / ToICar)
 HAL_DOMAIN_LABELS: dict[str, str] = {
@@ -92,6 +93,8 @@ HAL_FIELDS = ",".join(
         "authFirstName_s",
         "authLastName_s",
         "authIdHal_s",
+        "authIdHasStructure_fs",
+        "authIdHasPrimaryStructure_fs",
         "structId_i",
         "structName_s",
         "structAcronym_s",
@@ -130,6 +133,29 @@ def _norm_person(name: str) -> str:
     return " ".join(stripped.replace("œ", "oe").replace("Œ", "oe").lower().split())
 
 
+def _parse_author_structures(entries: list[str] | None) -> dict[str, list[tuple[int, str]]]:
+    """Parse HAL `authIdHasStructure_fs` into {norm_author_name: [(struct_id, struct_name), ...]}."""
+    mapping: dict[str, list[tuple[int, str]]] = {}
+    for raw in entries or []:
+        parts = str(raw).split("_JoinSep_")
+        if len(parts) != 2:
+            continue
+        left, right = parts
+        auth_parts = left.split("_FacetSep_", 1)
+        struct_parts = right.split("_FacetSep_", 1)
+        if len(auth_parts) != 2 or len(struct_parts) != 2:
+            continue
+        norm_name = _norm_person(auth_parts[1])
+        sid_str, sname = struct_parts[0].strip(), struct_parts[1].strip()
+        if not sid_str.isdigit():
+            continue
+        sid = int(sid_str)
+        lst = mapping.setdefault(norm_name, [])
+        if all(existing_sid != sid for existing_sid, _ in lst):
+            lst.append((sid, sname))
+    return mapping
+
+
 class HALAdapter(BaseSourceAdapter):
     """Fetches HAL Open Science records for an ANR project and builds the base GraphBundle.
 
@@ -148,7 +174,7 @@ class HALAdapter(BaseSourceAdapter):
         cache_name = f"hal_{anr_code}.json"
         if not force_refresh:
             cached = self.read_cache(cache_name)
-            if cached is not None:
+            if cached is not None and "structRorMap" in cached:
                 return cached
 
         with self._http_client() as client:
@@ -162,13 +188,47 @@ class HALAdapter(BaseSourceAdapter):
             )
             resp.raise_for_status()
             payload = resp.json()
+            docs = (payload.get("response") or {}).get("docs") or []
+
+            # Batch-resolve all HAL structId_i -> official ROR URLs via HAL /ref/structure/
+            all_sids: set[int] = set()
+            for d in docs:
+                for sid in d.get("structId_i") or []:
+                    if str(sid).isdigit():
+                        all_sids.add(int(sid))
+                for raw in d.get("authIdHasStructure_fs") or []:
+                    parts = str(raw).split("_JoinSep_")
+                    if len(parts) == 2:
+                        sid_s = parts[1].split("_FacetSep_", 1)[0].strip()
+                        if sid_s.isdigit():
+                            all_sids.add(int(sid_s))
+
+            struct_ror_map: dict[str, str] = {str(k): v for k, v in HAL_STRUCT_ROR_MAP.items()}
+            sid_list = sorted(all_sids)
+            for i in range(0, len(sid_list), 80):
+                batch = sid_list[i : i + 80]
+                q_str = "docid:(" + " OR ".join(str(x) for x in batch) + ")"
+                try:
+                    ref_resp = client.get(
+                        HAL_REF_STRUCTURE_URL,
+                        params={"q": q_str, "fl": "docid,ror_s", "rows": 100, "wt": "json"},
+                    )
+                    if ref_resp.status_code == 200:
+                        for sdoc in (ref_resp.json().get("response") or {}).get("docs") or []:
+                            did = str(sdoc.get("docid") or "")
+                            rors = sdoc.get("ror_s") or []
+                            if did and rors:
+                                struct_ror_map[did] = str(rors[0])
+                except Exception:
+                    continue
 
         result = {
             "source": self.source_code,
             "retrievedAt": self.utc_now_iso(),
             "queryCode": anr_code,
             "numFound": (payload.get("response") or {}).get("numFound", 0),
-            "docs": (payload.get("response") or {}).get("docs") or [],
+            "docs": docs,
+            "structRorMap": struct_ror_map,
         }
         self.write_cache(cache_name, result)
         return result
@@ -187,6 +247,10 @@ class HALAdapter(BaseSourceAdapter):
         project_id = f"project:{anr_code}"
         cfp_id = f"cfp:{anr_code}"
         normalized_leaders = {_norm_person(n) for n in (leader_names or set()) if n}
+
+        struct_ror_map: dict[str, str] = {str(k): v for k, v in HAL_STRUCT_ROR_MAP.items()}
+        struct_ror_map.update(raw_data.get("structRorMap") or {})
+        utc_code = self.normalize_ror_code(UTC_ROR_ID)
 
         for doc in docs:
             hal_id = _first_str(doc.get("halId_s"))
@@ -211,6 +275,9 @@ class HALAdapter(BaseSourceAdapter):
                 source=self.source_code,
             )
             pub_table = pub_obj.node_table
+            # Do not let a secondary HAL deposit (e.g., VIDEO with same DOI) overwrite a typed article/paper
+            if pub_id in bundle.publications and pub_table == "Publication":
+                continue
             bundle.publications[pub_id] = pub_obj
 
             bundle.edges.append(
@@ -311,19 +378,9 @@ class HALAdapter(BaseSourceAdapter):
                     EdgeRecord("TARGETS_DOMAIN", "Project", project_id, "Domain", dom_id, {"source": self.source_code})
                 )
 
-            # Resolve HAL structures -> ROR IDs (RORAdapter owns Organization/University/Laboratory attributes)
-            struct_ids = doc.get("structId_i") or []
-            struct_rors = doc.get("structRorId_s") or []
-            doc_ror_ids: list[str] = []
-            for ror_val in struct_rors:
-                if ror_val:
-                    doc_ror_ids.append(str(ror_val))
-            for sid in struct_ids:
-                mapped = HAL_STRUCT_ROR_MAP.get(int(sid))
-                if mapped and mapped not in doc_ror_ids:
-                    doc_ror_ids.append(mapped)
-            for ror_val in doc_ror_ids:
-                bundle.ror_ids_to_resolve.add(ror_val)
+            # Per-author exact affiliations from HAL authIdHasStructure_fs (NEVER broadcast doc-level structs)
+            author_structs = _parse_author_structures(doc.get("authIdHasStructure_fs"))
+            author_primary_structs = _parse_author_structures(doc.get("authIdHasPrimaryStructure_fs"))
 
             # Authors + Contextual Affiliations (with role = 'leader' | 'member')
             full_names = doc.get("authFullName_s") or []
@@ -331,8 +388,6 @@ class HALAdapter(BaseSourceAdapter):
             last_names = doc.get("authLastName_s") or []
             id_hals = doc.get("authIdHal_s") or []
 
-            struct_names = doc.get("structName_s") or []
-            default_primary_aff = str(struct_names[0]) if struct_names else ""
             for idx, full_name in enumerate(full_names):
                 fn = first_names[idx] if idx < len(first_names) else full_name.split()[0]
                 ln = last_names[idx] if idx < len(last_names) else " ".join(full_name.split()[1:])
@@ -342,27 +397,44 @@ class HALAdapter(BaseSourceAdapter):
                 is_leader = norm_name in normalized_leaders
                 role = "leader" if is_leader else "member"
 
+                # Resolve ONLY this specific author's structures on this paper (empty if absent in HAL)
+                my_structs = author_structs.get(norm_name, [])
+                my_primary = author_primary_structs.get(norm_name, [])
+                my_ror_ids: list[str] = []
+                for sid, _sname in my_structs:
+                    ror_val = struct_ror_map.get(str(sid))
+                    if ror_val and ror_val not in my_ror_ids:
+                        my_ror_ids.append(ror_val)
+                        bundle.ror_ids_to_resolve.add(ror_val)
+
+                primary_aff_name = my_primary[0][1] if my_primary else (my_structs[0][1] if my_structs else "")
+                is_utc = any(self.normalize_ror_code(r) == utc_code for r in my_ror_ids)
+
                 if author_id not in bundle.persons:
                     bundle.persons[author_id] = Author(
                         id=author_id,
                         first_name=str(fn),
                         last_name=str(ln),
                         id_hal=str(id_hal),
-                        primary_affiliation=default_primary_aff,
-                        is_utc_primary=any(self.normalize_ror_code(r) == self.normalize_ror_code(UTC_ROR_ID) for r in doc_ror_ids),
+                        primary_affiliation=primary_aff_name,
+                        is_utc_primary=is_utc,
                         source=self.source_code,
                     )
-                elif id_hal and not bundle.persons[author_id].id_hal:
+                else:
                     ex = bundle.persons[author_id]
-                    bundle.persons[author_id] = Author(
-                        id=ex.id,
-                        first_name=ex.first_name,
-                        last_name=ex.last_name,
-                        id_hal=str(id_hal),
-                        primary_affiliation=ex.primary_affiliation,
-                        is_utc_primary=ex.is_utc_primary,
-                        source=ex.source,
-                    )
+                    new_id_hal = ex.id_hal or str(id_hal)
+                    new_primary = ex.primary_affiliation or primary_aff_name
+                    new_utc = ex.is_utc_primary or is_utc
+                    if (new_id_hal != ex.id_hal) or (new_primary != ex.primary_affiliation) or (new_utc != ex.is_utc_primary):
+                        bundle.persons[author_id] = Author(
+                            id=ex.id,
+                            first_name=ex.first_name,
+                            last_name=ex.last_name,
+                            id_hal=new_id_hal,
+                            primary_affiliation=new_primary,
+                            is_utc_primary=new_utc,
+                            source=ex.source,
+                        )
 
                 bundle.edges.append(
                     EdgeRecord(
@@ -382,7 +454,7 @@ class HALAdapter(BaseSourceAdapter):
                         EdgeRecord("IS_RESPONSIBLE_FOR", "Author", author_id, "Project", project_id, {"source": self.source_code})
                     )
 
-                for ror_val in doc_ror_ids:
+                for ror_val in my_ror_ids:
                     org_id = f"org:ror:{self.normalize_ror_code(ror_val)}"
                     aff_id = affiliation_identifier(pub_id, author_id, org_id)
                     bundle.affiliations[aff_id] = AuthorOrganization(
