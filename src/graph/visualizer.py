@@ -22,13 +22,14 @@ REL_TABLES = [
     "HOLDS_AFFILIATION",
     "AFFILIATED_AT",
     "RECORDED_FOR",
-    "ASSOCIATED_WITH",
+    "HAS_RESEARCH_PRODUCT",
     "FUNDED_BY",
     "FUNDS",
     "AWARDS",
     "AWARD",
     "SUPPORTS",
     "PARTICIPATES_IN_PROJECT",
+    "HAS_PARTICIPANT",
     "PARTICIPATED_AT",
     "IS_RESPONSIBLE_FOR",
     "COVERS_DOMAIN",
@@ -48,7 +49,7 @@ PRESET_CYPHER_QUERIES: list[dict[str, str]] = [
         "desc_fr": "Pourquoi : Valide le modèle temporel — dates de publication, projet, rôle (leader/member) et institution exacte.",
         "desc_en": "Why: Validates the temporal model — publication dates, project, role (leader/member), and exact institution.",
         "query": (
-            "MATCH (a:Author)-[:HOLDS_AFFILIATION]->(aff:Affiliation)-[:RECORDED_FOR]->(pub)-[:ASSOCIATED_WITH]->(p:Project)\n"
+            "MATCH (a:Author)-[:HOLDS_AFFILIATION]->(aff:Affiliation)-[:RECORDED_FOR]->(pub)<-[:HAS_RESEARCH_PRODUCT]-(p:Project)\n"
             "WHERE a.full_name CONTAINS 'Al Hage'\n"
             "MATCH (aff)-[:AFFILIATED_AT]->(org)\n"
             "RETURN a, pub, p, org, aff.affiliation_date AS data_pub, p.acronym AS projeto, "
@@ -81,7 +82,7 @@ PRESET_CYPHER_QUERIES: list[dict[str, str]] = [
         "desc_fr": "Pourquoi : Identifie les chercheurs présents dans plusieurs projets et l'évolution de leur rôle.",
         "desc_en": "Why: Identifies researchers bridging multiple projects and how their role changes across projects.",
         "query": (
-            "MATCH (a:Author)-[:HOLDS_AFFILIATION]->(aff:Affiliation)-[:RECORDED_FOR]->(pub)-[:ASSOCIATED_WITH]->(p:Project)\n"
+            "MATCH (a:Author)-[:HOLDS_AFFILIATION]->(aff:Affiliation)-[:RECORDED_FOR]->(pub)<-[:HAS_RESEARCH_PRODUCT]-(p:Project)\n"
             "WITH a, p, collect(DISTINCT aff.role) AS roles, count(DISTINCT pub) AS pubs\n"
             "WITH a, collect(p.acronym + ' (' + roles[1] + ', ' + CAST(pubs AS STRING) + ' pubs)') AS projetos, count(DISTINCT p) AS n_proj\n"
             "WHERE n_proj > 1\n"
@@ -102,9 +103,9 @@ PRESET_CYPHER_QUERIES: list[dict[str, str]] = [
             "WHERE d.id IN ['domain:hal:info.info-rb', 'domain:hal:spi.auto']\n"
             "MATCH (cand)-[:HOLDS_AFFILIATION]->(aff:Affiliation)-[:RECORDED_FOR]->(pub)\n"
             "MATCH (aff)-[:AFFILIATED_AT]->(u:University {ror: 'https://ror.org/04y5kwa70'})\n"
-            "MATCH (pub)-[:ASSOCIATED_WITH]->(p:Project)\n"
+            "MATCH (p:Project)-[:HAS_RESEARCH_PRODUCT]->(pub)\n"
             "WHERE NOT EXISTS {\n"
-            "  MATCH (cand)-[:AUTHORED]->(tp)-[:ASSOCIATED_WITH]->(:Project {reference: 'ANR-21-CE33-0012'})\n"
+            "  MATCH (:Project {reference: 'ANR-21-CE33-0012'})-[:HAS_RESEARCH_PRODUCT]->(tp)<-[:AUTHORED]-(cand)\n"
             "}\n"
             "RETURN cand, u, cand.full_name AS candidato, u.acronym AS universidade, "
             "collect(DISTINCT p.acronym) AS projetos, count(DISTINCT pub) AS pubs_no_dominio\n"
@@ -120,7 +121,7 @@ PRESET_CYPHER_QUERIES: list[dict[str, str]] = [
         "desc_fr": "Pourquoi : Mesure la qualité — combien d'auteurs ont une affiliation ROR vérifiée par auteur vs vide.",
         "desc_en": "Why: Audits data fidelity — how many publications/authors have verified per-author ROR affiliations vs left empty.",
         "query": (
-            "MATCH (pub)-[:ASSOCIATED_WITH]->(p:Project)\n"
+            "MATCH (p:Project)-[:HAS_RESEARCH_PRODUCT]->(pub)\n"
             "OPTIONAL MATCH (aff:Affiliation)-[:RECORDED_FOR]->(pub)\n"
             "RETURN p, p.acronym AS projeto, count(DISTINCT pub) AS total_pubs, "
             "count(DISTINCT CASE WHEN aff IS NOT NULL THEN pub.id END) AS pubs_com_afiliacao_ror, "
@@ -138,7 +139,7 @@ PRESET_CYPHER_QUERIES: list[dict[str, str]] = [
         "query": (
             "MATCH (f:FundingAgency)-[:AWARDS]->(c:CallForProject)-[:SUPPORTS]->(p:Project)\n"
             "OPTIONAL MATCH (leader:Author)-[:IS_RESPONSIBLE_FOR]->(p)\n"
-            "OPTIONAL MATCH (pub)-[:ASSOCIATED_WITH]->(p)\n"
+            "OPTIONAL MATCH (p)-[:HAS_RESEARCH_PRODUCT]->(pub)\n"
             "OPTIONAL MATCH (aut:Author)-[:PARTICIPATED_AT]->(p)\n"
             "RETURN f, c, p, p.acronym AS projeto, c.reference AS anr_code, c.amount AS valor_eur, "
             "c.scheme AS chamada, collect(DISTINCT leader.full_name) AS coordenador, "

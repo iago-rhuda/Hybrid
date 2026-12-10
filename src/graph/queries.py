@@ -43,7 +43,7 @@ def query_toicar_publications(conn: kuzu.Connection) -> list[dict[str, Any]]:
     return _fetchall(
         conn,
         """
-        MATCH (pub)-[r:ASSOCIATED_WITH]->(p:Project {reference: 'ANR-21-CE33-0012'})
+        MATCH (p:Project {reference: 'ANR-21-CE33-0012'})-[r:HAS_RESEARCH_PRODUCT]->(pub)
         OPTIONAL MATCH (pub)-[:PUBLISHED_IN]->(j:Journal)
         OPTIONAL MATCH (pub)-[:PRESENTED_AT]->(c:Conference)
         OPTIONAL MATCH (pub)-[:PART_OF]->(b:Book)
@@ -64,7 +64,7 @@ def query_sample_paper_full_trace(conn: kuzu.Connection, limit_authors: int = 10
     top_pub = _fetchall(
         conn,
         """
-        MATCH (pub)-[:ASSOCIATED_WITH]->(p:Project {reference: 'ANR-21-CE33-0012'})
+        MATCH (p:Project {reference: 'ANR-21-CE33-0012'})-[:HAS_RESEARCH_PRODUCT]->(pub)
         RETURN pub.id AS pub_id, pub.title AS title
         ORDER BY pub.citation_count DESC, pub.publication_date DESC
         LIMIT 1
@@ -77,7 +77,7 @@ def query_sample_paper_full_trace(conn: kuzu.Connection, limit_authors: int = 10
     return _fetchall(
         conn,
         """
-        MATCH (author:Author)-[:AUTHORED]->(pub)-[:ASSOCIATED_WITH]->(proj:Project)
+        MATCH (author:Author)-[:AUTHORED]->(pub)<-[:HAS_RESEARCH_PRODUCT]-(proj:Project)
         WHERE pub.id = $pub_id
         MATCH (author)-[:HOLDS_AFFILIATION]->(aff:Affiliation)-[:RECORDED_FOR]->(pub)
         MATCH (aff)-[:AFFILIATED_AT]->(org)
@@ -102,7 +102,7 @@ def query_toicar_domains(conn: kuzu.Connection) -> list[dict[str, Any]]:
     return _fetchall(
         conn,
         """
-        MATCH (pub)-[:ASSOCIATED_WITH]->(:Project {reference: 'ANR-21-CE33-0012'})
+        MATCH (:Project {reference: 'ANR-21-CE33-0012'})-[:HAS_RESEARCH_PRODUCT]->(pub)
         MATCH (pub)-[:COVERS_DOMAIN]->(topic:Domain)
         OPTIONAL MATCH (topic)-[:SUBDOMAIN_OF]->(subfield:Domain)-[:SUBDOMAIN_OF]->(field:Domain)
         RETURN topic.name AS topic,

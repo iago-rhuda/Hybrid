@@ -17,7 +17,9 @@ from rich.table import Table
 
 from src.adapters import HALAdapter, OpenAIREAdapter, OpenAlexAdapter, RORAdapter
 from src.config import DB_DIR, ROOT_DIR, TARGET_PROJECTS
+from src.graph.lite_exporter import export_lightweight_instances_html, export_toicar_only_lite_html
 from src.graph.loader import load_bundle_into_kuzu
+from src.graph.svg_exporter import DEFAULT_EXPORTS_DIR, export_all_svgs
 from src.graph.queries import (
     query_sample_paper_full_trace,
     query_toicar_domains,
@@ -109,7 +111,11 @@ def build_toicar_database(
 
     if viz_output is not None:
         export_graph_html(conn, viz_output)
+        export_all_svgs(conn, DEFAULT_EXPORTS_DIR)
+        export_lightweight_instances_html(conn)
+        export_toicar_only_lite_html(conn)
         console.print(f"[bold cyan]Visualizador Unificado (3D + Oficial + Instâncias) gerado em:[/bold cyan] {viz_output}")
+        console.print(f"[bold cyan]SVGs e HTMLs leves em inglês gerados em:[/bold cyan] {DEFAULT_EXPORTS_DIR}")
 
     return db, conn, {
         "counts": counts,

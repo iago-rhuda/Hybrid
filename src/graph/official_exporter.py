@@ -214,14 +214,11 @@ OFFICIAL_SCHEMA: dict[str, Any] = {
             ],
         },
         {
-            "id": "PersonAffiliation", "label": "Person - Affiliation", "x": 850, "y": 655, "w": 255, "h": 148, "stroke": "#2dd4bf",
-            "desc": "Nó contextual temporal que conecta Person, Publication e Organization, com o papel (role) no projeto.",
+            "id": "PersonAffiliation", "label": "Person - Affiliation", "x": 850, "y": 655, "w": 255, "h": 115, "stroke": "#2dd4bf",
+            "desc": "Nó contextual temporal que conecta Project, Publication, Person e Organization com o papel (role) no projeto.",
             "attrs": [
                 {"k": "affiliationDate", "v": "DATE", "src": "HAL", "api": "publicationDate_s / producedDate_s"},
                 {"k": "role", "v": "leader | member", "src": "OALEX", "api": "lead_investigator ? leader : member"},
-                {"k": "authorRank", "v": "INT", "src": "HAL", "api": "Índice em authFullName_s[]"},
-                {"k": "organizationRor", "v": "URI", "src": "HAL", "api": "structRorId_s / structId_i"},
-                {"k": "publicationId", "v": "STRING", "src": "HAL", "api": "halId_s / doiId_s"},
             ],
         },
         {
@@ -252,20 +249,41 @@ OFFICIAL_SCHEMA: dict[str, Any] = {
         {"from": "Laboratory", "to": "Organization", "label": "subClassOf", "sub": True, "path": "M 1310 125 L 1345 195", "lx": 1315, "ly": 160},
         {"from": "Laboratory", "to": "Organization", "label": "associatedWith", "sub": False, "path": "M 1355 125 C 1385 155, 1385 170, 1375 195", "lx": 1418, "ly": 162},
         {"from": "FundingAgency", "to": "Organization", "label": "subClassOf", "sub": True, "path": "M 1525 120 L 1405 195", "lx": 1495, "ly": 152},
+        {"from": "FundingAgency", "to": "CallForProject", "label": "awardsCall", "sub": False, "path": "M 1525 25 L 1525 -14 Q 1525 -22 1517 -22 L 828 -22 Q 820 -22 820 -14 L 820 222 Q 820 230 828 230 L 850 230", "lx": 1180, "ly": -22},
         {"from": "CallForProject", "to": "Organization", "label": "awardsOrganization", "sub": False, "path": "M 1105 268 L 1220 268", "lx": 1162, "ly": 254},
         {"from": "CallForProject", "to": "Project", "label": "fundsProject", "sub": False, "path": "M 977 343 L 977 425", "lx": 977, "ly": 384},
         {"from": "Organization", "to": "Project", "label": "hasProject", "sub": False, "path": "M 1220 330 L 1105 435", "lx": 1162, "ly": 382},
         {"from": "Organization", "to": "Domain", "label": "hasDomain", "sub": False, "path": "M 1350 347 L 1350 425", "lx": 1350, "ly": 386},
         {"from": "Organization", "to": "Person", "label": "hasMember", "sub": False, "path": "M 1480 285 C 1575 340, 1575 660, 1480 715", "lx": 1560, "ly": 500},
-        {"from": "Project", "to": "Publication", "label": "hasPublication", "sub": False, "path": "M 850 470 C 760 465, 700 410, 675 347", "lx": 765, "ly": 438},
+        {"from": "Project", "to": "ResearchProduct", "label": "hasResearchProduct", "sub": False, "path": "M 850 450 L 788 450 Q 780 450 780 442 L 780 78 Q 780 70 772 70 L 500 70", "lx": 780, "ly": 260},
         {"from": "Project", "to": "Domain", "label": "hasDomain", "sub": False, "path": "M 1105 495 L 1220 495", "lx": 1162, "ly": 480},
+        {"from": "Project", "to": "PersonAffiliation", "label": "hasParticipant", "sub": False, "path": "M 977 573 L 977 655", "lx": 977, "ly": 614},
         {"from": "Domain", "to": "Domain", "label": "subDomainOf", "sub": True, "path": "M 1420 425 C 1455 375, 1515 415, 1480 465", "lx": 1495, "ly": 410},
         {"from": "Person", "to": "Domain", "label": "hasResearchDomain", "sub": False, "path": "M 1350 655 L 1350 565", "lx": 1350, "ly": 612},
-        {"from": "Publication", "to": "PersonAffiliation", "label": "hasAuthor", "sub": False, "path": "M 655 347 C 665 560, 745 715, 850 715", "lx": 738, "ly": 580},
-        {"from": "PersonAffiliation", "to": "Person", "label": "hasPerson", "sub": False, "path": "M 1105 728 L 1220 728", "lx": 1162, "ly": 714},
+        {"from": "Publication", "to": "PersonAffiliation", "label": "hasAuthor (rank)", "sub": False, "path": "M 655 347 C 665 560, 745 712, 850 712", "lx": 738, "ly": 580},
+        {"from": "PersonAffiliation", "to": "Person", "label": "hasPerson", "sub": False, "path": "M 1105 712 L 1220 712", "lx": 1162, "ly": 698},
+        {"from": "PersonAffiliation", "to": "Organization", "label": "hasOrganization", "sub": False, "path": "M 1105 676 C 1192 650, 1200 410, 1248 347", "lx": 1185, "ly": 598},
         {"from": "Publication", "to": "Domain", "label": "hasDomain", "sub": False, "path": "M 638 347 C 640 890, 1320 940, 1540 760 C 1615 695, 1600 520, 1480 515", "lx": 1150, "ly": 885},
     ],
 }
+
+
+def _shift_official_schema_y(schema: dict[str, Any], dy: int = 38) -> None:
+    """Shift all official schema Y coordinates down by `dy` so top-routed edges stay inside positive canvas."""
+    import re
+
+    for n in schema["nodes"]:
+        n["y"] += dy
+    num_pair = re.compile(r"([MLCQ]\s*)?(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)")
+    for e in schema["edges"]:
+        e["ly"] += dy
+        e["path"] = num_pair.sub(
+            lambda m: f"{m.group(1) or ''}{m.group(2)} {int(float(m.group(3)) + dy)}",
+            e["path"],
+        )
+
+
+_shift_official_schema_y(OFFICIAL_SCHEMA, 38)
 
 
 def _fetch_nodes(conn: kuzu.Connection, table: str) -> list[dict[str, Any]]:
@@ -325,11 +343,12 @@ def build_project_instances_layout(
             all_orgs[n["id"]] = (otbl, n)
 
     # All edges
-    e_assoc = _fetch_edges(conn, "ASSOCIATED_WITH")
+    e_has_rp = _fetch_edges(conn, "HAS_RESEARCH_PRODUCT")
     e_pub_in = _fetch_edges(conn, "PUBLISHED_IN")
     e_pres_at = _fetch_edges(conn, "PRESENTED_AT")
     e_part_of = _fetch_edges(conn, "PART_OF")
     e_supports = _fetch_edges(conn, "SUPPORTS")
+    e_awards = _fetch_edges(conn, "AWARDS")
     e_award = _fetch_edges(conn, "AWARD")
     e_part_proj = _fetch_edges(conn, "PARTICIPATES_IN_PROJECT")
     e_covers = _fetch_edges(conn, "COVERS_DOMAIN")
@@ -338,7 +357,7 @@ def build_project_instances_layout(
     e_authored = _fetch_edges(conn, "AUTHORED")
 
     # Filter publications belonging to this project
-    proj_pub_ids = [a for a, b, _ in e_assoc if b == project_id and a in all_pubs]
+    proj_pub_ids = [b for a, b, _ in e_has_rp if a == project_id and b in all_pubs]
     total_proj_pubs = len(proj_pub_ids)
 
     # Identify Joelle Al Hage & leader author IDs so their pubs are always included when capping
@@ -649,9 +668,12 @@ def build_project_instances_layout(
         connect(a, b, "presentedAt")
     for a, b, _ in e_part_of:
         connect(a, b, "associatedWith" if a in all_orgs else "partOf")
-    for a, b, _ in e_assoc:
-        if b == project_id:
-            connect(b, a, "hasPublication")
+    for a, b, _ in e_has_rp:
+        if a == project_id:
+            connect(a, b, "hasResearchProduct")
+    for a, b, _ in e_awards:
+        if b == cfp_id:
+            connect(a, b, "awardsCall")
     for a, b, _ in e_supports:
         if b == project_id:
             connect(a, b, "fundsProject")
@@ -676,8 +698,13 @@ def build_project_instances_layout(
                 connect(b, aff_cid, "hasAuthor")
                 connect(aff_cid, a, "hasPerson")
     for aut in sorted_authors:
+        aff_cid = aff_card_id_by_author.get(aut["id"])
+        if aff_cid:
+            connect(project_id, aff_cid, "hasParticipant")
         org_ids = sorted({af["organization_id"] for af in aff_by_author.get(aut["id"], [])})
         for oid in org_ids:
+            if aff_cid:
+                connect(aff_cid, oid, "hasOrganization")
             connect(oid, aut["id"], "hasMember")
 
     proj_meta = all_projects.get(project_id, {})
@@ -721,11 +748,12 @@ def build_combined_joelle_instances_layout(conn: kuzu.Connection) -> dict[str, A
         for n in _fetch_nodes(conn, otbl):
             all_orgs[n["id"]] = (otbl, n)
 
-    e_assoc = _fetch_edges(conn, "ASSOCIATED_WITH")
+    e_has_rp = _fetch_edges(conn, "HAS_RESEARCH_PRODUCT")
     e_pub_in = _fetch_edges(conn, "PUBLISHED_IN")
     e_pres_at = _fetch_edges(conn, "PRESENTED_AT")
     e_part_of = _fetch_edges(conn, "PART_OF")
     e_supports = _fetch_edges(conn, "SUPPORTS")
+    e_awards = _fetch_edges(conn, "AWARDS")
     e_award = _fetch_edges(conn, "AWARD")
     e_part_proj = _fetch_edges(conn, "PARTICIPATES_IN_PROJECT")
     e_covers = _fetch_edges(conn, "COVERS_DOMAIN")
@@ -736,8 +764,8 @@ def build_combined_joelle_instances_layout(conn: kuzu.Connection) -> dict[str, A
     # Include ALL publications across the 3 compact projects (ToICar + PRETIV + TAURUS)
     joelle_ids = {aid for aid, a in all_authors.items() if "al hage" in str(a.get("full_name", "")).lower()}
     pub_to_projects: dict[str, set[str]] = {}
-    for a, b, _ in e_assoc:
-        pub_to_projects.setdefault(a, set()).add(b)
+    for a, b, _ in e_has_rp:
+        pub_to_projects.setdefault(b, set()).add(a)
     pub_to_authors: dict[str, set[str]] = {}
     for a, b, _ in e_authored:
         pub_to_authors.setdefault(b, set()).add(a)
@@ -1032,9 +1060,11 @@ def build_combined_joelle_instances_layout(conn: kuzu.Connection) -> dict[str, A
         connect(a, b, "presentedAt")
     for a, b, _ in e_part_of:
         connect(a, b, "associatedWith" if a in all_orgs else "partOf")
-    for a, b, _ in e_assoc:
-        if a in selected_pub_ids:
-            connect(b, a, "hasPublication")
+    for a, b, _ in e_has_rp:
+        if b in selected_pub_ids:
+            connect(a, b, "hasResearchProduct")
+    for a, b, _ in e_awards:
+        connect(a, b, "awardsCall")
     for a, b, _ in e_supports:
         connect(a, b, "fundsProject")
     for a, b, _ in e_award:
@@ -1056,6 +1086,12 @@ def build_combined_joelle_instances_layout(conn: kuzu.Connection) -> dict[str, A
                     connect(b, cid, "hasAuthor")
                     connect(cid, a, "hasPerson")
     for aut in sorted_authors:
+        for proj in sorted_projs:
+            cid = aff_card_by_ap.get((aut["id"], proj["id"]))
+            if cid:
+                connect(proj["id"], cid, "hasParticipant")
+                for oid in sorted({af["organization_id"] for af in aff_by_author_proj.get((aut["id"], proj["id"]), [])}):
+                    connect(cid, oid, "hasOrganization")
         org_ids = sorted({af["organization_id"] for af in aff_by_author.get(aut["id"], [])})
         for oid in org_ids:
             connect(oid, aut["id"], "hasMember")

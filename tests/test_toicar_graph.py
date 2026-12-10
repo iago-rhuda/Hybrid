@@ -107,3 +107,11 @@ def test_toicar_end_to_end_graph(tmp_path: Path) -> None:
         res = execute_cypher(conn, preset["query"])
         assert res["row_count"] >= 1, f"Preset '{preset['title']}' returned 0 rows"
         assert len(res["matched_node_ids"]) >= 1, f"Preset '{preset['title']}' returned 0 matched nodes"
+
+    # 11. Verify HAS_RESEARCH_PRODUCT, HAS_PARTICIPANT & AWARDS relations in KuzuDB
+    has_rp = execute_cypher(conn, "MATCH (p:Project)-[:HAS_RESEARCH_PRODUCT]->(pub) RETURN p.acronym, pub.id")
+    assert has_rp["row_count"] >= 15, f"Expected >=15 HAS_RESEARCH_PRODUCT edges, got {has_rp['row_count']}"
+    has_part = execute_cypher(conn, "MATCH (p:Project)-[:HAS_PARTICIPANT]->(aff:Affiliation) RETURN p.acronym, aff.role")
+    assert has_part["row_count"] >= 39, f"Expected >=39 HAS_PARTICIPANT edges, got {has_part['row_count']}"
+    awards_call = execute_cypher(conn, "MATCH (f:FundingAgency)-[:AWARDS]->(c:CallForProject) RETURN f.name, c.reference")
+    assert awards_call["row_count"] == 3, f"Expected 3 FundingAgency -[:AWARDS]-> CallForProject edges, got {awards_call['row_count']}"

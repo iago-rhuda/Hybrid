@@ -1,0 +1,641 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1260" viewBox="0 0 1600 1260">
+<defs>
+  <pattern id="dotGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+    <circle cx="1" cy="1" r="1" fill="rgba(255,255,255,0.05)" />
+  </pattern>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#94a3b8" />
+  </marker>
+  <marker id="arrRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#e07a7a" />
+  </marker>
+  <marker id="subArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1 L 10 5 L 0 9 z" fill="#08090a" stroke="#cbd5e1" stroke-width="1.3" />
+  </marker>
+  <style>
+    text { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  </style>
+</defs>
+<rect width="1600" height="1260" fill="#08090a" />
+<rect width="1600" height="1260" fill="url(#dotGrid)" />
+<rect x="0" y="0" width="1600" height="68" fill="#0f1012" />
+<line x1="0" y1="68" x2="1600" y2="68" stroke="rgba(255,255,255,0.1)" stroke-width="1" />
+<rect x="24" y="19" width="30" height="30" rx="7" fill="#e07a7a" />
+<text x="39" y="39" text-anchor="middle" fill="#16090a" font-size="16" font-weight="800">E</text>
+<text x="66" y="33" fill="#f7f8f8" font-size="16" font-weight="700">EdgeWatch — Real Instances Case Study: ToICar (ANR-21-CE33-0012)</text>
+<text x="66" y="51" fill="#8a8f98" font-size="11.5">1 Project · 1 Call for Project · 5 Research Products · 5 Person-Affiliations -&gt; Persons · 4 HAL Domains · 4 ROR Organizations</text>
+<rect x="1488" y="23" width="80" height="22" rx="11" fill="#16171a" stroke="rgba(255,255,255,0.1)" />
+<rect x="1493" y="27" width="34" height="14" rx="4" fill="#16a34a" />
+<text x="1510" y="37" text-anchor="middle" fill="#fff" font-size="8" font-weight="700">SCANR</text>
+<text x="1532" y="37.5" fill="#cbd5e1" font-size="10.5">scanR</text>
+<rect x="1393" y="23" width="87" height="22" rx="11" fill="#16171a" stroke="rgba(255,255,255,0.1)" />
+<rect x="1398" y="27" width="34" height="14" rx="4" fill="#ea580c" />
+<text x="1415" y="37" text-anchor="middle" fill="#fff" font-size="8" font-weight="700">ROR</text>
+<text x="1437" y="37.5" fill="#cbd5e1" font-size="10.5">ROR v2</text>
+<rect x="1285" y="23" width="100" height="22" rx="11" fill="#16171a" stroke="rgba(255,255,255,0.1)" />
+<rect x="1290" y="27" width="34" height="14" rx="4" fill="#2563eb" />
+<text x="1307" y="37" text-anchor="middle" fill="#fff" font-size="8" font-weight="700">OAIRE</text>
+<text x="1329" y="37.5" fill="#cbd5e1" font-size="10.5">OpenAIRE</text>
+<rect x="1177" y="23" width="100" height="22" rx="11" fill="#16171a" stroke="rgba(255,255,255,0.1)" />
+<rect x="1182" y="27" width="34" height="14" rx="4" fill="#7c3aed" />
+<text x="1199" y="37" text-anchor="middle" fill="#fff" font-size="8" font-weight="700">OALEX</text>
+<text x="1221" y="37.5" fill="#cbd5e1" font-size="10.5">OpenAlex</text>
+<rect x="1102" y="23" width="67" height="22" rx="11" fill="#16171a" stroke="rgba(255,255,255,0.1)" />
+<rect x="1107" y="27" width="34" height="14" rx="4" fill="#ca8a04" />
+<text x="1124" y="37" text-anchor="middle" fill="#fff" font-size="8" font-weight="700">HAL</text>
+<text x="1146" y="37.5" fill="#cbd5e1" font-size="10.5">HAL</text>
+<rect x="24" y="88" width="1552" height="226" rx="12" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.08)" stroke-width="1" />
+<rect x="38" y="99" width="4" height="14" rx="2" fill="#e07a7a" />
+<text x="50" y="110" fill="#e2e8f0" font-size="11" font-weight="700" letter-spacing="0.06em">1. FUNDING GOVERNANCE, PROJECT &amp; ROR ORGANIZATIONS</text>
+<rect x="44" y="158" width="235" height="134" rx="9" fill="#111215" stroke="#f59e0b" stroke-width="1.5" />
+<rect x="44" y="158" width="235" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
+<text x="55" y="172" fill="#f59e0b" font-size="9" font-weight="700" letter-spacing="0.05em">FUNDING AGENCY</text>
+<text x="55" y="186" fill="#f7f8f8" font-size="11.5" font-weight="700">ANR </text>
+<rect x="54" y="199" width="34" height="13" rx="3" fill="#ea580c" />
+<text x="71" y="208.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
+<text x="94" y="209" fill="#94a3b8" font-size="9.8" font-weight="600">name:</text>
+<text x="120.8" y="209" fill="#e2e8f0" font-size="9.8">Agence Nationale de la Rec…</text>
+<rect x="54" y="217" width="34" height="13" rx="3" fill="#ea580c" />
+<text x="71" y="226.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
+<text x="94" y="227" fill="#94a3b8" font-size="9.8" font-weight="600">ror:</text>
+<text x="115.1" y="227" fill="#e2e8f0" font-size="9.8">ror:00rbzpz17</text>
+<rect x="54" y="235" width="34" height="13" rx="3" fill="#ea580c" />
+<text x="71" y="244.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
+<text x="94" y="245" fill="#94a3b8" font-size="9.8" font-weight="600">city:</text>
+<text x="120.8" y="245" fill="#e2e8f0" font-size="9.8">Paris / FR</text>
+<rect x="355" y="158" width="265" height="134" rx="9" fill="#111215" stroke="#c084fc" stroke-width="1.5" />
+<rect x="355" y="158" width="265" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
+<text x="366" y="172" fill="#c084fc" font-size="9" font-weight="700" letter-spacing="0.05em">CALL FOR PROJECT</text>
+<text x="366" y="186" fill="#f7f8f8" font-size="11.5" font-weight="700">ANR-21-CE33-0012</text>
+<rect x="365" y="199" width="34" height="13" rx="3" fill="#7c3aed" />
+<text x="382" y="208.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">OALEX</text>
+<text x="405" y="209" fill="#94a3b8" font-size="9.8" font-weight="600">awardId:</text>
+<text x="448.9" y="209" fill="#e2e8f0" font-size="9.8">G3527574243</text>
+<rect x="365" y="217" width="34" height="13" rx="3" fill="#7c3aed" />
+<text x="382" y="226.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">OALEX</text>
+<text x="405" y="227" fill="#94a3b8" font-size="9.8" font-weight="600">scheme:</text>
+<text x="443.2" y="227" fill="#e2e8f0" font-size="9.8">AAPG2021</text>
+<rect x="365" y="235" width="34" height="13" rx="3" fill="#7c3aed" />
+<text x="382" y="244.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">OALEX</text>
+<text x="405" y="245" fill="#94a3b8" font-size="9.8" font-weight="600">amount:</text>
+<text x="443.2" y="245" fill="#e2e8f0" font-size="9.8">304,640 EUR</text>
+<rect x="365" y="253" width="34" height="13" rx="3" fill="#7c3aed" />
+<text x="382" y="262.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">OALEX</text>
+<text x="405" y="263" fill="#94a3b8" font-size="9.8" font-weight="600">start:</text>
+<text x="437.5" y="263" fill="#e2e8f0" font-size="9.8">2022-03-01</text>
+<rect x="700" y="158" width="275" height="134" rx="9" fill="#111215" stroke="#e07a7a" stroke-width="1.5" />
+<rect x="700" y="158" width="275" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
+<text x="711" y="172" fill="#e07a7a" font-size="9" font-weight="700" letter-spacing="0.05em">PROJECT</text>
+<text x="711" y="186" fill="#f7f8f8" font-size="11.5" font-weight="700">ToICar</text>
+<rect x="710" y="199" width="34" height="13" rx="3" fill="#2563eb" />
+<text x="727" y="208.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">OAIRE</text>
+<text x="750" y="209" fill="#94a3b8" font-size="9.8" font-weight="600">ref:</text>
+<text x="771.1" y="209" fill="#e2e8f0" font-size="9.8">ANR-21-CE33-0012</text>
+<rect x="710" y="217" width="34" height="13" rx="3" fill="#2563eb" />
+<text x="727" y="226.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">OAIRE</text>
+<text x="750" y="227" fill="#94a3b8" font-size="9.8" font-weight="600">title:</text>
+<text x="782.5" y="227" fill="#e2e8f0" font-size="9.8">Towards Collaborative Integrity …</text>
+<rect x="710" y="235" width="34" height="13" rx="3" fill="#2563eb" />
+<text x="727" y="244.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">OAIRE</text>
+<text x="750" y="245" fill="#94a3b8" font-size="9.8" font-weight="600">start:</text>
+<text x="782.5" y="245" fill="#e2e8f0" font-size="9.8">2022-03-01</text>
+<rect x="710" y="253" width="34" height="13" rx="3" fill="#7c3aed" />
+<text x="727" y="262.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">OALEX</text>
+<text x="750" y="263" fill="#94a3b8" font-size="9.8" font-weight="600">leader:</text>
+<text x="788.2" y="263" fill="#e2e8f0" font-size="9.8">Joelle Al Hage</text>
+<rect x="1050" y="158" width="225" height="134" rx="9" fill="#111215" stroke="#f97316" stroke-width="1.5" />
+<rect x="1050" y="158" width="225" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
+<text x="1061" y="172" fill="#f97316" font-size="9" font-weight="700" letter-spacing="0.05em">UNIVERSITY</text>
+<text x="1061" y="186" fill="#f7f8f8" font-size="11.5" font-weight="700">UTC</text>
+<rect x="1060" y="199" width="34" height="13" rx="3" fill="#ea580c" />
+<text x="1077" y="208.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
+<text x="1100" y="209" fill="#94a3b8" font-size="9.8" font-weight="600">name:</text>
+<text x="1126.8" y="209" fill="#e2e8f0" font-size="9.8">Université de Technologi…</text>
+<rect x="1060" y="217" width="34" height="13" rx="3" fill="#ea580c" />
+<text x="1077" y="226.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
+<text x="1100" y="227" fill="#94a3b8" font-size="9.8" font-weight="600">ror:</text>
+<text x="1121.1" y="227" fill="#e2e8f0" font-size="9.8">ror:04y5kwa70</text>
+<rect x="1060" y="235" width="34" height="13" rx="3" fill="#ea580c" />
+<text x="1077" y="244.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
+<text x="1100" y="245" fill="#94a3b8" font-size="9.8" font-weight="600">city:</text>
+<text x="1126.8" y="245" fill="#e2e8f0" font-size="9.8">Compiègne / FR</text>
+<rect x="1355" y="158" width="205" height="134" rx="9" fill="#111215" stroke="#84cc16" stroke-width="1.5" />
+<rect x="1355" y="158" width="205" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
+<text x="1366" y="172" fill="#84cc16" font-size="9" font-weight="700" letter-spacing="0.05em">LABORATORY</text>
+<text x="1366" y="186" fill="#f7f8f8" font-size="11.5" font-weight="700">HEUDIASYC</text>
+<rect x="1365" y="199" width="34" height="13" rx="3" fill="#ea580c" />
+<text x="1382" y="208.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
+<text x="1405" y="209" fill="#94a3b8" font-size="9.8" font-weight="600">name:</text>
+<text x="1431.8" y="209" fill="#e2e8f0" font-size="9.8">Heuristics and Diagn…</text>
+<rect x="1365" y="217" width="34" height="13" rx="3" fill="#ea580c" />
+<text x="1382" y="226.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
+<text x="1405" y="227" fill="#94a3b8" font-size="9.8" font-weight="600">ror:</text>
+<text x="1426.1" y="227" fill="#e2e8f0" font-size="9.8">ror:0075hvk77</text>
+<rect x="1365" y="235" width="34" height="13" rx="3" fill="#ea580c" />
+<text x="1382" y="244.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
+<text x="1405" y="245" fill="#94a3b8" font-size="9.8" font-weight="600">tutelles:</text>
+<text x="1454.6" y="245" fill="#e2e8f0" font-size="9.8">UTC &amp; CNRS</text>
+<path d="M 279 225 L 355 225" fill="none" stroke="#c084fc" stroke-width="1.5" marker-end="url(#arr)" />
+<rect x="282.5" y="201.5" width="69.0" height="17" rx="4" fill="#0b0c0e" stroke="#c084fc" stroke-width="0.9" />
+<text x="317.0" y="213.2" text-anchor="middle" fill="#f1f5f9" font-size="9.2" font-weight="600">awardsCall</text>
+<path d="M 620 225 L 700 225" fill="none" stroke="#e07a7a" stroke-width="1.5" marker-end="url(#arrRed)" />
+<rect x="619.8" y="201.5" width="80.4" height="17" rx="4" fill="#0b0c0e" stroke="#e07a7a" stroke-width="0.9" />
+<text x="660.0" y="213.2" text-anchor="middle" fill="#f1f5f9" font-size="9.2" font-weight="600">fundsProject</text>
+<path d="M 1050 225 L 975 225" fill="none" stroke="#f97316" stroke-width="1.5" marker-end="url(#arr)" />
+<rect x="977.5" y="201.5" width="69.0" height="17" rx="4" fill="#0b0c0e" stroke="#f97316" stroke-width="0.9" />
+<text x="1012.0" y="213.2" text-anchor="middle" fill="#f1f5f9" font-size="9.2" font-weight="600">hasProject</text>
+<path d="M 1355 225 L 1275 225" fill="none" stroke="#84cc16" stroke-width="1.5" marker-end="url(#arr)" />
+<rect x="1269.1" y="201.5" width="91.8" height="17" rx="4" fill="#0b0c0e" stroke="#84cc16" stroke-width="0.9" />
+<text x="1315.0" y="213.2" text-anchor="middle" fill="#f1f5f9" font-size="9.2" font-weight="600">associatedWith</text>
+<path d="M 487 158 L 487 132 Q 487 126 493 126 L 1451 126 Q 1457 126 1457 132 L 1457 158" fill="none" stroke="#c084fc" stroke-width="1.5" marker-end="url(#arr)" />
+<rect x="914.7" y="117.5" width="114.6" height="17" rx="4" fill="#0b0c0e" stroke="#c084fc" stroke-width="0.9" />
+<text x="972.0" y="129.2" text-anchor="middle" fill="#f1f5f9" font-size="9.2" font-weight="600">awardsOrganization</text>
+<rect x="24" y="348" width="1552" height="320" rx="12" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.08)" stroke-width="1" />
+<rect x="38" y="359" width="4" height="14" rx="2" fill="#fb7185" />
+<text x="50" y="370" fill="#e2e8f0" font-size="11" font-weight="700" letter-spacing="0.06em">2. RESEARCH PRODUCTS (HAL OPEN SCIENCE) &amp; PUBLICATION VENUES</text>
+<path d="M 837 292 L 837 380" fill="none" stroke="#e07a7a" stroke-width="1.6" />
+<rect x="778" y="320" width="118" height="17" rx="4" fill="#0b0c0e" stroke="#e07a7a" stroke-width="0.9" />
+<text x="837" y="331.5" text-anchor="middle" fill="#f8d4d4" font-size="9.2" font-weight="700">hasResearchProduct</text>
+<path d="M 189.0 380 L 1421.0 380" fill="none" stroke="#e07a7a" stroke-width="1.4" />
+<path d="M 189.0 380 L 189.0 398" fill="none" stroke="#e07a7a" stroke-width="1.4" marker-end="url(#arrRed)" />
+<rect x="44" y="398" width="290" height="128" rx="9" fill="#111215" stroke="#fb7185" stroke-width="1.5" />
+<rect x="44" y="398" width="290" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
+<text x="55" y="412" fill="#fb7185" font-size="9" font-weight="700" letter-spacing="0.05em">JOURNALARTICLE</text>
+<text x="55" y="426" fill="#f7f8f8" font-size="11.5" font-weight="700">Fault tolerant decentralized collaboratio…</text>
+<rect x="54" y="439" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="71" y="448.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="94" y="449" fill="#94a3b8" font-size="9.8" font-weight="600">date:</text>
+<text x="120.8" y="449" fill="#e2e8f0" font-size="9.8">2026-02-28</text>
+<rect x="54" y="457" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="71" y="466.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="94" y="467" fill="#94a3b8" font-size="9.8" font-weight="600">doi:</text>
+<text x="115.1" y="467" fill="#e2e8f0" font-size="9.8">10.1016/j.robot.2026.105402</text>
+<rect x="54" y="475" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="71" y="484.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="94" y="485" fill="#94a3b8" font-size="9.8" font-weight="600">uri:</text>
+<text x="115.1" y="485" fill="#e2e8f0" font-size="9.8">hal:hal-05534643v1</text>
+<rect x="54" y="493" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="71" y="502.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="94" y="503" fill="#94a3b8" font-size="9.8" font-weight="600">lang:</text>
+<text x="120.8" y="503" fill="#e2e8f0" font-size="9.8">en</text>
+<path d="M 189.0 526 L 189.0 558" fill="none" stroke="#cbd5e1" stroke-width="1.5" marker-end="url(#arr)" />
+<rect x="151.7" y="533.5" width="74.7" height="17" rx="4" fill="#0b0c0e" stroke="#cbd5e1" stroke-width="0.9" />
+<text x="189.0" y="545.2" text-anchor="middle" fill="#f1f5f9" font-size="9.2" font-weight="600">publishedIn</text>
+<rect x="44" y="558" width="290" height="92" rx="9" fill="#111215" stroke="#cbd5e1" stroke-width="1.5" />
+<rect x="44" y="558" width="290" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
+<text x="55" y="572" fill="#cbd5e1" font-size="9" font-weight="700" letter-spacing="0.05em">JOURNAL</text>
+<text x="55" y="586" fill="#f7f8f8" font-size="11.5" font-weight="700">Robotics and Autonomous Systems</text>
+<rect x="54" y="599" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="71" y="608.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="94" y="609" fill="#94a3b8" font-size="9.8" font-weight="600">issn:</text>
+<text x="120.8" y="609" fill="#e2e8f0" font-size="9.8">0921-8890</text>
+<rect x="54" y="617" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="71" y="626.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="94" y="627" fill="#94a3b8" font-size="9.8" font-weight="600">publisher:</text>
+<text x="149.3" y="627" fill="#e2e8f0" font-size="9.8">Elsevier</text>
+<path d="M 497.0 380 L 497.0 398" fill="none" stroke="#e07a7a" stroke-width="1.4" marker-end="url(#arrRed)" />
+<rect x="352" y="398" width="290" height="128" rx="9" fill="#111215" stroke="#e5484d" stroke-width="1.5" />
+<rect x="352" y="398" width="290" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
+<text x="363" y="412" fill="#e5484d" font-size="9" font-weight="700" letter-spacing="0.05em">CONFERENCEPAPER</text>
+<text x="363" y="426" fill="#f7f8f8" font-size="11.5" font-weight="700">High Integrity Localization with Bayesian…</text>
+<rect x="362" y="439" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="379" y="448.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="402" y="449" fill="#94a3b8" font-size="9.8" font-weight="600">date:</text>
+<text x="428.8" y="449" fill="#e2e8f0" font-size="9.8">2025-07-07</text>
+<rect x="362" y="457" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="379" y="466.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="402" y="467" fill="#94a3b8" font-size="9.8" font-weight="600">doi:</text>
+<text x="423.1" y="467" fill="#e2e8f0" font-size="9.8">10.23919/FUSION65864.2025.11124118</text>
+<rect x="362" y="475" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="379" y="484.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="402" y="485" fill="#94a3b8" font-size="9.8" font-weight="600">uri:</text>
+<text x="423.1" y="485" fill="#e2e8f0" font-size="9.8">hal:hal-05164814v1</text>
+<rect x="362" y="493" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="379" y="502.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="402" y="503" fill="#94a3b8" font-size="9.8" font-weight="600">lang:</text>
+<text x="428.8" y="503" fill="#e2e8f0" font-size="9.8">en</text>
+<path d="M 497.0 526 L 497.0 558" fill="none" stroke="#a1a1aa" stroke-width="1.5" marker-end="url(#arr)" />
+<rect x="459.6" y="533.5" width="74.7" height="17" rx="4" fill="#0b0c0e" stroke="#a1a1aa" stroke-width="0.9" />
+<text x="497.0" y="545.2" text-anchor="middle" fill="#f1f5f9" font-size="9.2" font-weight="600">presentedAt</text>
+<rect x="352" y="558" width="290" height="92" rx="9" fill="#111215" stroke="#a1a1aa" stroke-width="1.5" />
+<rect x="352" y="558" width="290" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
+<text x="363" y="572" fill="#a1a1aa" font-size="9" font-weight="700" letter-spacing="0.05em">CONFERENCE</text>
+<text x="363" y="586" fill="#f7f8f8" font-size="11.5" font-weight="700">28th International Conference on Informat…</text>
+<rect x="362" y="599" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="379" y="608.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="402" y="609" fill="#94a3b8" font-size="9.8" font-weight="600">start:</text>
+<text x="434.5" y="609" fill="#e2e8f0" font-size="9.8">2025-07-07</text>
+<rect x="362" y="617" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="379" y="626.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="402" y="627" fill="#94a3b8" font-size="9.8" font-weight="600">country:</text>
+<text x="445.9" y="627" fill="#e2e8f0" font-size="9.8">br</text>
+<path d="M 805.0 380 L 805.0 398" fill="none" stroke="#e07a7a" stroke-width="1.4" marker-end="url(#arrRed)" />
+<rect x="660" y="398" width="290" height="128" rx="9" fill="#111215" stroke="#e5484d" stroke-width="1.5" />
+<rect x="660" y="398" width="290" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
+<text x="671" y="412" fill="#e5484d" font-size="9" font-weight="700" letter-spacing="0.05em">CONFERENCEPAPER</text>
+<text x="671" y="426" fill="#f7f8f8" font-size="11.5" font-weight="700">Decentralized Collaborative Localization …</text>
+<rect x="670" y="439" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="687" y="448.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="710" y="449" fill="#94a3b8" font-size="9.8" font-weight="600">date:</text>
+<text x="736.8" y="449" fill="#e2e8f0" font-size="9.8">2024-10-14</text>
+<rect x="670" y="457" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="687" y="466.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="710" y="467" fill="#94a3b8" font-size="9.8" font-weight="600">doi:</text>
+<text x="731.1" y="467" fill="#e2e8f0" font-size="9.8">10.1109/IROS58592.2024.10801783</text>
+<rect x="670" y="475" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="687" y="484.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="710" y="485" fill="#94a3b8" font-size="9.8" font-weight="600">uri:</text>
+<text x="731.1" y="485" fill="#e2e8f0" font-size="9.8">hal:hal-04680126v1</text>
+<rect x="670" y="493" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="687" y="502.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="710" y="503" fill="#94a3b8" font-size="9.8" font-weight="600">lang:</text>
+<text x="736.8" y="503" fill="#e2e8f0" font-size="9.8">en</text>
+<path d="M 805.0 526 L 805.0 558" fill="none" stroke="#a1a1aa" stroke-width="1.5" marker-end="url(#arr)" />
+<rect x="767.6" y="533.5" width="74.7" height="17" rx="4" fill="#0b0c0e" stroke="#a1a1aa" stroke-width="0.9" />
+<text x="805.0" y="545.2" text-anchor="middle" fill="#f1f5f9" font-size="9.2" font-weight="600">presentedAt</text>
+<rect x="660" y="558" width="290" height="92" rx="9" fill="#111215" stroke="#a1a1aa" stroke-width="1.5" />
+<rect x="660" y="558" width="290" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
+<text x="671" y="572" fill="#a1a1aa" font-size="9" font-weight="700" letter-spacing="0.05em">CONFERENCE</text>
+<text x="671" y="586" fill="#f7f8f8" font-size="11.5" font-weight="700">IEEE/RSJ International Conference on Inte…</text>
+<rect x="670" y="599" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="687" y="608.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="710" y="609" fill="#94a3b8" font-size="9.8" font-weight="600">start:</text>
+<text x="742.5" y="609" fill="#e2e8f0" font-size="9.8">2024-10-14</text>
+<rect x="670" y="617" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="687" y="626.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="710" y="627" fill="#94a3b8" font-size="9.8" font-weight="600">country:</text>
+<text x="753.9" y="627" fill="#e2e8f0" font-size="9.8">ae</text>
+<path d="M 1113.0 380 L 1113.0 398" fill="none" stroke="#e07a7a" stroke-width="1.4" marker-end="url(#arrRed)" />
+<rect x="968" y="398" width="290" height="128" rx="9" fill="#111215" stroke="#e5484d" stroke-width="1.5" />
+<rect x="968" y="398" width="290" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
+<text x="979" y="412" fill="#e5484d" font-size="9" font-weight="700" letter-spacing="0.05em">CONFERENCEPAPER</text>
+<text x="979" y="426" fill="#f7f8f8" font-size="11.5" font-weight="700">Zonotopic and Gaussian Information Filter…</text>
+<rect x="978" y="439" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="995" y="448.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="1018" y="449" fill="#94a3b8" font-size="9.8" font-weight="600">date:</text>
+<text x="1044.8" y="449" fill="#e2e8f0" font-size="9.8">2024</text>
+<rect x="978" y="457" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="995" y="466.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="1018" y="467" fill="#94a3b8" font-size="9.8" font-weight="600">doi:</text>
+<text x="1039.1" y="467" fill="#e2e8f0" font-size="9.8">10.23919/FUSION59988.2024.10706302</text>
+<rect x="978" y="475" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="995" y="484.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="1018" y="485" fill="#94a3b8" font-size="9.8" font-weight="600">uri:</text>
+<text x="1039.1" y="485" fill="#e2e8f0" font-size="9.8">hal:hal-04683335v1</text>
+<rect x="978" y="493" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="995" y="502.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="1018" y="503" fill="#94a3b8" font-size="9.8" font-weight="600">lang:</text>
+<text x="1044.8" y="503" fill="#e2e8f0" font-size="9.8">en</text>
+<path d="M 1113.0 526 L 1113.0 558" fill="none" stroke="#a1a1aa" stroke-width="1.5" marker-end="url(#arr)" />
+<rect x="1075.7" y="533.5" width="74.7" height="17" rx="4" fill="#0b0c0e" stroke="#a1a1aa" stroke-width="0.9" />
+<text x="1113.0" y="545.2" text-anchor="middle" fill="#f1f5f9" font-size="9.2" font-weight="600">presentedAt</text>
+<rect x="968" y="558" width="290" height="92" rx="9" fill="#111215" stroke="#a1a1aa" stroke-width="1.5" />
+<rect x="968" y="558" width="290" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
+<text x="979" y="572" fill="#a1a1aa" font-size="9" font-weight="700" letter-spacing="0.05em">CONFERENCE</text>
+<text x="979" y="586" fill="#f7f8f8" font-size="11.5" font-weight="700">27th International conference on Informat…</text>
+<rect x="978" y="599" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="995" y="608.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="1018" y="609" fill="#94a3b8" font-size="9.8" font-weight="600">start:</text>
+<text x="1050.5" y="609" fill="#e2e8f0" font-size="9.8">2024-07-07</text>
+<rect x="978" y="617" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="995" y="626.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="1018" y="627" fill="#94a3b8" font-size="9.8" font-weight="600">country:</text>
+<text x="1061.9" y="627" fill="#e2e8f0" font-size="9.8">it</text>
+<path d="M 1421.0 380 L 1421.0 398" fill="none" stroke="#e07a7a" stroke-width="1.4" marker-end="url(#arrRed)" />
+<rect x="1276" y="398" width="290" height="128" rx="9" fill="#111215" stroke="#e5484d" stroke-width="1.5" />
+<rect x="1276" y="398" width="290" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
+<text x="1287" y="412" fill="#e5484d" font-size="9" font-weight="700" letter-spacing="0.05em">CONFERENCEPAPER</text>
+<text x="1287" y="426" fill="#f7f8f8" font-size="11.5" font-weight="700">High Integrity Localization of Intelligen…</text>
+<rect x="1286" y="439" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="1303" y="448.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="1326" y="449" fill="#94a3b8" font-size="9.8" font-weight="600">date:</text>
+<text x="1352.8" y="449" fill="#e2e8f0" font-size="9.8">2023-09-24</text>
+<rect x="1286" y="457" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="1303" y="466.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="1326" y="467" fill="#94a3b8" font-size="9.8" font-weight="600">doi:</text>
+<text x="1347.1" y="467" fill="#e2e8f0" font-size="9.8">10.1109/ITSC57777.2023.10422598</text>
+<rect x="1286" y="475" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="1303" y="484.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="1326" y="485" fill="#94a3b8" font-size="9.8" font-weight="600">uri:</text>
+<text x="1347.1" y="485" fill="#e2e8f0" font-size="9.8">hal:hal-04194195v1</text>
+<rect x="1286" y="493" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="1303" y="502.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="1326" y="503" fill="#94a3b8" font-size="9.8" font-weight="600">lang:</text>
+<text x="1352.8" y="503" fill="#e2e8f0" font-size="9.8">en</text>
+<path d="M 1421.0 526 L 1421.0 558" fill="none" stroke="#a1a1aa" stroke-width="1.5" marker-end="url(#arr)" />
+<rect x="1383.7" y="533.5" width="74.7" height="17" rx="4" fill="#0b0c0e" stroke="#a1a1aa" stroke-width="0.9" />
+<text x="1421.0" y="545.2" text-anchor="middle" fill="#f1f5f9" font-size="9.2" font-weight="600">presentedAt</text>
+<rect x="1276" y="558" width="290" height="92" rx="9" fill="#111215" stroke="#a1a1aa" stroke-width="1.5" />
+<rect x="1276" y="558" width="290" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
+<text x="1287" y="572" fill="#a1a1aa" font-size="9" font-weight="700" letter-spacing="0.05em">CONFERENCE</text>
+<text x="1287" y="586" fill="#f7f8f8" font-size="11.5" font-weight="700">26th IEEE International Conference on Int…</text>
+<rect x="1286" y="599" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="1303" y="608.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="1326" y="609" fill="#94a3b8" font-size="9.8" font-weight="600">start:</text>
+<text x="1358.5" y="609" fill="#e2e8f0" font-size="9.8">2023-09-24</text>
+<rect x="1286" y="617" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="1303" y="626.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="1326" y="627" fill="#94a3b8" font-size="9.8" font-weight="600">country:</text>
+<text x="1369.9" y="627" fill="#e2e8f0" font-size="9.8">es</text>
+<rect x="24" y="696" width="1552" height="368" rx="12" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.08)" stroke-width="1" />
+<rect x="38" y="707" width="4" height="14" rx="2" fill="#2dd4bf" />
+<text x="50" y="718" fill="#e2e8f0" font-size="11" font-weight="700" letter-spacing="0.06em">3. PROJECT -[:HASPARTICIPANT]-&gt; &amp; PUBLICATION -[:HASAUTHOR]-&gt; PERSON - AFFILIATION -[:HASPERSON]-&gt; PERSON / -[:HASORGANIZATION]-&gt; ORGANIZATION</text>
+<path d="M 800 668 L 800 726" fill="none" stroke="#2dd4bf" stroke-width="1.5" />
+<rect x="700" y="674" width="200" height="17" rx="4" fill="#0b0c0e" stroke="#2dd4bf" stroke-width="0.9" />
+<text x="800" y="685.5" text-anchor="middle" fill="#ccfbf1" font-size="9.2" font-weight="700">hasParticipant / hasAuthor</text>
+<path d="M 189.0 726 L 1421.0 726" fill="none" stroke="#2dd4bf" stroke-width="1.4" />
+<path d="M 189.0 726 L 189.0 744" fill="none" stroke="#2dd4bf" stroke-width="1.4" marker-end="url(#arr)" />
+<rect x="44" y="744" width="290" height="126" rx="9" fill="#111215" stroke="#2dd4bf" stroke-width="1.5" />
+<rect x="44" y="744" width="290" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
+<text x="55" y="758" fill="#2dd4bf" font-size="9" font-weight="700" letter-spacing="0.05em">PERSON - AFFILIATION</text>
+<text x="55" y="772" fill="#f7f8f8" font-size="11.5" font-weight="700">Joelle Al Hage</text>
+<rect x="274.8" y="752" width="51.2" height="18" rx="9" fill="#e07a7a" />
+<text x="300.4" y="764" text-anchor="middle" fill="#111215" font-size="9" font-weight="800">LEADER</text>
+<rect x="54" y="785" width="34" height="13" rx="3" fill="#7c3aed" />
+<text x="71" y="794.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">OALEX</text>
+<text x="94" y="795" fill="#94a3b8" font-size="9.8" font-weight="600">role:</text>
+<text x="120.8" y="795" fill="#e2e8f0" font-size="9.8">leader</text>
+<rect x="54" y="803" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="71" y="812.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="94" y="813" fill="#94a3b8" font-size="9.8" font-weight="600">dates:</text>
+<text x="126.5" y="813" fill="#e2e8f0" font-size="9.8">2023-09-24 -&gt; 2026-02-28</text>
+<rect x="54" y="821" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="71" y="830.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="94" y="831" fill="#94a3b8" font-size="9.8" font-weight="600">records:</text>
+<text x="137.9" y="831" fill="#e2e8f0" font-size="9.8">15 (5 pubs x orgs)</text>
+<rect x="54" y="839" width="34" height="13" rx="3" fill="#ea580c" />
+<text x="71" y="848.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
+<text x="94" y="849" fill="#94a3b8" font-size="9.8" font-weight="600">hasOrganization:</text>
+<text x="183.5" y="849" fill="#e2e8f0" font-size="9.8">-&gt; CNRS, HEUDIASYC, UTC</text>
+<path d="M 189.0 870 L 189.0 912" fill="none" stroke="#14b8a6" stroke-width="1.5" marker-end="url(#arr)" />
+<rect x="157.3" y="882.5" width="63.3" height="17" rx="4" fill="#0b0c0e" stroke="#14b8a6" stroke-width="0.9" />
+<text x="189.0" y="894.2" text-anchor="middle" fill="#f1f5f9" font-size="9.2" font-weight="600">hasPerson</text>
+<rect x="44" y="912" width="290" height="130" rx="9" fill="#111215" stroke="#e07a7a" stroke-width="1.5" />
+<rect x="44" y="912" width="290" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
+<text x="55" y="926" fill="#e07a7a" font-size="9" font-weight="700" letter-spacing="0.05em">PERSON (AUTHOR)</text>
+<text x="55" y="940" fill="#f7f8f8" font-size="11.5" font-weight="700">Joelle Al Hage</text>
+<rect x="54" y="953" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="71" y="962.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="94" y="963" fill="#94a3b8" font-size="9.8" font-weight="600">idHal:</text>
+<text x="126.5" y="963" fill="#e2e8f0" font-size="9.8">joelleal-hage</text>
+<rect x="54" y="971" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="71" y="980.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="94" y="981" fill="#94a3b8" font-size="9.8" font-weight="600">utcPrimary:</text>
+<text x="155.0" y="981" fill="#e2e8f0" font-size="9.8">True</text>
+<rect x="54" y="989" width="34" height="13" rx="3" fill="#ea580c" />
+<text x="71" y="998.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
+<text x="94" y="999" fill="#94a3b8" font-size="9.8" font-weight="600">hasMember:</text>
+<text x="149.3" y="999" fill="#e2e8f0" font-size="9.8">&lt;- CNRS, HEUDIASYC, UTC</text>
+<rect x="54" y="1007" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="71" y="1016.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="94" y="1017" fill="#94a3b8" font-size="9.8" font-weight="600">domain:</text>
+<text x="132.2" y="1017" fill="#e2e8f0" font-size="9.8">hasResearchDomain -&gt; HAL</text>
+<path d="M 497.0 726 L 497.0 744" fill="none" stroke="#2dd4bf" stroke-width="1.4" marker-end="url(#arr)" />
+<rect x="352" y="744" width="290" height="126" rx="9" fill="#111215" stroke="#2dd4bf" stroke-width="1.5" />
+<rect x="352" y="744" width="290" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
+<text x="363" y="758" fill="#2dd4bf" font-size="9" font-weight="700" letter-spacing="0.05em">PERSON - AFFILIATION</text>
+<text x="363" y="772" fill="#f7f8f8" font-size="11.5" font-weight="700">Maxime Escourrou</text>
+<rect x="582.8" y="752" width="51.2" height="18" rx="9" fill="#2dd4bf" />
+<text x="608.4" y="764" text-anchor="middle" fill="#111215" font-size="9" font-weight="800">MEMBER</text>
+<rect x="362" y="785" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="379" y="794.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="402" y="795" fill="#94a3b8" font-size="9.8" font-weight="600">role:</text>
+<text x="428.8" y="795" fill="#e2e8f0" font-size="9.8">member</text>
+<rect x="362" y="803" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="379" y="812.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="402" y="813" fill="#94a3b8" font-size="9.8" font-weight="600">dates:</text>
+<text x="434.5" y="813" fill="#e2e8f0" font-size="9.8">2024-10-14 -&gt; 2026-02-28</text>
+<rect x="362" y="821" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="379" y="830.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="402" y="831" fill="#94a3b8" font-size="9.8" font-weight="600">records:</text>
+<text x="445.9" y="831" fill="#e2e8f0" font-size="9.8">6 (2 pubs x orgs)</text>
+<rect x="362" y="839" width="34" height="13" rx="3" fill="#ea580c" />
+<text x="379" y="848.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
+<text x="402" y="849" fill="#94a3b8" font-size="9.8" font-weight="600">hasOrganization:</text>
+<text x="491.5" y="849" fill="#e2e8f0" font-size="9.8">-&gt; CNRS, HEUDIASYC, UTC</text>
+<path d="M 497.0 870 L 497.0 912" fill="none" stroke="#14b8a6" stroke-width="1.5" marker-end="url(#arr)" />
+<rect x="465.4" y="882.5" width="63.3" height="17" rx="4" fill="#0b0c0e" stroke="#14b8a6" stroke-width="0.9" />
+<text x="497.0" y="894.2" text-anchor="middle" fill="#f1f5f9" font-size="9.2" font-weight="600">hasPerson</text>
+<rect x="352" y="912" width="290" height="130" rx="9" fill="#111215" stroke="#14b8a6" stroke-width="1.5" />
+<rect x="352" y="912" width="290" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
+<text x="363" y="926" fill="#14b8a6" font-size="9" font-weight="700" letter-spacing="0.05em">PERSON (AUTHOR)</text>
+<text x="363" y="940" fill="#f7f8f8" font-size="11.5" font-weight="700">Maxime Escourrou</text>
+<rect x="362" y="953" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="379" y="962.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="402" y="963" fill="#94a3b8" font-size="9.8" font-weight="600">idHal:</text>
+<text x="434.5" y="963" fill="#e2e8f0" font-size="9.8">maxime-escourrou</text>
+<rect x="362" y="971" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="379" y="980.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="402" y="981" fill="#94a3b8" font-size="9.8" font-weight="600">utcPrimary:</text>
+<text x="463.0" y="981" fill="#e2e8f0" font-size="9.8">True</text>
+<rect x="362" y="989" width="34" height="13" rx="3" fill="#ea580c" />
+<text x="379" y="998.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
+<text x="402" y="999" fill="#94a3b8" font-size="9.8" font-weight="600">hasMember:</text>
+<text x="457.3" y="999" fill="#e2e8f0" font-size="9.8">&lt;- CNRS, HEUDIASYC, UTC</text>
+<rect x="362" y="1007" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="379" y="1016.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="402" y="1017" fill="#94a3b8" font-size="9.8" font-weight="600">domain:</text>
+<text x="440.2" y="1017" fill="#e2e8f0" font-size="9.8">hasResearchDomain -&gt; HAL</text>
+<path d="M 805.0 726 L 805.0 744" fill="none" stroke="#2dd4bf" stroke-width="1.4" marker-end="url(#arr)" />
+<rect x="660" y="744" width="290" height="126" rx="9" fill="#111215" stroke="#2dd4bf" stroke-width="1.5" />
+<rect x="660" y="744" width="290" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
+<text x="671" y="758" fill="#2dd4bf" font-size="9" font-weight="700" letter-spacing="0.05em">PERSON - AFFILIATION</text>
+<text x="671" y="772" fill="#f7f8f8" font-size="11.5" font-weight="700">Mohammed Salhi</text>
+<rect x="890.8" y="752" width="51.2" height="18" rx="9" fill="#2dd4bf" />
+<text x="916.4" y="764" text-anchor="middle" fill="#111215" font-size="9" font-weight="800">MEMBER</text>
+<rect x="670" y="785" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="687" y="794.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="710" y="795" fill="#94a3b8" font-size="9.8" font-weight="600">role:</text>
+<text x="736.8" y="795" fill="#e2e8f0" font-size="9.8">member</text>
+<rect x="670" y="803" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="687" y="812.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="710" y="813" fill="#94a3b8" font-size="9.8" font-weight="600">dates:</text>
+<text x="742.5" y="813" fill="#e2e8f0" font-size="9.8">2024 -&gt; 2025-07-07</text>
+<rect x="670" y="821" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="687" y="830.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="710" y="831" fill="#94a3b8" font-size="9.8" font-weight="600">records:</text>
+<text x="753.9" y="831" fill="#e2e8f0" font-size="9.8">6 (2 pubs x orgs)</text>
+<rect x="670" y="839" width="34" height="13" rx="3" fill="#ea580c" />
+<text x="687" y="848.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
+<text x="710" y="849" fill="#94a3b8" font-size="9.8" font-weight="600">hasOrganization:</text>
+<text x="799.5" y="849" fill="#e2e8f0" font-size="9.8">-&gt; CNRS, HEUDIASYC, UTC</text>
+<path d="M 805.0 870 L 805.0 912" fill="none" stroke="#14b8a6" stroke-width="1.5" marker-end="url(#arr)" />
+<rect x="773.4" y="882.5" width="63.3" height="17" rx="4" fill="#0b0c0e" stroke="#14b8a6" stroke-width="0.9" />
+<text x="805.0" y="894.2" text-anchor="middle" fill="#f1f5f9" font-size="9.2" font-weight="600">hasPerson</text>
+<rect x="660" y="912" width="290" height="130" rx="9" fill="#111215" stroke="#14b8a6" stroke-width="1.5" />
+<rect x="660" y="912" width="290" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
+<text x="671" y="926" fill="#14b8a6" font-size="9" font-weight="700" letter-spacing="0.05em">PERSON (AUTHOR)</text>
+<text x="671" y="940" fill="#f7f8f8" font-size="11.5" font-weight="700">Mohammed Salhi</text>
+<rect x="670" y="953" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="687" y="962.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="710" y="963" fill="#94a3b8" font-size="9.8" font-weight="600">idHal:</text>
+<text x="742.5" y="963" fill="#e2e8f0" font-size="9.8">joelleal-hage</text>
+<rect x="670" y="971" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="687" y="980.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="710" y="981" fill="#94a3b8" font-size="9.8" font-weight="600">utcPrimary:</text>
+<text x="771.0" y="981" fill="#e2e8f0" font-size="9.8">True</text>
+<rect x="670" y="989" width="34" height="13" rx="3" fill="#ea580c" />
+<text x="687" y="998.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
+<text x="710" y="999" fill="#94a3b8" font-size="9.8" font-weight="600">hasMember:</text>
+<text x="765.3" y="999" fill="#e2e8f0" font-size="9.8">&lt;- CNRS, HEUDIASYC, UTC</text>
+<rect x="670" y="1007" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="687" y="1016.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="710" y="1017" fill="#94a3b8" font-size="9.8" font-weight="600">domain:</text>
+<text x="748.2" y="1017" fill="#e2e8f0" font-size="9.8">hasResearchDomain -&gt; HAL</text>
+<path d="M 1113.0 726 L 1113.0 744" fill="none" stroke="#2dd4bf" stroke-width="1.4" marker-end="url(#arr)" />
+<rect x="968" y="744" width="290" height="126" rx="9" fill="#111215" stroke="#2dd4bf" stroke-width="1.5" />
+<rect x="968" y="744" width="290" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
+<text x="979" y="758" fill="#2dd4bf" font-size="9" font-weight="700" letter-spacing="0.05em">PERSON - AFFILIATION</text>
+<text x="979" y="772" fill="#f7f8f8" font-size="11.5" font-weight="700">Nicolò Salvatico</text>
+<rect x="1198.8" y="752" width="51.2" height="18" rx="9" fill="#2dd4bf" />
+<text x="1224.4" y="764" text-anchor="middle" fill="#111215" font-size="9" font-weight="800">MEMBER</text>
+<rect x="978" y="785" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="995" y="794.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="1018" y="795" fill="#94a3b8" font-size="9.8" font-weight="600">role:</text>
+<text x="1044.8" y="795" fill="#e2e8f0" font-size="9.8">member</text>
+<rect x="978" y="803" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="995" y="812.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="1018" y="813" fill="#94a3b8" font-size="9.8" font-weight="600">dates:</text>
+<text x="1050.5" y="813" fill="#e2e8f0" font-size="9.8">2023-09-24</text>
+<rect x="978" y="821" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="995" y="830.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="1018" y="831" fill="#94a3b8" font-size="9.8" font-weight="600">records:</text>
+<text x="1061.9" y="831" fill="#e2e8f0" font-size="9.8">3 (1 pubs x orgs)</text>
+<rect x="978" y="839" width="34" height="13" rx="3" fill="#ea580c" />
+<text x="995" y="848.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
+<text x="1018" y="849" fill="#94a3b8" font-size="9.8" font-weight="600">hasOrganization:</text>
+<text x="1107.5" y="849" fill="#e2e8f0" font-size="9.8">-&gt; CNRS, HEUDIASYC, UTC</text>
+<path d="M 1113.0 870 L 1113.0 912" fill="none" stroke="#14b8a6" stroke-width="1.5" marker-end="url(#arr)" />
+<rect x="1081.3" y="882.5" width="63.3" height="17" rx="4" fill="#0b0c0e" stroke="#14b8a6" stroke-width="0.9" />
+<text x="1113.0" y="894.2" text-anchor="middle" fill="#f1f5f9" font-size="9.2" font-weight="600">hasPerson</text>
+<rect x="968" y="912" width="290" height="130" rx="9" fill="#111215" stroke="#14b8a6" stroke-width="1.5" />
+<rect x="968" y="912" width="290" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
+<text x="979" y="926" fill="#14b8a6" font-size="9" font-weight="700" letter-spacing="0.05em">PERSON (AUTHOR)</text>
+<text x="979" y="940" fill="#f7f8f8" font-size="11.5" font-weight="700">Nicolò Salvatico</text>
+<rect x="978" y="953" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="995" y="962.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="1018" y="963" fill="#94a3b8" font-size="9.8" font-weight="600">idHal:</text>
+<text x="1050.5" y="963" fill="#e2e8f0" font-size="9.8">philippe-bonnifait</text>
+<rect x="978" y="971" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="995" y="980.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="1018" y="981" fill="#94a3b8" font-size="9.8" font-weight="600">utcPrimary:</text>
+<text x="1079.0" y="981" fill="#e2e8f0" font-size="9.8">True</text>
+<rect x="978" y="989" width="34" height="13" rx="3" fill="#ea580c" />
+<text x="995" y="998.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
+<text x="1018" y="999" fill="#94a3b8" font-size="9.8" font-weight="600">hasMember:</text>
+<text x="1073.3" y="999" fill="#e2e8f0" font-size="9.8">&lt;- CNRS, HEUDIASYC, UTC</text>
+<rect x="978" y="1007" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="995" y="1016.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="1018" y="1017" fill="#94a3b8" font-size="9.8" font-weight="600">domain:</text>
+<text x="1056.2" y="1017" fill="#e2e8f0" font-size="9.8">hasResearchDomain -&gt; HAL</text>
+<path d="M 1421.0 726 L 1421.0 744" fill="none" stroke="#2dd4bf" stroke-width="1.4" marker-end="url(#arr)" />
+<rect x="1276" y="744" width="290" height="126" rx="9" fill="#111215" stroke="#2dd4bf" stroke-width="1.5" />
+<rect x="1276" y="744" width="290" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
+<text x="1287" y="758" fill="#2dd4bf" font-size="9" font-weight="700" letter-spacing="0.05em">PERSON - AFFILIATION</text>
+<text x="1287" y="772" fill="#f7f8f8" font-size="11.5" font-weight="700">Philippe Bonnifait</text>
+<rect x="1506.8" y="752" width="51.2" height="18" rx="9" fill="#2dd4bf" />
+<text x="1532.4" y="764" text-anchor="middle" fill="#111215" font-size="9" font-weight="800">MEMBER</text>
+<rect x="1286" y="785" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="1303" y="794.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="1326" y="795" fill="#94a3b8" font-size="9.8" font-weight="600">role:</text>
+<text x="1352.8" y="795" fill="#e2e8f0" font-size="9.8">member</text>
+<rect x="1286" y="803" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="1303" y="812.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="1326" y="813" fill="#94a3b8" font-size="9.8" font-weight="600">dates:</text>
+<text x="1358.5" y="813" fill="#e2e8f0" font-size="9.8">2023-09-24 -&gt; 2026-02-28</text>
+<rect x="1286" y="821" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="1303" y="830.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="1326" y="831" fill="#94a3b8" font-size="9.8" font-weight="600">records:</text>
+<text x="1369.9" y="831" fill="#e2e8f0" font-size="9.8">9 (3 pubs x orgs)</text>
+<rect x="1286" y="839" width="34" height="13" rx="3" fill="#ea580c" />
+<text x="1303" y="848.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
+<text x="1326" y="849" fill="#94a3b8" font-size="9.8" font-weight="600">hasOrganization:</text>
+<text x="1415.5" y="849" fill="#e2e8f0" font-size="9.8">-&gt; CNRS, HEUDIASYC, UTC</text>
+<path d="M 1421.0 870 L 1421.0 912" fill="none" stroke="#14b8a6" stroke-width="1.5" marker-end="url(#arr)" />
+<rect x="1389.3" y="882.5" width="63.3" height="17" rx="4" fill="#0b0c0e" stroke="#14b8a6" stroke-width="0.9" />
+<text x="1421.0" y="894.2" text-anchor="middle" fill="#f1f5f9" font-size="9.2" font-weight="600">hasPerson</text>
+<rect x="1276" y="912" width="290" height="130" rx="9" fill="#111215" stroke="#14b8a6" stroke-width="1.5" />
+<rect x="1276" y="912" width="290" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
+<text x="1287" y="926" fill="#14b8a6" font-size="9" font-weight="700" letter-spacing="0.05em">PERSON (AUTHOR)</text>
+<text x="1287" y="940" fill="#f7f8f8" font-size="11.5" font-weight="700">Philippe Bonnifait</text>
+<rect x="1286" y="953" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="1303" y="962.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="1326" y="963" fill="#94a3b8" font-size="9.8" font-weight="600">idHal:</text>
+<text x="1358.5" y="963" fill="#e2e8f0" font-size="9.8">philippe-bonnifait</text>
+<rect x="1286" y="971" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="1303" y="980.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="1326" y="981" fill="#94a3b8" font-size="9.8" font-weight="600">utcPrimary:</text>
+<text x="1387.0" y="981" fill="#e2e8f0" font-size="9.8">True</text>
+<rect x="1286" y="989" width="34" height="13" rx="3" fill="#ea580c" />
+<text x="1303" y="998.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
+<text x="1326" y="999" fill="#94a3b8" font-size="9.8" font-weight="600">hasMember:</text>
+<text x="1381.3" y="999" fill="#e2e8f0" font-size="9.8">&lt;- CNRS, HEUDIASYC, UTC</text>
+<rect x="1286" y="1007" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="1303" y="1016.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="1326" y="1017" fill="#94a3b8" font-size="9.8" font-weight="600">domain:</text>
+<text x="1364.2" y="1017" fill="#e2e8f0" font-size="9.8">hasResearchDomain -&gt; HAL</text>
+<rect x="24" y="1090" width="1552" height="150" rx="12" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.08)" stroke-width="1" />
+<rect x="38" y="1101" width="4" height="14" rx="2" fill="#818cf8" />
+<text x="50" y="1112" fill="#e2e8f0" font-size="11" font-weight="700" letter-spacing="0.06em">4. SCIENTIFIC DOMAINS — OFFICIAL HAL HIERARCHY</text>
+<path d="M 418 1064 L 418 1132" fill="none" stroke="#818cf8" stroke-width="1.5" marker-end="url(#arr)" />
+<rect x="363.6" y="1069.5" width="108.9" height="17" rx="4" fill="#0b0c0e" stroke="#818cf8" stroke-width="0.9" />
+<text x="418.0" y="1081.2" text-anchor="middle" fill="#f1f5f9" font-size="9.2" font-weight="600">hasResearchDomain</text>
+<path d="M 1193 1064 L 1193 1132" fill="none" stroke="#818cf8" stroke-width="1.5" marker-end="url(#arr)" />
+<rect x="1161.3" y="1069.5" width="63.3" height="17" rx="4" fill="#0b0c0e" stroke="#818cf8" stroke-width="0.9" />
+<text x="1193.0" y="1081.2" text-anchor="middle" fill="#f1f5f9" font-size="9.2" font-weight="600">hasDomain</text>
+<rect x="44" y="1132" width="330" height="90" rx="9" fill="#111215" stroke="#818cf8" stroke-width="1.5" />
+<rect x="44" y="1132" width="330" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
+<text x="55" y="1146" fill="#818cf8" font-size="9" font-weight="700" letter-spacing="0.05em">HAL SUBDOMAIN (LEVEL 1)</text>
+<text x="55" y="1160" fill="#f7f8f8" font-size="11.5" font-weight="700">info.info-rb (4 pubs)</text>
+<rect x="54" y="1173" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="71" y="1182.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="94" y="1183" fill="#94a3b8" font-size="9.8" font-weight="600">name:</text>
+<text x="120.8" y="1183" fill="#e2e8f0" font-size="9.8">Robotique [cs.RO] / Robotics</text>
+<rect x="54" y="1191" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="71" y="1200.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="94" y="1201" fill="#94a3b8" font-size="9.8" font-weight="600">scheme:</text>
+<text x="132.2" y="1201" fill="#e2e8f0" font-size="9.8">HAL Open Science</text>
+<rect x="469" y="1132" width="325" height="90" rx="9" fill="#111215" stroke="#6366f1" stroke-width="1.5" />
+<rect x="469" y="1132" width="325" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
+<text x="480" y="1146" fill="#6366f1" font-size="9" font-weight="700" letter-spacing="0.05em">HAL DOMAIN (LEVEL 0)</text>
+<text x="480" y="1160" fill="#f7f8f8" font-size="11.5" font-weight="700">info</text>
+<rect x="479" y="1173" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="496" y="1182.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="519" y="1183" fill="#94a3b8" font-size="9.8" font-weight="600">name:</text>
+<text x="545.8" y="1183" fill="#e2e8f0" font-size="9.8">Informatique [cs] / Computer Science</text>
+<rect x="479" y="1191" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="496" y="1200.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="519" y="1201" fill="#94a3b8" font-size="9.8" font-weight="600">scheme:</text>
+<text x="557.2" y="1201" fill="#e2e8f0" font-size="9.8">HAL Open Science</text>
+<path d="M 374 1177 L 469 1177" fill="none" stroke="#818cf8" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#subArr)" />
+<rect x="384.1" y="1153.5" width="74.7" height="17" rx="4" fill="#0b0c0e" stroke="#818cf8" stroke-width="0.9" />
+<text x="421.5" y="1165.2" text-anchor="middle" fill="#f1f5f9" font-size="9.2" font-weight="600">subDomainOf</text>
+<rect x="819" y="1132" width="330" height="90" rx="9" fill="#111215" stroke="#818cf8" stroke-width="1.5" />
+<rect x="819" y="1132" width="330" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
+<text x="830" y="1146" fill="#818cf8" font-size="9" font-weight="700" letter-spacing="0.05em">HAL SUBDOMAIN (LEVEL 1)</text>
+<text x="830" y="1160" fill="#f7f8f8" font-size="11.5" font-weight="700">spi.auto (1 pubs)</text>
+<rect x="829" y="1173" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="846" y="1182.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="869" y="1183" fill="#94a3b8" font-size="9.8" font-weight="600">name:</text>
+<text x="895.8" y="1183" fill="#e2e8f0" font-size="9.8">Automatique / Robotique / Automatic Control …</text>
+<rect x="829" y="1191" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="846" y="1200.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="869" y="1201" fill="#94a3b8" font-size="9.8" font-weight="600">scheme:</text>
+<text x="907.2" y="1201" fill="#e2e8f0" font-size="9.8">HAL Open Science</text>
+<rect x="1244" y="1132" width="325" height="90" rx="9" fill="#111215" stroke="#6366f1" stroke-width="1.5" />
+<rect x="1244" y="1132" width="325" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
+<text x="1255" y="1146" fill="#6366f1" font-size="9" font-weight="700" letter-spacing="0.05em">HAL DOMAIN (LEVEL 0)</text>
+<text x="1255" y="1160" fill="#f7f8f8" font-size="11.5" font-weight="700">spi</text>
+<rect x="1254" y="1173" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="1271" y="1182.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="1294" y="1183" fill="#94a3b8" font-size="9.8" font-weight="600">name:</text>
+<text x="1320.8" y="1183" fill="#e2e8f0" font-size="9.8">Sciences de l&#x27;ingénieur [physics] / Enginee…</text>
+<rect x="1254" y="1191" width="34" height="13" rx="3" fill="#ca8a04" />
+<text x="1271" y="1200.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
+<text x="1294" y="1201" fill="#94a3b8" font-size="9.8" font-weight="600">scheme:</text>
+<text x="1332.2" y="1201" fill="#e2e8f0" font-size="9.8">HAL Open Science</text>
+<path d="M 1149 1177 L 1244 1177" fill="none" stroke="#818cf8" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#subArr)" />
+<rect x="1159.2" y="1153.5" width="74.7" height="17" rx="4" fill="#0b0c0e" stroke="#818cf8" stroke-width="0.9" />
+<text x="1196.5" y="1165.2" text-anchor="middle" fill="#f1f5f9" font-size="9.2" font-weight="600">subDomainOf</text>
+</svg>

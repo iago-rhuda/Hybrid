@@ -250,7 +250,7 @@ class OpenAlexAdapter(BaseSourceAdapter):
             bundle.publications[pub_id] = pub_obj
 
             bundle.edges.append(
-                EdgeRecord("ASSOCIATED_WITH", pub_table, pub_id, "Project", project_id, {"source": self.source_code})
+                EdgeRecord("HAS_RESEARCH_PRODUCT", "Project", project_id, pub_table, pub_id, {"source": self.source_code})
             )
             bundle.edges.append(
                 EdgeRecord("FUNDED_BY", pub_table, pub_id, "CallForProject", cfp_id, {"source": self.source_code})
@@ -414,6 +414,9 @@ class OpenAlexAdapter(BaseSourceAdapter):
                     )
                     bundle.edges.append(
                         EdgeRecord("HOLDS_AFFILIATION", "Author", author_id, "Affiliation", aff_id, {"source": self.source_code})
+                    )
+                    bundle.edges.append(
+                        EdgeRecord("HAS_PARTICIPANT", "Project", project_id, "Affiliation", aff_id, {"source": self.source_code})
                     )
                     bundle.edges.append(
                         EdgeRecord("AFFILIATED_AT", "Affiliation", aff_id, "Organization", org_id, {"source": self.source_code})
