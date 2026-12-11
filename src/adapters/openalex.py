@@ -112,6 +112,52 @@ class OpenAlexAdapter(BaseSourceAdapter):
         self.write_cache(cache_name, result)
         return result
 
+    def fetch_by_funder_award_id(
+        self,
+        project_code: str,
+        *,
+        force_refresh: bool = False,
+    ) -> dict[str, Any] | None:
+        """Look up an OpenAlex Award by funder_award_id (e.g. ANR-21-CE33-0012 or Horizon grant code)."""
+        import re
+
+        safe_code = re.sub(r"[^A-Za-z0-9_.-]+", "_", project_code.strip())
+        cache_name = f"openalex_code_{safe_code}.json"
+        if not force_refresh:
+            cached = self.read_cache(cache_name)
+            if cached is not None:
+                return cached if cached.get("award") else None
+
+        result: dict[str, Any] = {
+            "source": self.source_code,
+            "retrievedAt": self.utc_now_iso(),
+            "projectCode": project_code,
+            "awardId": "",
+            "award": None,
+            "works": [],
+        }
+
+        with self._http_client() as client:
+            try:
+                resp = self.request_with_retry(
+                    client,
+                    "GET",
+                    f"{OPENALEX_API_BASE}/awards",
+                    params={"filter": f"funder_award_id:{project_code}", "per-page": 1},
+                )
+                if resp.status_code == 200:
+                    rows = resp.json().get("results") or []
+                    if rows:
+                        award = rows[0]
+                        raw_id = str(award.get("id") or "")
+                        result["awardId"] = raw_id.rsplit("/", 1)[-1] if "/" in raw_id else raw_id
+                        result["award"] = award
+            except httpx.HTTPError:
+                pass
+
+        self.write_cache(cache_name, result)
+        return result if result.get("award") else None
+
     def to_graph_bundle(
         self,
         raw_data: dict[str, Any],

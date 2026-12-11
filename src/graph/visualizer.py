@@ -45,9 +45,11 @@ PRESET_CYPHER_QUERIES: list[dict[str, str]] = [
         "title": "1. Trajetória Temporal de Afiliações (Joelle Al Hage)",
         "title_fr": "1. Trajectoire Temporelle d'Affiliations (Joelle Al Hage)",
         "title_en": "1. Temporal Affiliation Trajectory (Joelle Al Hage)",
+        "title_ar": "1. المسار الزمني للانتماءات (Joelle Al Hage)",
         "desc": "Por quê: Valida o modelo temporal — em quais datas Joelle Al Hage publicou, em qual projeto, com qual papel (leader/member) e afiliada a qual instituição.",
         "desc_fr": "Pourquoi : Valide le modèle temporel — dates de publication, projet, rôle (leader/member) et institution exacte.",
         "desc_en": "Why: Validates the temporal model — publication dates, project, role (leader/member), and exact institution.",
+        "desc_ar": "السبب: التحقق من النموذج الزمني — تواريخ النشر، المشروع، الدور (قائد/عضو)، والمؤسسة الدقيقة للانتماء.",
         "query": (
             "MATCH (a:Author)-[:HOLDS_AFFILIATION]->(aff:Affiliation)-[:RECORDED_FOR]->(pub)<-[:HAS_RESEARCH_PRODUCT]-(p:Project)\n"
             "WHERE a.full_name CONTAINS 'Al Hage'\n"
@@ -61,9 +63,11 @@ PRESET_CYPHER_QUERIES: list[dict[str, str]] = [
         "title": "2. Produção por Pesquisador × Ano × Instituição",
         "title_fr": "2. Production par Chercheur × Année × Institution",
         "title_en": "2. Output by Researcher × Year × Institution",
+        "title_ar": "2. الإنتاج العلمي حسب الباحث × السنة × المؤسسة",
         "desc": "Por quê: Mostra quantas publicações cada pesquisador produziu em cada ano estando afiliado a cada organização real (Universidade, Laboratório ou Empresa).",
         "desc_fr": "Pourquoi : Mesure le volume annuel par chercheur et par institution d'affiliation réelle.",
         "desc_en": "Why: Measures annual publication count per researcher and their true affiliated institution.",
+        "desc_ar": "السبب: قياس عدد المنشورات السنوي لكل باحث مع مؤسسته الحقيقية (جامعة، مختبر أو شركة).",
         "query": (
             "MATCH (a:Author)-[:HOLDS_AFFILIATION]->(aff:Affiliation)-[:RECORDED_FOR]->(pub)\n"
             "MATCH (aff)-[:AFFILIATED_AT]->(org)\n"
@@ -78,9 +82,11 @@ PRESET_CYPHER_QUERIES: list[dict[str, str]] = [
         "title": "3. Pontes entre Projetos e Mudança de Papel (leader/member)",
         "title_fr": "3. Ponts entre Projets et Changement de Rôle (leader/member)",
         "title_en": "3. Cross-Project Bridges & Role Changes (leader/member)",
+        "title_ar": "3. الجسور بين المشاريع وتغيّر الدور (قائد/عضو)",
         "desc": "Por quê: Identifica pesquisadores que conectam múltiplos projetos (ToICar, PRETIV, TAURUS) e se atuam como coordenador (leader) ou membro (member).",
         "desc_fr": "Pourquoi : Identifie les chercheurs présents dans plusieurs projets et l'évolution de leur rôle.",
         "desc_en": "Why: Identifies researchers bridging multiple projects and how their role changes across projects.",
+        "desc_ar": "السبب: تحديد الباحثين الذين يربطون بين عدة مشاريع وكيف يتغير دورهم بين قائد (leader) وعضو (member).",
         "query": (
             "MATCH (a:Author)-[:HOLDS_AFFILIATION]->(aff:Affiliation)-[:RECORDED_FOR]->(pub)<-[:HAS_RESEARCH_PRODUCT]-(p:Project)\n"
             "WITH a, p, collect(DISTINCT aff.role) AS roles, count(DISTINCT pub) AS pubs\n"
@@ -95,9 +101,11 @@ PRESET_CYPHER_QUERIES: list[dict[str, str]] = [
         "title": "4. Recomendação de Colaboradores UTC (Robótica / Automática)",
         "title_fr": "4. Recommandation de Collaborateurs UTC (Robotique / Automatique)",
         "title_en": "4. UTC Collaborator Recommendation (Robotics / Control)",
+        "title_ar": "4. توصية متعاونين من UTC (الروبوتات / التحكم الآلي)",
         "desc": "Por quê: Objetivo central do sistema — recomenda pesquisadores realmente afiliados à UTC que publicam em Robótica/Automática (HAL) e ainda não participaram do ToICar.",
         "desc_fr": "Pourquoi : Objectif central — recommande des chercheurs affiliés à l'UTC en Robotique/Automatique hors ToICar.",
         "desc_en": "Why: Core recommendation goal — finds true UTC researchers in Robotics/Control who have not yet collaborated in ToICar.",
+        "desc_ar": "السبب: الهدف الأساسي للنظام — اقتراح باحثين منتسبين فعلياً لجامعة UTC في مجال الروبوتات/التحكم ولم يشاركوا بعد في ToICar.",
         "query": (
             "MATCH (cand:Author)-[:AUTHORED]->(pub)-[:COVERS_DOMAIN]->(d:Domain)\n"
             "WHERE d.id IN ['domain:hal:info.info-rb', 'domain:hal:spi.auto']\n"
@@ -117,9 +125,11 @@ PRESET_CYPHER_QUERIES: list[dict[str, str]] = [
         "title": "5. Auditoria de Cobertura de Afiliações Reais por Projeto",
         "title_fr": "5. Audit de Couverture des Affiliations Réelles par Projet",
         "title_en": "5. True Affiliation Coverage Audit per Project",
+        "title_ar": "5. تدقيق تغطية الانتماءات الحقيقية لكل مشروع",
         "desc": "Por quê: Mede a qualidade dos dados — quantos autores/publicações possuem afiliação autor-específica resolvida no ROR vs. sem afiliação (deixados vazios sem chute).",
         "desc_fr": "Pourquoi : Mesure la qualité — combien d'auteurs ont une affiliation ROR vérifiée par auteur vs vide.",
         "desc_en": "Why: Audits data fidelity — how many publications/authors have verified per-author ROR affiliations vs left empty.",
+        "desc_ar": "السبب: قياس جودة البيانات — عدد المنشورات/المؤلفين ذوي الانتماءات المؤكدة عبر ROR مقابل الخالية دون تخمين.",
         "query": (
             "MATCH (p:Project)-[:HAS_RESEARCH_PRODUCT]->(pub)\n"
             "OPTIONAL MATCH (aff:Affiliation)-[:RECORDED_FOR]->(pub)\n"
@@ -133,9 +143,11 @@ PRESET_CYPHER_QUERIES: list[dict[str, str]] = [
         "title": "6. Rastreabilidade Completa: Financiamento → Coordenador → Produção",
         "title_fr": "6. Traçabilité Complète : Financement → Coordinateur → Production",
         "title_en": "6. Full Traceability: Funding → Coordinator → Output",
+        "title_ar": "6. التتبع الكامل: التمويل ← المنسّق ← الإنتاج العلمي",
         "desc": "Por quê: Conecta a agência financiadora (ANR) ao Call for Project (valor e chamada OpenAlex), ao Projeto (OpenAIRE), ao líder (leader) e ao volume de publicações e autores.",
         "desc_fr": "Pourquoi : Relie l'ANR au Call for Project (montant), au Projet, au leader et aux publications générées.",
         "desc_en": "Why: Traces ANR funding to Call for Project (budget & scheme), Project, lead investigator, and resulting publications.",
+        "desc_ar": "السبب: ربط جهة التمويل (ANR) بدعوة المشروع (الميزانية والبرنامج)، والمشروع، والمنسّق الرئيسي، وحجم المنشورات والمؤلفين.",
         "query": (
             "MATCH (f:FundingAgency)-[:AWARDS]->(c:CallForProject)-[:SUPPORTS]->(p:Project)\n"
             "OPTIONAL MATCH (leader:Author)-[:IS_RESPONSIBLE_FOR]->(p)\n"
@@ -327,6 +339,20 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       justify-content: center;
       font-size: 14px;
       line-height: 1;
+    }
+    body.rtl-text .ws-nav-card,
+    body.rtl-text .rail-section,
+    body.rtl-text .rail-nav-group,
+    body.rtl-text .insp-top,
+    body.rtl-text .insp-hero,
+    body.rtl-text .insp-scroll,
+    body.rtl-text .dock-presets,
+    body.rtl-text .preset-item,
+    body.rtl-text .cypher-q-banner,
+    body.rtl-text .empty-state,
+    body.rtl-text .canvas-hint {
+      direction: rtl;
+      text-align: right;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -1103,10 +1129,11 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       <button class="btn ghost" id="toggleLabelsBtn">Rótulos 3D: ON</button>
       <button class="btn ghost" id="resetCamBtn" data-i18n="center">Centralizar</button>
     </div>
-    <div class="seg-tabs" id="langSwitcher" title="Idioma / Langue / Language" style="margin-left:6px;">
+    <div class="seg-tabs" id="langSwitcher" title="Idioma / Langue / Language / اللغة" style="margin-left:6px;">
       <button class="seg-tab active" data-lang="pt">PT</button>
       <button class="seg-tab" data-lang="fr">FR</button>
       <button class="seg-tab" data-lang="en">EN</button>
+      <button class="seg-tab" data-lang="ar">AR</button>
     </div>
     <button class="btn ghost theme-toggle-btn" id="themeToggleBtn" title="Alternar tema claro / escuro" aria-label="Alternar tema claro / escuro">☀</button>
   </div>
@@ -1123,12 +1150,12 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
   <div id="wsDiagram" class="workspace-pane">
     <div class="schema-shell">
       <div class="schema-subbar">
-        <span class="src-chip" style="cursor:default;"><span class="badge-src badge-HAL">HAL</span> Base + Domínios</span>
-        <span class="src-chip" style="cursor:default;"><span class="badge-src badge-ORCID">ORCID</span> Person / ID</span>
-        <span class="src-chip" style="cursor:default;"><span class="badge-src badge-OALEX">OALEX</span> Call for Project + PI</span>
-        <span class="src-chip" style="cursor:default;"><span class="badge-src badge-OAIRE">OAIRE</span> Project</span>
-        <span class="src-chip" style="cursor:default;"><span class="badge-src badge-ROR">ROR</span> Organizações</span>
-        <span class="src-chip" style="cursor:default;"><span class="badge-src badge-SCANR">SCANR</span> Patentes/SIREN</span>
+        <span class="src-chip" style="cursor:default;"><span class="badge-src badge-HAL">HAL</span> <span data-i18n="chip_hal">Base + Domínios</span></span>
+        <span class="src-chip" style="cursor:default;"><span class="badge-src badge-ORCID">ORCID</span> <span data-i18n="chip_orcid">Pessoa / ID</span></span>
+        <span class="src-chip" style="cursor:default;"><span class="badge-src badge-OALEX">OALEX</span> <span data-i18n="chip_oalex">Call for Project + PI</span></span>
+        <span class="src-chip" style="cursor:default;"><span class="badge-src badge-OAIRE">OAIRE</span> <span data-i18n="chip_oaire">Projeto</span></span>
+        <span class="src-chip" style="cursor:default;"><span class="badge-src badge-ROR">ROR</span> <span data-i18n="chip_ror">Organizações</span></span>
+        <span class="src-chip" style="cursor:default;"><span class="badge-src badge-SCANR">SCANR</span> <span data-i18n="chip_scanr">Patentes/SIREN</span></span>
         <div class="spacer"></div>
         <span id="diagramSummaryPill" style="font-size:11px;color:var(--text-secondary);"></span>
       </div>
@@ -1200,7 +1227,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
 <!-- SIDE & BOTTOM EDGE TOGGLE HANDLES (COLLAPSE + EXPAND ON THE BARS THEMSELVES) -->
 <button class="edge-handle edge-handle-left" id="expandLeftBtn" title="Recolher / expandir barra lateral">‹</button>
 <button class="edge-handle edge-handle-right" id="expandRightBtn" title="Recolher / expandir inspetor">›</button>
-<button class="edge-handle edge-handle-bottom" id="expandCypherBtn" title="Expandir Console Cypher">▴ Console Cypher</button>
+<button class="edge-handle edge-handle-bottom" id="expandCypherBtn" title="Expandir Console Cypher">▴ <span data-i18n="cypher_console">Console Cypher</span></button>
 
 <script>
 const RAW_GRAPH = __GRAPH_DATA_JSON__;
@@ -1231,21 +1258,17 @@ const COLORS = {
   Domain:          { color: "#818cf8", size: 4.8 }
 };
 
-// ==================== I18N (PT-BR / FR / EN) ====================
+// ==================== I18N (PT-BR / FR / EN / AR) ====================
 const I18N = {
   pt: {
-    workspace: "Workspace",
-    tab_graph_full: "Grafo 3D (UTC)",
+    workspace: "Navegar Páginas",
+    tab_graph_full: "Grafo 3D",
     tab_official: "Esquema",
     tab_instances: "Instâncias Reais",
     tab_graph: "Grafo 3D",
     graph_totals: "Totais do Grafo",
     total_nodes_lbl: "Nós",
     total_edges_lbl: "Relações",
-    view_3d: "Visualização 3D",
-    clean_view: "Visão Limpa",
-    no_aff: "sem Aff",
-    full_graph: "Grafo Completo",
     classes_filter: "Classes (ocultar / mostrar)",
     individual_nodes: "Nós Individuais",
     restore: "Restaurar",
@@ -1255,30 +1278,17 @@ const I18N = {
     center: "Centralizar",
     cypher_console: "Console Cypher",
     inspector: "Inspetor",
-    canvas_hint: "Arraste: girar 3D • Scroll: zoom • Clique no nó: inspecionar à direita",
-    cypher_dock_title: "Console Cypher (KuzuDB)",
+    canvas_hint: "Arraste: girar 3D • Scroll: zoom • Clique no nó: inspecionar • Clique no fundo: limpar seleção",
+    cypher_dock_title: "Console Cypher",
     cypher_ready: "Pronto — selecione uma consulta ou escreva Cypher",
     cypher_running: "Executando no KuzuDB...",
     cypher_offline: "Servidor offline — rode: uv run python -m src.api.server",
     hide: "Ocultar",
     run: "Executar",
-    filter_3d: "Filtrar grafo 3D",
+    filter_3d: "Filtrar / destacar grafo",
     clear_filter: "Limpar filtro",
     cypher_empty: "Clique em uma consulta pronta à esquerda ou pressione <strong>Ctrl + Enter</strong> para consultar o KuzuDB em tempo real.",
     no_results: "Nenhum resultado retornado.",
-    schema_diagram: "Diagrama (19 Classes)",
-    schema_matrix: "Matriz de Traçabilidade",
-    schema_apis: "APIs Autoritativas",
-    all: "Todas",
-    single_source_rule: "Fonte única autoritativa por classe",
-    focus_selected_rels: "Focar só relações da classe",
-    search_matrix: "Buscar classe, atributo ou campo JSON...",
-    col_class: "Classe (Tabela KuzuDB)",
-    col_attr: "Atributo",
-    col_type: "Tipo",
-    col_source: "Fonte Única",
-    col_path: "Caminho Oficial na API",
-    col_notes: "Notas",
     node_properties: "Propriedades do Nó",
     source_lbl: "Fonte",
     hide_node: "Ocultar nó",
@@ -1290,27 +1300,39 @@ const I18N = {
     nodes_word: "nós",
     edges_word: "arestas",
     rows_word: "linha(s)",
-    attrs_word: "atributos",
-    class_schema: "Schema da Classe",
-    typed_rel: "Relação Tipada",
-    signature: "Assinatura",
-    api_origin: "Origem na API",
+    classes_word: "classes",
+    relations_word: "relações",
+    instances_word: "instâncias",
+    persons_word: "pessoas",
+    domains_hal_word: "domínios HAL",
+    orgs_ror_word: "orgs ROR",
+    class_fallback: "Classe",
+    schema_tag: "ESQUEMA",
+    real_tag: "REAL",
+    attrs_provenance: "Atributos & Proveniência",
     relations: "Relações",
-    official_docs: "Documentação oficial ↗"
+    cypher_query_lbl: "Consulta Cypher",
+    clear_to_return: "clique \"Limpar filtro\" para voltar",
+    showing_prefix: "Mostrando 80 de",
+    use_search_above: "use a busca acima",
+    switch_to_light: "Mudar para modo claro",
+    switch_to_dark: "Mudar para modo escuro",
+    chip_hal: "Base + Domínios",
+    chip_orcid: "Pessoa / ID",
+    chip_oalex: "Call for Project + PI",
+    chip_oaire: "Projeto",
+    chip_ror: "Organizações",
+    chip_scanr: "Patentes/SIREN"
   },
   fr: {
-    workspace: "Espace de travail",
-    tab_graph_full: "Graphe 3D (UTC)",
+    workspace: "Navigation",
+    tab_graph_full: "Graphe 3D",
     tab_official: "Schéma",
     tab_instances: "Instances Réelles",
     tab_graph: "Graphe 3D",
     graph_totals: "Totaux du Graphe",
     total_nodes_lbl: "Nœuds",
     total_edges_lbl: "Relations",
-    view_3d: "Vue 3D",
-    clean_view: "Vue épurée",
-    no_aff: "sans Aff",
-    full_graph: "Graphe complet",
     classes_filter: "Classes (masquer / afficher)",
     individual_nodes: "Nœuds individuels",
     restore: "Restaurer",
@@ -1320,30 +1342,17 @@ const I18N = {
     center: "Centrer",
     cypher_console: "Console Cypher",
     inspector: "Inspecteur",
-    canvas_hint: "Glisser : pivoter 3D • Molette : zoom • Cliquer sur un nœud : inspecter à droite",
-    cypher_dock_title: "Console Cypher (KuzuDB)",
+    canvas_hint: "Glisser : pivoter 3D • Molette : zoom • Cliquer sur un nœud : inspecter • Cliquer dans le vide : désélectionner",
+    cypher_dock_title: "Console Cypher",
     cypher_ready: "Prêt — sélectionnez une requête ou écrivez du Cypher",
     cypher_running: "Exécution dans KuzuDB...",
     cypher_offline: "Serveur hors ligne — lancez : uv run python -m src.api.server",
     hide: "Masquer",
     run: "Exécuter",
-    filter_3d: "Filtrer le graphe 3D",
+    filter_3d: "Filtrer / surligner le graphe",
     clear_filter: "Effacer le filtre",
     cypher_empty: "Cliquez sur une requête prête à gauche ou appuyez sur <strong>Ctrl + Entrée</strong> pour interroger KuzuDB en temps réel.",
     no_results: "Aucun résultat retourné.",
-    schema_diagram: "Diagramme (19 Classes)",
-    schema_matrix: "Matrice de Traçabilité",
-    schema_apis: "APIs Autoritaires",
-    all: "Toutes",
-    single_source_rule: "Source unique autoritaire par classe",
-    focus_selected_rels: "Focus sur la classe sélectionnée",
-    search_matrix: "Rechercher classe, attribut ou champ JSON...",
-    col_class: "Classe (Table KuzuDB)",
-    col_attr: "Attribut",
-    col_type: "Type",
-    col_source: "Source Unique",
-    col_path: "Chemin Officiel API",
-    col_notes: "Notes",
     node_properties: "Propriétés du Nœud",
     source_lbl: "Source",
     hide_node: "Masquer le nœud",
@@ -1355,27 +1364,39 @@ const I18N = {
     nodes_word: "nœuds",
     edges_word: "arêtes",
     rows_word: "ligne(s)",
-    attrs_word: "attributs",
-    class_schema: "Schéma de Classe",
-    typed_rel: "Relation Typée",
-    signature: "Signature",
-    api_origin: "Origine API",
+    classes_word: "classes",
+    relations_word: "relations",
+    instances_word: "instances",
+    persons_word: "personnes",
+    domains_hal_word: "domaines HAL",
+    orgs_ror_word: "orgs ROR",
+    class_fallback: "Classe",
+    schema_tag: "SCHÉMA",
+    real_tag: "RÉEL",
+    attrs_provenance: "Attributs & Provenance",
     relations: "Relations",
-    official_docs: "Documentation officielle ↗"
+    cypher_query_lbl: "Requête Cypher",
+    clear_to_return: "cliquez sur « Effacer le filtre » pour revenir",
+    showing_prefix: "Affichage de 80 sur",
+    use_search_above: "utilisez la recherche ci-dessus",
+    switch_to_light: "Passer en mode clair",
+    switch_to_dark: "Passer en mode sombre",
+    chip_hal: "Base + Domaines",
+    chip_orcid: "Personne / ID",
+    chip_oalex: "Call for Project + PI",
+    chip_oaire: "Projet",
+    chip_ror: "Organisations",
+    chip_scanr: "Brevets/SIREN"
   },
   en: {
-    workspace: "Workspace",
-    tab_graph_full: "3D Graph (UTC)",
+    workspace: "Navigate Pages",
+    tab_graph_full: "3D Graph",
     tab_official: "Schema",
     tab_instances: "Real Instances",
     tab_graph: "3D Graph",
     graph_totals: "Graph Totals",
     total_nodes_lbl: "Nodes",
     total_edges_lbl: "Relations",
-    view_3d: "3D View",
-    clean_view: "Clean View",
-    no_aff: "no Aff",
-    full_graph: "Full Graph",
     classes_filter: "Classes (hide / show)",
     individual_nodes: "Individual Nodes",
     restore: "Restore",
@@ -1385,30 +1406,17 @@ const I18N = {
     center: "Center",
     cypher_console: "Cypher Console",
     inspector: "Inspector",
-    canvas_hint: "Drag: orbit 3D • Scroll: zoom • Click node: inspect on the right",
-    cypher_dock_title: "Cypher Console (KuzuDB)",
+    canvas_hint: "Drag: orbit 3D • Scroll: zoom • Click node: inspect • Click background: clear selection",
+    cypher_dock_title: "Cypher Console",
     cypher_ready: "Ready — pick a preset query or write Cypher",
     cypher_running: "Running on KuzuDB...",
     cypher_offline: "Server offline — run: uv run python -m src.api.server",
     hide: "Hide",
     run: "Run",
-    filter_3d: "Filter 3D graph",
+    filter_3d: "Filter / highlight graph",
     clear_filter: "Clear filter",
     cypher_empty: "Click a preset query on the left or press <strong>Ctrl + Enter</strong> to query KuzuDB live.",
     no_results: "No rows returned.",
-    schema_diagram: "Diagram (19 Classes)",
-    schema_matrix: "Traceability Matrix",
-    schema_apis: "Authoritative APIs",
-    all: "All",
-    single_source_rule: "Single authoritative API per class",
-    focus_selected_rels: "Focus selected class relations",
-    search_matrix: "Search class, attribute, or JSON path...",
-    col_class: "Class (KuzuDB Table)",
-    col_attr: "Attribute",
-    col_type: "Type",
-    col_source: "Single Source",
-    col_path: "Official API Path",
-    col_notes: "Notes",
     node_properties: "Node Properties",
     source_lbl: "Source",
     hide_node: "Hide node",
@@ -1420,13 +1428,93 @@ const I18N = {
     nodes_word: "nodes",
     edges_word: "edges",
     rows_word: "row(s)",
-    attrs_word: "attributes",
-    class_schema: "Class Schema",
-    typed_rel: "Typed Relation",
-    signature: "Signature",
-    api_origin: "API Origin",
+    classes_word: "classes",
+    relations_word: "relations",
+    instances_word: "instances",
+    persons_word: "persons",
+    domains_hal_word: "HAL domains",
+    orgs_ror_word: "ROR orgs",
+    class_fallback: "Class",
+    schema_tag: "SCHEMA",
+    real_tag: "REAL",
+    attrs_provenance: "Attributes & Provenance",
     relations: "Relations",
-    official_docs: "Official documentation ↗"
+    cypher_query_lbl: "Cypher Query",
+    clear_to_return: "click \"Clear filter\" to return",
+    showing_prefix: "Showing 80 of",
+    use_search_above: "use search above",
+    switch_to_light: "Switch to light mode",
+    switch_to_dark: "Switch to dark mode",
+    chip_hal: "Base + Domains",
+    chip_orcid: "Person / ID",
+    chip_oalex: "Call for Project + PI",
+    chip_oaire: "Project",
+    chip_ror: "Organizations",
+    chip_scanr: "Patents/SIREN"
+  },
+  ar: {
+    workspace: "تصفح الصفحات",
+    tab_graph_full: "رسم بياني ثلاثي الأبعاد",
+    tab_official: "المخطط",
+    tab_instances: "البيانات الفعلية",
+    tab_graph: "رسم بياني ثلاثي الأبعاد",
+    graph_totals: "إحصائيات الرسم البياني",
+    total_nodes_lbl: "العُقَد",
+    total_edges_lbl: "العلاقات",
+    classes_filter: "الفئات (إخفاء / إظهار)",
+    individual_nodes: "عُقَد فردية",
+    restore: "استعادة",
+    search_node: "ابحث عن عقدة + Enter...",
+    filter_node: "تصفية عقدة فردية...",
+    labels_3d: "تسميات 3D",
+    center: "توسيط",
+    cypher_console: "وحدة تحكم Cypher",
+    inspector: "الفاحص",
+    canvas_hint: "اسحب: تدوير 3D • التمرير: تكبير • انقر على عقدة: فحص • انقر في الخلفية: إلغاء التحديد",
+    cypher_dock_title: "وحدة تحكم Cypher",
+    cypher_ready: "جاهز — اختر استعلاماً جاهزاً أو اكتب Cypher",
+    cypher_running: "جارٍ التنفيذ في KuzuDB...",
+    cypher_offline: "الخادم غير متصل — شغّل: uv run python -m src.api.server",
+    hide: "إخفاء",
+    run: "تنفيذ",
+    filter_3d: "تصفية / تمييز الرسم البياني",
+    clear_filter: "مسح التصفية",
+    cypher_empty: "انقر على استعلام جاهز أو اضغط <strong>Ctrl + Enter</strong> للاستعلام من KuzuDB مباشرة.",
+    no_results: "لم يتم إرجاع أي نتائج.",
+    node_properties: "خصائص العقدة",
+    source_lbl: "المصدر",
+    hide_node: "إخفاء العقدة",
+    show_node: "إظهار العقدة",
+    isolate_1hop: "عزل الجيران",
+    kuzu_attrs: "الخصائص في KuzuDB",
+    connections: "الاتصالات",
+    click_node_hint: "انقر على أي عقدة في الرسم البياني ثلاثي الأبعاد لفحص خصائصها.",
+    nodes_word: "عقدة",
+    edges_word: "علاقة",
+    rows_word: "صف",
+    classes_word: "فئة",
+    relations_word: "علاقة",
+    instances_word: "عنصر",
+    persons_word: "باحث",
+    domains_hal_word: "مجال HAL",
+    orgs_ror_word: "مؤسسة ROR",
+    class_fallback: "فئة",
+    schema_tag: "المخطط",
+    real_tag: "فعلي",
+    attrs_provenance: "الخصائص والمصدر",
+    relations: "العلاقات",
+    cypher_query_lbl: "استعلام Cypher",
+    clear_to_return: "انقر «مسح التصفية» للعودة",
+    showing_prefix: "عرض 80 من",
+    use_search_above: "استخدم البحث أعلاه",
+    switch_to_light: "التبديل إلى الوضع الفاتح",
+    switch_to_dark: "التبديل إلى الوضع الداكن",
+    chip_hal: "الأساس + المجالات",
+    chip_orcid: "الباحث / المعرّف",
+    chip_oalex: "دعوة المشروع + المنسّق",
+    chip_oaire: "المشروع",
+    chip_ror: "المؤسسات",
+    chip_scanr: "براءات/SIREN"
   }
 };
 
@@ -1437,11 +1525,13 @@ const t = (key) => (I18N[currentLang] && I18N[currentLang][key]) || I18N.pt[key]
 function presetTitle(p) {
   if (currentLang === "fr" && p.title_fr) return p.title_fr;
   if (currentLang === "en" && p.title_en) return p.title_en;
+  if (currentLang === "ar" && p.title_ar) return p.title_ar;
   return p.title;
 }
 function presetDesc(p) {
   if (currentLang === "fr" && p.desc_fr) return p.desc_fr;
   if (currentLang === "en" && p.desc_en) return p.desc_en;
+  if (currentLang === "ar" && p.desc_ar) return p.desc_ar;
   return p.desc;
 }
 
@@ -1449,6 +1539,7 @@ function applyLanguage(lang) {
   currentLang = lang;
   localStorage.setItem("hybrid_rkg_lang", lang);
   document.documentElement.lang = lang === "pt" ? "pt-BR" : lang;
+  document.body.classList.toggle("rtl-text", lang === "ar");
   document.querySelectorAll("#langSwitcher [data-lang]").forEach(b =>
     b.classList.toggle("active", b.dataset.lang === lang)
   );
@@ -1460,6 +1551,8 @@ function applyLanguage(lang) {
   document.getElementById("searchInput").placeholder = t("search_node");
   document.getElementById("listSearch").placeholder = t("filter_node");
   document.getElementById("toggleLabelsBtn").textContent = `${t("labels_3d")}: ${show3DLabels ? "ON" : "OFF"}`;
+  const themeBtn = document.getElementById("themeToggleBtn");
+  if (themeBtn) themeBtn.title = isLightMode() ? t("switch_to_dark") : t("switch_to_light");
   const st = document.getElementById("cypherStatus");
   if (!st.classList.contains("ok") && !st.classList.contains("err")) {
     st.textContent = t("cypher_ready");
@@ -1468,7 +1561,11 @@ function applyLanguage(lang) {
   const sp = document.getElementById("statsPill");
   if (sp) sp.textContent = `${data.nodes.length} ${t("nodes_word")} · ${data.links.length} ${t("edges_word")}`;
   renderPresetButtons();
+  renderNodesChecklist();
   renderInspector();
+  if (activeWorkspace !== "wsGraph") {
+    renderUnifiedDiagram(false);
+  }
 }
 
 document.querySelectorAll("#langSwitcher [data-lang]").forEach(btn => {
@@ -1773,7 +1870,7 @@ function renderNodesChecklist() {
     `;
   }).join("");
   const extra = filtered.length > 80
-    ? `<div style="padding:6px 8px;font-size:10.5px;color:var(--text-muted);">Mostrando 80 de ${filtered.length} — use a busca acima</div>`
+    ? `<div style="padding:6px 8px;font-size:10.5px;color:var(--text-muted);">${t("showing_prefix")} ${filtered.length} — ${t("use_search_above")}</div>`
     : "";
   el.innerHTML = rowsHtml + extra;
 }
@@ -2232,8 +2329,8 @@ function renderDiagramInspector() {
   const rels = data.edges.filter(e => e.from === node.id || e.to === node.id);
   dInspector.innerHTML = `
     <div class="insp-top">
-      <span>${node.classLabel || "Classe"}</span>
-      <span class="count-tag">${activeWorkspace === "wsOfficial" ? "ESQUEMA" : "REAL"}</span>
+      <span>${node.classLabel || t("class_fallback")}</span>
+      <span class="count-tag">${activeWorkspace === "wsOfficial" ? t("schema_tag") : t("real_tag")}</span>
     </div>
     <div class="insp-hero">
       <div class="insp-class">${node.id}</div>
@@ -2241,7 +2338,7 @@ function renderDiagramInspector() {
       <div style="font-size:12px;color:var(--text-secondary);margin-top:6px;line-height:1.45;">${node.desc || ""}</div>
     </div>
     <div class="insp-scroll">
-      <div class="sec-label">Atributos &amp; Proveniência (${node.attrs.length})</div>
+      <div class="sec-label">${t("attrs_provenance")} (${node.attrs.length})</div>
       <div class="kv-list">
         ${node.attrs.map(a => `
           <div class="kv-row">
@@ -2254,7 +2351,7 @@ function renderDiagramInspector() {
           </div>
         `).join("")}
       </div>
-      <div class="sec-label">Relações (${rels.length})</div>
+      <div class="sec-label">${t("relations")} (${rels.length})</div>
       ${rels.map(r => `
         <div class="edge-card" onclick="selectDiagramNode('${r.from === node.id ? r.to : r.from}')">
           <span class="rel-code">${r.from === node.id ? "→" : "←"} [:${r.label}] ${r.from === node.id ? r.to : r.from}</span>
@@ -2288,13 +2385,13 @@ function renderUnifiedDiagram(resetView = false) {
 
   const pill = document.getElementById("diagramSummaryPill");
   if (activeWorkspace === "wsOfficial") {
-    pill.textContent = `${data.nodes.length} classes · ${data.edges.length} relações · HAL-First + Call for Project`;
+    pill.textContent = `${data.nodes.length} ${t("classes_word")} · ${data.edges.length} ${t("relations_word")} · HAL-First + Call for Project`;
   } else if (data.isDynamicCypher) {
-    pill.textContent = `Consulta Cypher: ${data.nodes.length} instâncias · ${data.edges.length} relações (clique "Limpar filtro" para voltar)`;
+    pill.textContent = `${t("cypher_query_lbl")}: ${data.nodes.length} ${t("instances_word")} · ${data.edges.length} ${t("relations_word")} (${t("clear_to_return")})`;
   } else if (data.summary) {
     const s = data.summary;
-    const pubNote = s.publications < s.publications_total ? `${s.publications}/${s.publications_total} pubs (foco Joelle & PI)` : `${s.publications} pubs`;
-    pill.textContent = `${data.acronym}: ${s.authors} pessoas · ${pubNote} · ${s.domains} domínios HAL · ${s.organizations} orgs ROR`;
+    const pubNote = s.publications < s.publications_total ? `${s.publications}/${s.publications_total} pubs` : `${s.publications} pubs`;
+    pill.textContent = `${data.acronym}: ${s.authors} ${t("persons_word")} · ${pubNote} · ${s.domains} ${t("domains_hal_word")} · ${s.organizations} ${t("orgs_ror_word")}`;
   }
 
   const light = isLightMode();
@@ -2510,7 +2607,7 @@ function applyTheme(theme) {
   const btn = document.getElementById("themeToggleBtn");
   if (btn) {
     btn.textContent = light ? "☾" : "☀";
-    btn.title = light ? "Mudar para modo escuro" : "Mudar para modo claro";
+    btn.title = light ? t("switch_to_dark") : t("switch_to_light");
   }
   Graph.backgroundColor(light ? "#f4f5f7" : "#08090a");
   Graph.linkColor(Graph.linkColor());

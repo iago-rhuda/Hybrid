@@ -122,7 +122,7 @@ def build_toicar_database(
         export_all_svgs(conn, DEFAULT_EXPORTS_DIR)
         export_lightweight_instances_html(conn)
         export_toicar_only_lite_html(conn)
-        console.print(f"[bold cyan]Visualizador Unificado (3D + Oficial + Instâncias) gerado em:[/bold cyan] {viz_output}")
+        console.print(f"[bold cyan]Visualizador Unificado (3D + Esquema + Instâncias) gerado em:[/bold cyan] {viz_output}")
         console.print(f"[bold cyan]SVGs e HTMLs leves em inglês gerados em:[/bold cyan] {DEFAULT_EXPORTS_DIR}")
 
     return db, conn, {
@@ -214,13 +214,15 @@ def build_utc_mass_database(
     db_path: Path = DB_DIR,
     *,
     max_docs: int | None = None,
-    max_projects: int = 50,
+    max_projects: int | None = None,
     force_refresh: bool = False,
     recreate_db: bool = True,
     viz_output: Path | None = None,
 ) -> tuple[kuzu.Database, kuzu.Connection, dict]:
-    """Mass-ingestion UTC pipeline using cursorMark HAL pagination + OpenAIRE + ORCID v3.0 + ROR v2."""
-    console.rule(f"[bold cyan]1. Carga em Massa UTC (structId_i:93027, max_docs={max_docs or 'ALL'})")
+    """Mass-ingestion UTC pipeline using cursorMark HAL pagination + OpenAIRE + OpenAlex + ORCID v3.0 + ROR v2."""
+    console.rule(
+        f"[bold cyan]1. Carga em Massa UTC (structId_i:93027, max_docs={max_docs or 'ALL'}, max_projects={max_projects or 'ALL'})"
+    )
 
     bundle = GraphBundle()
     hal = HALAdapter()
@@ -229,19 +231,75 @@ def build_utc_mass_database(
     bundle.merge(hal_bundle)
 
     discovered = list(hal_bundle.metrics.get("discovered_projects") or [])
+    target_refs = discovered if max_projects is None else discovered[:max_projects]
     console.print(
         f"[yellow]HALAdapter (UTC)[/yellow]: [bold green]{len(hal_raw.get('docs') or [])}[/bold green]/{hal_raw.get('numFound', 0)} docs, "
-        f"[bold]{len(discovered)}[/bold] projetos ANR/EU descobertos."
+        f"[bold]{len(discovered)}[/bold] projetos ANR/EU descobertos (enriquecendo {len(target_refs)})."
     )
 
-    # Enrich discovered ANR/EU projects via OpenAIRE (bounded by max_projects if set)
+    # Enrich discovered ANR/EU projects via OpenAIRE (Project) + OpenAlex (CallForProject + lead_investigator)
     openaire = OpenAIREAdapter()
-    for pref in discovered[:max_projects]:
+    openalex = OpenAlexAdapter()
+    oalex_matched = 0
+    project_leaders: dict[str, set[str]] = {}
+    for pref in target_refs:
         try:
             oaire_raw = openaire.fetch(pref, force_refresh=force_refresh)
             bundle.merge(openaire.to_graph_bundle(oaire_raw, anr_code=pref, default_acronym=pref))
         except Exception:
-            continue
+            pass
+        try:
+            oalex_raw = openalex.fetch_by_funder_award_id(pref, force_refresh=force_refresh)
+            if oalex_raw and oalex_raw.get("award"):
+                oalex_matched += 1
+                award_id = str(oalex_raw.get("awardId") or pref)
+                oalex_bundle = openalex.to_graph_bundle(
+                    oalex_raw,
+                    anr_code=pref,
+                    award_id=award_id,
+                    default_acronym=pref,
+                    include_works=False,
+                )
+                bundle.merge(oalex_bundle)
+                leader_name = str(oalex_bundle.metrics.get("lead_investigator") or "").strip()
+                if leader_name:
+                    project_leaders.setdefault(f"project:{pref}", set()).add(leader_name.lower())
+        except Exception:
+            pass
+
+    # Promote matched OpenAlex lead_investigators to role="leader" + IS_RESPONSIBLE_FOR in HAL affiliations
+    if project_leaders:
+        from src.models import EdgeRecord
+
+        author_by_id = bundle.authors
+        pub_to_projs: dict[str, set[str]] = {}
+        for e in bundle.edges:
+            if e.rel_type == "HAS_RESEARCH_PRODUCT":
+                pub_to_projs.setdefault(e.to_id, set()).add(e.from_id)
+
+        aff_to_author: dict[str, str] = {}
+        aff_to_pub: dict[str, str] = {}
+        for e in bundle.edges:
+            if e.rel_type == "HOLDS_AFFILIATION":
+                aff_to_author[e.to_id] = e.from_id
+            elif e.rel_type == "RECORDED_FOR":
+                aff_to_pub[e.from_id] = e.to_id
+
+        for aff_id, aff in bundle.affiliations.items():
+            aid = aff_to_author.get(aff_id)
+            pid = aff_to_pub.get(aff_id)
+            if not aid or not pid or aid not in author_by_id:
+                continue
+            aname = author_by_id[aid].full_name.strip().lower()
+            for proj_id in pub_to_projs.get(pid, ()):
+                leaders = project_leaders.get(proj_id)
+                if leaders and any(aname == l or aname.split()[-1] == l.split()[-1] and aname.split()[0][:1] == l.split()[0][:1] for l in leaders):
+                    aff.role = "leader"
+                    bundle.edges.append(EdgeRecord("IS_RESPONSIBLE_FOR", aid, proj_id, source="OALEX"))
+
+    console.print(
+        f"[magenta]OpenAlexAdapter (UTC)[/magenta]: [bold]{oalex_matched}[/bold]/{len(target_refs)} projetos enriquecidos com CallForProject & PI."
+    )
 
     # Verify researcher ORCIDs via ORCID Public API v3.0
     orcid = ORCIDAdapter()
@@ -291,11 +349,20 @@ def main() -> None:
         default=None,
         help="Optional cap on HAL documents when running --scope utc (omit for ALL UTC docs).",
     )
+    parser.add_argument(
+        "--max-projects",
+        type=int,
+        default=None,
+        help="Optional cap on discovered ANR/EU projects enriched via OpenAIRE & OpenAlex (omit for ALL).",
+    )
     args = parser.parse_args()
 
     if args.scope == "utc":
         _db, conn, summary = build_utc_mass_database(
-            max_docs=args.max_docs, force_refresh=args.refresh, viz_output=DEFAULT_VIZ_PATH
+            max_docs=args.max_docs,
+            max_projects=args.max_projects,
+            force_refresh=args.refresh,
+            viz_output=DEFAULT_VIZ_PATH,
         )
         t_counts = Table(title="Resumo de Nós no KuzuDB — Carga em Massa UTC")
         t_counts.add_column("Tabela de Nó", style="bold")

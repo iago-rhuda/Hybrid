@@ -772,10 +772,19 @@ def build_combined_joelle_instances_layout(conn: kuzu.Connection) -> dict[str, A
         selected_pub_ids,
         key=lambda pid: (
             0 if "project:ANR-21-CE33-0012" in pub_to_projects.get(pid, set()) else 1,
+            0 if pub_to_projects.get(pid) else 1,
             -int(all_pubs[pid][1].get("publication_year") or 0),
             pid,
         ),
-    )
+    )[:24]
+    selected_pub_ids = set(sorted_pub_ids)
+    # In mass-scale UTC databases, scope initial projects/CFPs to the selected seed publications
+    if len(all_projects) > 6:
+        seed_proj_ids = {p for pid in selected_pub_ids for p in pub_to_projects.get(pid, set())}
+        if seed_proj_ids:
+            all_projects = {k: v for k, v in all_projects.items() if k in seed_proj_ids}
+            allowed_cfps = {a for a, b, _ in e_supports if b in seed_proj_ids}
+            all_cfps = {k: v for k, v in all_cfps.items() if k in allowed_cfps}
 
     # Containers for selected pubs
     sel_journals, sel_confs, sel_books = [], [], []
@@ -1113,12 +1122,16 @@ def build_combined_joelle_instances_layout(conn: kuzu.Connection) -> dict[str, A
     }
 
 
-def build_all_projects_instances(conn: kuzu.Connection) -> dict[str, Any]:
-    """Return Official Schema + unified 3-project linked view + per-project real instance layouts."""
+def build_all_projects_instances(conn: kuzu.Connection, max_projects_embed: int = 3) -> dict[str, Any]:
+    """Return Schema + unified linked view + up to `max_projects_embed` per-project instance layouts.
+
+    Scale protection: caps pre-embedded project layouts so mass UTC ingestion keeps `toicar_graph.html`
+    lightweight while the Cypher Console renders any matching subgraph dynamically on demand.
+    """
     projects = _fetch_nodes(conn, "Project")
     projects.sort(key=lambda p: (0 if p.get("reference") == "ANR-21-CE33-0012" else 1, str(p.get("acronym") or "")))
     by_project: list[dict[str, Any]] = [build_combined_joelle_instances_layout(conn)]
-    for p in projects:
+    for p in projects[:max_projects_embed]:
         ref = str(p.get("reference") or "")
         if ref:
             by_project.append(build_project_instances_layout(conn, ref))
