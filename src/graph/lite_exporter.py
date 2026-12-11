@@ -46,7 +46,7 @@ CLASS_DESC_EN: dict[str, str] = {
     "Project": "Funded research project (OpenAIRE search/projects + HAL anrProjectReference_s).",
     "Domain": "Official HAL Open Science scientific domain hierarchy (domain_s: level 0 <- level 1 <- level 2).",
     "PersonAffiliation": "Temporal contextual node connecting Person, Publication, and Organization with project role (leader | member).",
-    "Person": "Researcher / author identified in HAL Open Science.",
+    "Person": "Researcher / author identified in HAL Open Science and verified via ORCID Public API v3.0.",
 }
 
 _PT_REPLACEMENTS: tuple[tuple[str, str], ...] = (
@@ -124,7 +124,7 @@ header{height:48px;background:var(--panel);border-bottom:1px solid var(--border)
 .chip:hover{color:var(--text);border-color:var(--border-s)}
 .chip.active{color:var(--text);border-color:var(--accent);background:var(--accent-soft)}
 .badge{display:inline-block;padding:1px 6px;border-radius:4px;font-size:9.5px;font-weight:700;color:#fff;font-family:var(--mono)}
-.b-HAL{background:#ca8a04}.b-OALEX{background:#7c3aed}.b-OAIRE{background:#2563eb}.b-ROR{background:#ea580c}.b-SCANR{background:#16a34a}
+.b-HAL{background:#ca8a04}.b-ORCID{background:#65a30d}.b-OALEX{background:#7c3aed}.b-OAIRE{background:#2563eb}.b-ROR{background:#ea580c}.b-SCANR{background:#16a34a}
 .spacer{flex:1}
 .main{flex:1;display:flex;overflow:hidden;position:relative}
 .stage{flex:1;position:relative;overflow:hidden;background:radial-gradient(circle at 1px 1px,rgba(255,255,255,0.06) 1px,transparent 0) 0 0/24px 24px,var(--bg);cursor:grab}
@@ -174,6 +174,7 @@ svg{width:100%;height:100%;display:block;overflow:visible}
   <div id="projBar" style="display:flex;gap:6px;flex-wrap:wrap"></div>
   <div class="spacer"></div>
   <span class="chip" style="cursor:default"><span class="badge b-HAL">HAL</span> Base + Domains</span>
+  <span class="chip" style="cursor:default"><span class="badge b-ORCID">ORCID</span> Person / ID</span>
   <span class="chip" style="cursor:default"><span class="badge b-OALEX">OALEX</span> Call for Project</span>
   <span class="chip" style="cursor:default"><span class="badge b-OAIRE">OAIRE</span> Project</span>
   <span class="chip" style="cursor:default"><span class="badge b-ROR">ROR</span> Organizations</span>
@@ -202,7 +203,7 @@ svg{width:100%;height:100%;display:block;overflow:visible}
 
 <script>
 const DATA = __DIAGRAMS_JSON__;
-const SRC_COL = {HAL:"#ca8a04",OALEX:"#7c3aed",OAIRE:"#2563eb",ROR:"#ea580c",SCANR:"#16a34a"};
+const SRC_COL = {HAL:"#ca8a04",ORCID:"#65a30d",OALEX:"#7c3aed",OAIRE:"#2563eb",ROR:"#ea580c",SCANR:"#16a34a"};
 const svg = document.getElementById("svg"), vp = document.getElementById("vp"), wrap = document.getElementById("wrap");
 const eLayer = document.getElementById("edges"), nLayer = document.getElementById("nodes"), insp = document.getElementById("insp");
 let mode = "instances", projIdx = 0, selId = null, hovId = null;

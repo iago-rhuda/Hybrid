@@ -1,0 +1,7 @@
+# Core runtime dependencies (Python 3.11 - 3.13; KuzuDB tested on 0.11.3)
+kuzu>=0.11.0,<0.12.0
+httpx>=0.27.0
+rich>=13.7.0
+
+# Automated tests
+pytest>=8.0.0

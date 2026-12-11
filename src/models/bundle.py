@@ -43,6 +43,7 @@ class GraphBundle:
     domains: dict[str, ResearchDomain] = field(default_factory=dict)
     patents: dict[str, Patent] = field(default_factory=dict)
     ror_ids_to_resolve: set[str] = field(default_factory=set)
+    orcid_ids_to_resolve: set[str] = field(default_factory=set)
     edges: list[EdgeRecord] = field(default_factory=list)
     metrics: dict[str, Any] = field(default_factory=dict)
 
@@ -68,6 +69,7 @@ class GraphBundle:
                     target[key] = rec
 
         self.ror_ids_to_resolve.update(other.ror_ids_to_resolve)
+        self.orcid_ids_to_resolve.update(other.orcid_ids_to_resolve)
 
         seen_edges = {(e.rel_type, e.from_id, e.to_id) for e in self.edges}
         for edge in other.edges:

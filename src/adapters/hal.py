@@ -93,6 +93,7 @@ HAL_FIELDS = ",".join(
         "authFirstName_s",
         "authLastName_s",
         "authIdHal_s",
+        "authORCIDIdExt_s",
         "authIdHasStructure_fs",
         "authIdHasPrimaryStructure_fs",
         "structId_i",
@@ -174,7 +175,7 @@ class HALAdapter(BaseSourceAdapter):
         cache_name = f"hal_{anr_code}.json"
         if not force_refresh:
             cached = self.read_cache(cache_name)
-            if cached is not None and "structRorMap" in cached:
+            if cached is not None and "structRorMap" in cached and cached.get("hasOrcidField"):
                 return cached
 
         with self._http_client() as client:
@@ -229,6 +230,7 @@ class HALAdapter(BaseSourceAdapter):
             "numFound": (payload.get("response") or {}).get("numFound", 0),
             "docs": docs,
             "structRorMap": struct_ror_map,
+            "hasOrcidField": True,
         }
         self.write_cache(cache_name, result)
         return result
@@ -377,6 +379,11 @@ class HALAdapter(BaseSourceAdapter):
                 bundle.edges.append(
                     EdgeRecord("TARGETS_DOMAIN", "Project", project_id, "Domain", dom_id, {"source": self.source_code})
                 )
+
+            # Queue HAL ORCIDs for authoritative verification & enrichment by ORCIDAdapter
+            for raw_orcid in doc.get("authORCIDIdExt_s") or []:
+                if raw_orcid:
+                    bundle.orcid_ids_to_resolve.add(str(raw_orcid))
 
             # Per-author exact affiliations from HAL authIdHasStructure_fs (NEVER broadcast doc-level structs)
             author_structs = _parse_author_structures(doc.get("authIdHasStructure_fs"))

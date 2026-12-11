@@ -34,6 +34,7 @@ TARGET_PROJECTS: list[dict[str, str]] = [
 OPENAIRE_GRAPH_BASE = "https://api.openaire.eu/graph"
 OPENALEX_API_BASE = "https://api.openalex.org"
 ROR_API_V2_BASE = "https://api.ror.org/v2"
+ORCID_API_BASE = "https://pub.orcid.org/v3.0"
 
 # Polite User-Agent for academic APIs
 USER_AGENT = "HybridRKG-UTC/0.1 (mailto:research@utc.fr)"

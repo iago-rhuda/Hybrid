@@ -24,7 +24,7 @@
 <rect x="24" y="19" width="30" height="30" rx="7" fill="#e07a7a" />
 <text x="39" y="39" text-anchor="middle" fill="#16090a" font-size="16" font-weight="800">E</text>
 <text x="66" y="33" fill="#f7f8f8" font-size="16" font-weight="700">EdgeWatch — Real Instances Portfolio (ToICar + PRETIV + TAURUS)</text>
-<text x="66" y="51" fill="#8a8f98" font-size="11.5">3 Projects · 3 Call for Projects · 17 Research Products · 26 Persons · 17 ROR Organizations</text>
+<text x="66" y="51" fill="#8a8f98" font-size="11.5">3 Projects · 3 Call for Projects · 17 Research Products · 26 Persons · 22 ROR Organizations</text>
 <rect x="1488" y="23" width="80" height="22" rx="11" fill="#16171a" stroke="rgba(255,255,255,0.1)" />
 <rect x="1493" y="27" width="34" height="14" rx="4" fill="#16a34a" />
 <text x="1510" y="37" text-anchor="middle" fill="#fff" font-size="8" font-weight="700">SCANR</text>
@@ -41,10 +41,14 @@
 <rect x="1182" y="27" width="34" height="14" rx="4" fill="#7c3aed" />
 <text x="1199" y="37" text-anchor="middle" fill="#fff" font-size="8" font-weight="700">OALEX</text>
 <text x="1221" y="37.5" fill="#cbd5e1" font-size="10.5">OpenAlex</text>
-<rect x="1102" y="23" width="67" height="22" rx="11" fill="#16171a" stroke="rgba(255,255,255,0.1)" />
-<rect x="1107" y="27" width="34" height="14" rx="4" fill="#ca8a04" />
-<text x="1124" y="37" text-anchor="middle" fill="#fff" font-size="8" font-weight="700">HAL</text>
-<text x="1146" y="37.5" fill="#cbd5e1" font-size="10.5">HAL</text>
+<rect x="1089" y="23" width="80" height="22" rx="11" fill="#16171a" stroke="rgba(255,255,255,0.1)" />
+<rect x="1094" y="27" width="34" height="14" rx="4" fill="#65a30d" />
+<text x="1111" y="37" text-anchor="middle" fill="#fff" font-size="8" font-weight="700">ORCID</text>
+<text x="1133" y="37.5" fill="#cbd5e1" font-size="10.5">ORCID</text>
+<rect x="1014" y="23" width="67" height="22" rx="11" fill="#16171a" stroke="rgba(255,255,255,0.1)" />
+<rect x="1019" y="27" width="34" height="14" rx="4" fill="#ca8a04" />
+<text x="1036" y="37" text-anchor="middle" fill="#fff" font-size="8" font-weight="700">HAL</text>
+<text x="1058" y="37.5" fill="#cbd5e1" font-size="10.5">HAL</text>
 <rect x="24" y="88" width="1552" height="620" rx="12" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.08)" stroke-width="1" />
 <rect x="38" y="99" width="4" height="14" rx="2" fill="#e07a7a" />
 <text x="50" y="110" fill="#e2e8f0" font-size="11" font-weight="700" letter-spacing="0.06em">1. FUNDED PROJECTS: ANR -&gt; CALL FOR PROJECT -&gt; PROJECT -&gt; RESEARCH PRODUCTS</text>
@@ -283,14 +287,14 @@
 <rect x="44" y="940" width="290" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
 <text x="55" y="954" fill="#f59e0b" font-size="9" font-weight="700" letter-spacing="0.05em">PERSON (AUTHOR)</text>
 <text x="55" y="968" fill="#f7f8f8" font-size="11.5" font-weight="700">Philippe Xu</text>
-<rect x="54" y="981" width="34" height="13" rx="3" fill="#ca8a04" />
-<text x="71" y="990.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
-<text x="94" y="991" fill="#94a3b8" font-size="9.8" font-weight="600">idHal:</text>
-<text x="126.5" y="991" fill="#e2e8f0" font-size="9.8">xuphilip</text>
+<rect x="54" y="981" width="34" height="13" rx="3" fill="#65a30d" />
+<text x="71" y="990.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ORCID</text>
+<text x="94" y="991" fill="#94a3b8" font-size="9.8" font-weight="600">orcidId:</text>
+<text x="137.9" y="991" fill="#e2e8f0" font-size="9.8">0000-0001-7397-4808</text>
 <rect x="54" y="999" width="34" height="13" rx="3" fill="#ca8a04" />
 <text x="71" y="1008.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
-<text x="94" y="1009" fill="#94a3b8" font-size="9.8" font-weight="600">utcPrimary:</text>
-<text x="155.0" y="1009" fill="#e2e8f0" font-size="9.8">True</text>
+<text x="94" y="1009" fill="#94a3b8" font-size="9.8" font-weight="600">idHal:</text>
+<text x="126.5" y="1009" fill="#e2e8f0" font-size="9.8">xuphilip</text>
 <rect x="54" y="1017" width="34" height="13" rx="3" fill="#ea580c" />
 <text x="71" y="1026.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
 <text x="94" y="1027" fill="#94a3b8" font-size="9.8" font-weight="600">hasMember:</text>
@@ -328,14 +332,14 @@
 <rect x="352" y="940" width="290" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
 <text x="363" y="954" fill="#f59e0b" font-size="9" font-weight="700" letter-spacing="0.05em">PERSON (AUTHOR)</text>
 <text x="363" y="968" fill="#f7f8f8" font-size="11.5" font-weight="700">Philippe Bonnifait</text>
-<rect x="362" y="981" width="34" height="13" rx="3" fill="#ca8a04" />
-<text x="379" y="990.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
-<text x="402" y="991" fill="#94a3b8" font-size="9.8" font-weight="600">idHal:</text>
-<text x="434.5" y="991" fill="#e2e8f0" font-size="9.8">philippe-bonnifait</text>
+<rect x="362" y="981" width="34" height="13" rx="3" fill="#65a30d" />
+<text x="379" y="990.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ORCID</text>
+<text x="402" y="991" fill="#94a3b8" font-size="9.8" font-weight="600">orcidId:</text>
+<text x="445.9" y="991" fill="#e2e8f0" font-size="9.8">0000-0002-5842-1399</text>
 <rect x="362" y="999" width="34" height="13" rx="3" fill="#ca8a04" />
 <text x="379" y="1008.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
-<text x="402" y="1009" fill="#94a3b8" font-size="9.8" font-weight="600">utcPrimary:</text>
-<text x="463.0" y="1009" fill="#e2e8f0" font-size="9.8">True</text>
+<text x="402" y="1009" fill="#94a3b8" font-size="9.8" font-weight="600">idHal:</text>
+<text x="434.5" y="1009" fill="#e2e8f0" font-size="9.8">philippe-bonnifait</text>
 <rect x="362" y="1017" width="34" height="13" rx="3" fill="#ea580c" />
 <text x="379" y="1026.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
 <text x="402" y="1027" fill="#94a3b8" font-size="9.8" font-weight="600">hasMember:</text>
@@ -369,14 +373,14 @@
 <rect x="660" y="940" width="290" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
 <text x="671" y="954" fill="#e07a7a" font-size="9" font-weight="700" letter-spacing="0.05em">PERSON (AUTHOR)</text>
 <text x="671" y="968" fill="#f7f8f8" font-size="11.5" font-weight="700">Franck Davoine</text>
-<rect x="670" y="981" width="34" height="13" rx="3" fill="#ca8a04" />
-<text x="687" y="990.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
-<text x="710" y="991" fill="#94a3b8" font-size="9.8" font-weight="600">idHal:</text>
-<text x="742.5" y="991" fill="#e2e8f0" font-size="9.8">franck-davoine</text>
+<rect x="670" y="981" width="34" height="13" rx="3" fill="#65a30d" />
+<text x="687" y="990.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ORCID</text>
+<text x="710" y="991" fill="#94a3b8" font-size="9.8" font-weight="600">orcidId:</text>
+<text x="753.9" y="991" fill="#e2e8f0" font-size="9.8">0000-0002-8587-6997</text>
 <rect x="670" y="999" width="34" height="13" rx="3" fill="#ca8a04" />
 <text x="687" y="1008.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
-<text x="710" y="1009" fill="#94a3b8" font-size="9.8" font-weight="600">utcPrimary:</text>
-<text x="771.0" y="1009" fill="#e2e8f0" font-size="9.8">True</text>
+<text x="710" y="1009" fill="#94a3b8" font-size="9.8" font-weight="600">idHal:</text>
+<text x="742.5" y="1009" fill="#e2e8f0" font-size="9.8">franck-davoine</text>
 <rect x="670" y="1017" width="34" height="13" rx="3" fill="#ea580c" />
 <text x="687" y="1026.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
 <text x="710" y="1027" fill="#94a3b8" font-size="9.8" font-weight="600">hasMember:</text>
@@ -410,14 +414,14 @@
 <rect x="968" y="940" width="290" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
 <text x="979" y="954" fill="#e07a7a" font-size="9" font-weight="700" letter-spacing="0.05em">PERSON (AUTHOR)</text>
 <text x="979" y="968" fill="#f7f8f8" font-size="11.5" font-weight="700">Joelle Al Hage</text>
-<rect x="978" y="981" width="34" height="13" rx="3" fill="#ca8a04" />
-<text x="995" y="990.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
-<text x="1018" y="991" fill="#94a3b8" font-size="9.8" font-weight="600">idHal:</text>
-<text x="1050.5" y="991" fill="#e2e8f0" font-size="9.8">joelleal-hage</text>
+<rect x="978" y="981" width="34" height="13" rx="3" fill="#65a30d" />
+<text x="995" y="990.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ORCID</text>
+<text x="1018" y="991" fill="#94a3b8" font-size="9.8" font-weight="600">orcidId:</text>
+<text x="1061.9" y="991" fill="#e2e8f0" font-size="9.8">0000-0002-1958-1592</text>
 <rect x="978" y="999" width="34" height="13" rx="3" fill="#ca8a04" />
 <text x="995" y="1008.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
-<text x="1018" y="1009" fill="#94a3b8" font-size="9.8" font-weight="600">utcPrimary:</text>
-<text x="1079.0" y="1009" fill="#e2e8f0" font-size="9.8">True</text>
+<text x="1018" y="1009" fill="#94a3b8" font-size="9.8" font-weight="600">idHal:</text>
+<text x="1050.5" y="1009" fill="#e2e8f0" font-size="9.8">joelleal-hage</text>
 <rect x="978" y="1017" width="34" height="13" rx="3" fill="#ea580c" />
 <text x="995" y="1026.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
 <text x="1018" y="1027" fill="#94a3b8" font-size="9.8" font-weight="600">hasMember:</text>
@@ -451,14 +455,14 @@
 <rect x="1276" y="940" width="290" height="34" rx="9" fill="rgba(255,255,255,0.035)" />
 <text x="1287" y="954" fill="#14b8a6" font-size="9" font-weight="700" letter-spacing="0.05em">PERSON (AUTHOR)</text>
 <text x="1287" y="968" fill="#f7f8f8" font-size="11.5" font-weight="700">Alexandre Chapoutot</text>
-<rect x="1286" y="981" width="34" height="13" rx="3" fill="#ca8a04" />
-<text x="1303" y="990.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
-<text x="1326" y="991" fill="#94a3b8" font-size="9.8" font-weight="600">idHal:</text>
-<text x="1358.5" y="991" fill="#e2e8f0" font-size="9.8">xuphilip</text>
+<rect x="1286" y="981" width="34" height="13" rx="3" fill="#65a30d" />
+<text x="1303" y="990.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ORCID</text>
+<text x="1326" y="991" fill="#94a3b8" font-size="9.8" font-weight="600">orcidId:</text>
+<text x="1369.9" y="991" fill="#e2e8f0" font-size="9.8">0000-0002-7230-0710</text>
 <rect x="1286" y="999" width="34" height="13" rx="3" fill="#ca8a04" />
 <text x="1303" y="1008.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
-<text x="1326" y="1009" fill="#94a3b8" font-size="9.8" font-weight="600">utcPrimary:</text>
-<text x="1387.0" y="1009" fill="#e2e8f0" font-size="9.8">False</text>
+<text x="1326" y="1009" fill="#94a3b8" font-size="9.8" font-weight="600">idHal:</text>
+<text x="1358.5" y="1009" fill="#e2e8f0" font-size="9.8">xuphilip</text>
 <rect x="1286" y="1017" width="34" height="13" rx="3" fill="#ea580c" />
 <text x="1303" y="1026.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
 <text x="1326" y="1027" fill="#94a3b8" font-size="9.8" font-weight="600">hasMember:</text>

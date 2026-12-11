@@ -223,12 +223,12 @@ OFFICIAL_SCHEMA: dict[str, Any] = {
         },
         {
             "id": "Person", "label": "Person (Author)", "x": 1220, "y": 655, "w": 260, "h": 148, "stroke": "#14b8a6",
-            "desc": "Pesquisador / autor identificado no HAL Open Science.",
+            "desc": "Pesquisador / autor identificado no HAL Open Science e verificado via ORCID Public API v3.0.",
             "attrs": [
+                {"k": "orcidId", "v": "STRING", "src": "ORCID", "api": "/v3.0/{orcid}/person"},
                 {"k": "idHal", "v": "STRING", "src": "HAL", "api": "authIdHal_s"},
                 {"k": "fullName", "v": "STRING", "src": "HAL", "api": "authFullName_s"},
-                {"k": "firstName / lastName", "v": "STRING", "src": "HAL", "api": "authFirstName_s / authLastName_s"},
-                {"k": "orcidId", "v": "STRING", "src": "HAL", "api": "authORCIDIdExt_s"},
+                {"k": "firstName / lastName", "v": "STRING", "src": "ORCID", "api": "/v3.0/{orcid}/person -> name"},
                 {"k": "isUtcPrimary", "v": "BOOL", "src": "HAL", "api": "structId_i == 93027 (UTC)"},
             ],
         },
@@ -600,6 +600,7 @@ def build_project_instances_layout(
             aut["id"], "Person / Author", f"Person: {aut.get('full_name')}", 1475, y_aut, 260, TABLE_STYLE["Author"],
             [
                 {"k": "fullName", "v": str(aut.get("full_name")), "src": "HAL", "api": "authFullName_s"},
+                {"k": "orcidId", "v": str(aut.get("orcid_id") or "—"), "src": "ORCID" if aut.get("orcid_id") else "HAL", "api": "/v3.0/{orcid}/person"},
                 {"k": "idHal", "v": str(aut.get("id_hal") or "—"), "src": "HAL", "api": "authIdHal_s"},
                 {"k": "utcScope", "v": str(aut.get("is_utc_primary")), "src": "HAL", "api": "structId_i == 93027"},
             ],
@@ -985,9 +986,9 @@ def build_combined_joelle_instances_layout(conn: kuzu.Connection) -> dict[str, A
             aut["id"], "Person / Author", f"Person: {aut.get('full_name')}", 1520, y_aut, 265, TABLE_STYLE["Author"],
             [
                 {"k": "fullName", "v": str(aut.get("full_name")), "src": "HAL", "api": "authFullName_s"},
+                {"k": "orcidId", "v": str(aut.get("orcid_id") or "—"), "src": "ORCID" if aut.get("orcid_id") else "HAL", "api": "/v3.0/{orcid}/person"},
                 {"k": "idHal", "v": str(aut.get("id_hal") or "—"), "src": "HAL", "api": "authIdHal_s"},
-                {"k": "projects", "v": ", ".join(projs_for_aut) or "—", "src": "HAL", "api": "PARTICIPATED_AT"},
-                {"k": "utcScope", "v": str(aut.get("is_utc_primary")), "src": "HAL", "api": "structId_i == 93027"},
+                {"k": "projects", "v": ", ".join(projs_for_aut) or "—", "src": "HAL", "api": "HAS_PARTICIPANT"},
             ],
         )
         y_aut += 145

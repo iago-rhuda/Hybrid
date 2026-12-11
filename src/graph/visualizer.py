@@ -913,6 +913,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       font-family: var(--font-mono);
     }
     .badge-HAL   { background: #ca8a04; }
+    .badge-ORCID { background: #65a30d; }
     .badge-OAIRE { background: #2563eb; }
     .badge-OALEX { background: #7c3aed; }
     .badge-ROR   { background: #d97706; }
@@ -1057,6 +1058,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       <div class="schema-subbar">
         <div class="proj-bar" id="instanceProjBar"></div>
         <span class="src-chip" style="cursor:default;"><span class="badge-src badge-HAL">HAL</span> Base + Domínios</span>
+        <span class="src-chip" style="cursor:default;"><span class="badge-src badge-ORCID">ORCID</span> Person / ID</span>
         <span class="src-chip" style="cursor:default;"><span class="badge-src badge-OALEX">OALEX</span> Call for Project + PI</span>
         <span class="src-chip" style="cursor:default;"><span class="badge-src badge-OAIRE">OAIRE</span> Project</span>
         <span class="src-chip" style="cursor:default;"><span class="badge-src badge-ROR">ROR</span> Organizações</span>
@@ -1976,7 +1978,7 @@ document.getElementById("searchInput").addEventListener("keydown", (e) => {
 document.getElementById("listSearch").addEventListener("input", renderNodesChecklist);
 
 // ==================== WORKSPACE SWITCHER & UNIFIED OFFICIAL / INSTANCES VIEWER ====================
-const SRC_COLOR = { HAL: "#ca8a04", OALEX: "#7c3aed", OAIRE: "#2563eb", ROR: "#ea580c", SCANR: "#16a34a" };
+const SRC_COLOR = { HAL: "#ca8a04", ORCID: "#65a30d", OALEX: "#7c3aed", OAIRE: "#2563eb", ROR: "#ea580c", SCANR: "#16a34a" };
 const dSvg = document.getElementById("diagramSvg");
 const dViewport = document.getElementById("diagramViewport");
 const dWrap = document.getElementById("diagramCanvasWrap");

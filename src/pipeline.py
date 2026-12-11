@@ -15,7 +15,7 @@ import kuzu
 from rich.console import Console
 from rich.table import Table
 
-from src.adapters import HALAdapter, OpenAIREAdapter, OpenAlexAdapter, RORAdapter
+from src.adapters import HALAdapter, OpenAIREAdapter, OpenAlexAdapter, ORCIDAdapter, RORAdapter
 from src.config import DB_DIR, ROOT_DIR, TARGET_PROJECTS
 from src.graph.lite_exporter import export_lightweight_instances_html, export_toicar_only_lite_html
 from src.graph.loader import load_bundle_into_kuzu
@@ -88,7 +88,15 @@ def build_toicar_database(
             f"leader=[bold yellow]{leader_name or 'N/A'}[/bold yellow]"
         )
 
-    # Adapter 4: ROR v2 (Sole authoritative source for University, Laboratory, FundingAgency, Company)
+    # Adapter 4: ORCID Public API v3.0 (Authoritative researcher ORCID identity & employments)
+    orcid = ORCIDAdapter()
+    orcid.enrich_bundle(bundle, force_refresh=force_refresh)
+    console.print(
+        f"[green]ORCIDAdapter[/green]: "
+        f"{bundle.metrics.get('orcid_matched_authors', 0)}/{bundle.metrics.get('orcid_profiles', 0)} pesquisadores verificados no ORCID v3.0."
+    )
+
+    # Adapter 5: ROR v2 (Sole authoritative source for University, Laboratory, FundingAgency, Company)
     ror = RORAdapter()
     ror.enrich_bundle(bundle, force_refresh=force_refresh)
     console.print(

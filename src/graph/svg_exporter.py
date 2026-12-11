@@ -19,6 +19,7 @@ DEFAULT_EXPORTS_DIR = ROOT_DIR / "docs" / "exports"
 
 SRC_COLOR: dict[str, str] = {
     "HAL": "#ca8a04",
+    "ORCID": "#65a30d",
     "OALEX": "#7c3aed",
     "OAIRE": "#2563eb",
     "ROR": "#ea580c",
@@ -63,7 +64,7 @@ def _svg_open(w: int, h: int, title: str, subtitle: str) -> list[str]:
         f'<text x="66" y="51" fill="#8a8f98" font-size="11.5">{escape(subtitle)}</text>',
     ]
     # Source legend top-right
-    legend = [("HAL", "HAL"), ("OALEX", "OpenAlex"), ("OAIRE", "OpenAIRE"), ("ROR", "ROR v2"), ("SCANR", "scanR")]
+    legend = [("HAL", "HAL"), ("ORCID", "ORCID"), ("OALEX", "OpenAlex"), ("OAIRE", "OpenAIRE"), ("ROR", "ROR v2"), ("SCANR", "scanR")]
     lx = w - 24
     for code, lbl in reversed(legend):
         pw = int(len(lbl) * 6.5 + 48)
@@ -427,8 +428,8 @@ def render_toicar_clean_svg(conn: kuzu.Connection) -> str:
             parts, ax, 912, col_w, 130, class_tag="Person (Author)", title=aut.get("full_name", ""),
             stroke="#e07a7a" if role == "leader" else "#14b8a6",
             rows=[
+                ("ORCID" if aut.get("orcid_id") else "HAL", "orcidId", aut.get("orcid_id") or "—"),
                 ("HAL", "idHal", aut.get("id_hal") or "—"),
-                ("HAL", "utcPrimary", str(aut.get("is_utc_primary", False))),
                 ("ROR", "hasMember", f"<- {', '.join(org_acrs) or '—'}"),
                 ("HAL", "domain", "hasResearchDomain -> HAL"),
             ],
@@ -624,8 +625,8 @@ def render_all_projects_clean_svg(conn: kuzu.Connection) -> str:
             parts, ax, 940, rc_w, 130, class_tag="Person (Author)", title=aut.get("full_name", ""),
             stroke="#f59e0b" if is_bridge else ("#e07a7a" if has_leader else "#14b8a6"),
             rows=[
+                ("ORCID" if aut.get("orcid_id") else "HAL", "orcidId", aut.get("orcid_id") or "—"),
                 ("HAL", "idHal", aut.get("id_hal") or "—"),
-                ("HAL", "utcPrimary", str(aut.get("is_utc_primary", False))),
                 ("ROR", "hasMember", "<- ROR Organization"),
                 ("HAL", "domain", "hasResearchDomain -> HAL"),
             ],

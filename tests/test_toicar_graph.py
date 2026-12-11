@@ -115,3 +115,13 @@ def test_toicar_end_to_end_graph(tmp_path: Path) -> None:
     assert has_part["row_count"] >= 39, f"Expected >=39 HAS_PARTICIPANT edges, got {has_part['row_count']}"
     awards_call = execute_cypher(conn, "MATCH (f:FundingAgency)-[:AWARDS]->(c:CallForProject) RETURN f.name, c.reference")
     assert awards_call["row_count"] == 3, f"Expected 3 FundingAgency -[:AWARDS]-> CallForProject edges, got {awards_call['row_count']}"
+
+    # 12. Verify ORCID Public API v3.0 enrichment (verified ORCIDs on Authors, single-source='ORCID')
+    orcid_res = execute_cypher(
+        conn, "MATCH (a:Author) WHERE a.orcid_id <> '' RETURN a.full_name AS name, a.orcid_id AS orcid, a.source AS src"
+    )
+    assert orcid_res["row_count"] >= 8, f"Expected >=8 ORCID-verified authors, got {orcid_res['row_count']}"
+    orcids_by_name = {r["name"]: r["orcid"] for r in orcid_res["rows"]}
+    assert orcids_by_name.get("Joelle Al Hage") == "0000-0002-1958-1592"
+    assert orcids_by_name.get("Philippe Bonnifait") == "0000-0002-5842-1399"
+    assert all(r["src"] == "ORCID" for r in orcid_res["rows"])
