@@ -362,12 +362,12 @@
 <text x="120.8" y="795" fill="#e2e8f0" font-size="9.8">leader</text>
 <rect x="54" y="803" width="34" height="13" rx="3" fill="#ca8a04" />
 <text x="71" y="812.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
-<text x="94" y="813" fill="#94a3b8" font-size="9.8" font-weight="600">dates:</text>
-<text x="126.5" y="813" fill="#e2e8f0" font-size="9.8">2023-09-24 -&gt; 2026-02-28</text>
+<text x="94" y="813" fill="#94a3b8" font-size="9.8" font-weight="600">authorRank:</text>
+<text x="155.0" y="813" fill="#e2e8f0" font-size="9.8">#1, #2</text>
 <rect x="54" y="821" width="34" height="13" rx="3" fill="#ca8a04" />
 <text x="71" y="830.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
-<text x="94" y="831" fill="#94a3b8" font-size="9.8" font-weight="600">records:</text>
-<text x="137.9" y="831" fill="#e2e8f0" font-size="9.8">15 (5 pubs x orgs)</text>
+<text x="94" y="831" fill="#94a3b8" font-size="9.8" font-weight="600">dates:</text>
+<text x="126.5" y="831" fill="#e2e8f0" font-size="9.8">2023-09-24 -&gt; 2026-02-28 (5 pubs)</text>
 <rect x="54" y="839" width="34" height="13" rx="3" fill="#ea580c" />
 <text x="71" y="848.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
 <text x="94" y="849" fill="#94a3b8" font-size="9.8" font-weight="600">hasOrganization:</text>
@@ -408,12 +408,12 @@
 <text x="428.8" y="795" fill="#e2e8f0" font-size="9.8">member</text>
 <rect x="362" y="803" width="34" height="13" rx="3" fill="#ca8a04" />
 <text x="379" y="812.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
-<text x="402" y="813" fill="#94a3b8" font-size="9.8" font-weight="600">dates:</text>
-<text x="434.5" y="813" fill="#e2e8f0" font-size="9.8">2024-10-14 -&gt; 2026-02-28</text>
+<text x="402" y="813" fill="#94a3b8" font-size="9.8" font-weight="600">authorRank:</text>
+<text x="463.0" y="813" fill="#e2e8f0" font-size="9.8">#1</text>
 <rect x="362" y="821" width="34" height="13" rx="3" fill="#ca8a04" />
 <text x="379" y="830.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
-<text x="402" y="831" fill="#94a3b8" font-size="9.8" font-weight="600">records:</text>
-<text x="445.9" y="831" fill="#e2e8f0" font-size="9.8">6 (2 pubs x orgs)</text>
+<text x="402" y="831" fill="#94a3b8" font-size="9.8" font-weight="600">dates:</text>
+<text x="434.5" y="831" fill="#e2e8f0" font-size="9.8">2024-10-14 -&gt; 2026-02-28 (2 pubs)</text>
 <rect x="362" y="839" width="34" height="13" rx="3" fill="#ea580c" />
 <text x="379" y="848.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
 <text x="402" y="849" fill="#94a3b8" font-size="9.8" font-weight="600">hasOrganization:</text>
@@ -454,12 +454,12 @@
 <text x="736.8" y="795" fill="#e2e8f0" font-size="9.8">member</text>
 <rect x="670" y="803" width="34" height="13" rx="3" fill="#ca8a04" />
 <text x="687" y="812.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
-<text x="710" y="813" fill="#94a3b8" font-size="9.8" font-weight="600">dates:</text>
-<text x="742.5" y="813" fill="#e2e8f0" font-size="9.8">2024 -&gt; 2025-07-07</text>
+<text x="710" y="813" fill="#94a3b8" font-size="9.8" font-weight="600">authorRank:</text>
+<text x="771.0" y="813" fill="#e2e8f0" font-size="9.8">#1</text>
 <rect x="670" y="821" width="34" height="13" rx="3" fill="#ca8a04" />
 <text x="687" y="830.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
-<text x="710" y="831" fill="#94a3b8" font-size="9.8" font-weight="600">records:</text>
-<text x="753.9" y="831" fill="#e2e8f0" font-size="9.8">6 (2 pubs x orgs)</text>
+<text x="710" y="831" fill="#94a3b8" font-size="9.8" font-weight="600">dates:</text>
+<text x="742.5" y="831" fill="#e2e8f0" font-size="9.8">2024 -&gt; 2025-07-07 (2 pubs)</text>
 <rect x="670" y="839" width="34" height="13" rx="3" fill="#ea580c" />
 <text x="687" y="848.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
 <text x="710" y="849" fill="#94a3b8" font-size="9.8" font-weight="600">hasOrganization:</text>
@@ -500,12 +500,12 @@
 <text x="1044.8" y="795" fill="#e2e8f0" font-size="9.8">member</text>
 <rect x="978" y="803" width="34" height="13" rx="3" fill="#ca8a04" />
 <text x="995" y="812.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
-<text x="1018" y="813" fill="#94a3b8" font-size="9.8" font-weight="600">dates:</text>
-<text x="1050.5" y="813" fill="#e2e8f0" font-size="9.8">2023-09-24</text>
+<text x="1018" y="813" fill="#94a3b8" font-size="9.8" font-weight="600">authorRank:</text>
+<text x="1079.0" y="813" fill="#e2e8f0" font-size="9.8">#2</text>
 <rect x="978" y="821" width="34" height="13" rx="3" fill="#ca8a04" />
 <text x="995" y="830.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
-<text x="1018" y="831" fill="#94a3b8" font-size="9.8" font-weight="600">records:</text>
-<text x="1061.9" y="831" fill="#e2e8f0" font-size="9.8">3 (1 pubs x orgs)</text>
+<text x="1018" y="831" fill="#94a3b8" font-size="9.8" font-weight="600">dates:</text>
+<text x="1050.5" y="831" fill="#e2e8f0" font-size="9.8">2023-09-24 (1 pubs)</text>
 <rect x="978" y="839" width="34" height="13" rx="3" fill="#ea580c" />
 <text x="995" y="848.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
 <text x="1018" y="849" fill="#94a3b8" font-size="9.8" font-weight="600">hasOrganization:</text>
@@ -546,12 +546,12 @@
 <text x="1352.8" y="795" fill="#e2e8f0" font-size="9.8">member</text>
 <rect x="1286" y="803" width="34" height="13" rx="3" fill="#ca8a04" />
 <text x="1303" y="812.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
-<text x="1326" y="813" fill="#94a3b8" font-size="9.8" font-weight="600">dates:</text>
-<text x="1358.5" y="813" fill="#e2e8f0" font-size="9.8">2023-09-24 -&gt; 2026-02-28</text>
+<text x="1326" y="813" fill="#94a3b8" font-size="9.8" font-weight="600">authorRank:</text>
+<text x="1387.0" y="813" fill="#e2e8f0" font-size="9.8">#3</text>
 <rect x="1286" y="821" width="34" height="13" rx="3" fill="#ca8a04" />
 <text x="1303" y="830.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
-<text x="1326" y="831" fill="#94a3b8" font-size="9.8" font-weight="600">records:</text>
-<text x="1369.9" y="831" fill="#e2e8f0" font-size="9.8">9 (3 pubs x orgs)</text>
+<text x="1326" y="831" fill="#94a3b8" font-size="9.8" font-weight="600">dates:</text>
+<text x="1358.5" y="831" fill="#e2e8f0" font-size="9.8">2023-09-24 -&gt; 2026-02-28 (3 pubs)</text>
 <rect x="1286" y="839" width="34" height="13" rx="3" fill="#ea580c" />
 <text x="1303" y="848.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
 <text x="1326" y="849" fill="#94a3b8" font-size="9.8" font-weight="600">hasOrganization:</text>

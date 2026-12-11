@@ -407,6 +407,8 @@ def render_toicar_clean_svg(conn: kuzu.Connection) -> str:
 
         parts.append(f'<path d="M {cx:.1f} 726 L {cx:.1f} 744" fill="none" stroke="#2dd4bf" stroke-width="1.4" marker-end="url(#arr)" />')
 
+        ranks = sorted({int(x.get("author_rank") or 0) for x in a_affs if x.get("author_rank")})
+        rank_str = ", ".join(f"#{r}" for r in ranks) if ranks else "—"
         # Card A: Person - Affiliation (explicit contextual class!)
         _draw_card(
             parts, ax, 744, col_w, 126, class_tag="Person - Affiliation", title=f"{aut.get('full_name', '')}",
@@ -414,8 +416,8 @@ def render_toicar_clean_svg(conn: kuzu.Connection) -> str:
             pill_right=pill,
             rows=[
                 ("OALEX" if role == "leader" else "HAL", "role", role),
-                ("HAL", "dates", f"{span}"),
-                ("HAL", "records", f"{len(a_affs)} ({n_pubs_aut} pubs x orgs)"),
+                ("HAL", "authorRank", rank_str),
+                ("HAL", "dates", f"{span} ({n_pubs_aut} pubs)"),
                 ("ROR", "hasOrganization", f"-> {', '.join(org_acrs) or '—'}"),
             ],
         )

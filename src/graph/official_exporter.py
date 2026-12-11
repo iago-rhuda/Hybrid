@@ -214,11 +214,12 @@ OFFICIAL_SCHEMA: dict[str, Any] = {
             ],
         },
         {
-            "id": "PersonAffiliation", "label": "Person - Affiliation", "x": 850, "y": 655, "w": 255, "h": 115, "stroke": "#2dd4bf",
-            "desc": "Nó contextual temporal que conecta Project, Publication, Person e Organization com o papel (role) no projeto.",
+            "id": "PersonAffiliation", "label": "Person - Affiliation", "x": 850, "y": 655, "w": 255, "h": 130, "stroke": "#2dd4bf",
+            "desc": "Nó contextual temporal que conecta Project, Publication, Person e Organization com o papel (role) e ordem de autoria (authorRank).",
             "attrs": [
                 {"k": "affiliationDate", "v": "DATE", "src": "HAL", "api": "publicationDate_s / producedDate_s"},
                 {"k": "role", "v": "leader | member", "src": "OALEX", "api": "lead_investigator ? leader : member"},
+                {"k": "authorRank", "v": "INT", "src": "HAL", "api": "Índice em authFullName_s[]"},
             ],
         },
         {
@@ -260,7 +261,7 @@ OFFICIAL_SCHEMA: dict[str, Any] = {
         {"from": "Project", "to": "PersonAffiliation", "label": "hasParticipant", "sub": False, "path": "M 977 573 L 977 655", "lx": 977, "ly": 614},
         {"from": "Domain", "to": "Domain", "label": "subDomainOf", "sub": True, "path": "M 1420 425 C 1455 375, 1515 415, 1480 465", "lx": 1495, "ly": 410},
         {"from": "Person", "to": "Domain", "label": "hasResearchDomain", "sub": False, "path": "M 1350 655 L 1350 565", "lx": 1350, "ly": 612},
-        {"from": "Publication", "to": "PersonAffiliation", "label": "hasAuthor (rank)", "sub": False, "path": "M 655 347 C 665 560, 745 712, 850 712", "lx": 738, "ly": 580},
+        {"from": "Publication", "to": "PersonAffiliation", "label": "hasAuthor", "sub": False, "path": "M 655 347 C 665 560, 745 712, 850 712", "lx": 738, "ly": 580},
         {"from": "PersonAffiliation", "to": "Person", "label": "hasPerson", "sub": False, "path": "M 1105 712 L 1220 712", "lx": 1162, "ly": 698},
         {"from": "PersonAffiliation", "to": "Organization", "label": "hasOrganization", "sub": False, "path": "M 1105 676 C 1192 650, 1200 410, 1248 347", "lx": 1185, "ly": 598},
         {"from": "Publication", "to": "Domain", "label": "hasDomain", "sub": False, "path": "M 638 347 C 640 890, 1320 940, 1540 760 C 1615 695, 1600 520, 1480 515", "lx": 1150, "ly": 885},
@@ -586,10 +587,13 @@ def build_project_instances_layout(
         aff_card_id = f"aff_summary:{anr_code}:{aut['id']}"
         aff_card_id_by_author[aut["id"]] = aff_card_id
 
+        ranks = sorted({int(af.get("author_rank") or 0) for af in a_affs if af.get("author_rank")})
+        rank_str = ", ".join(f"#{r}" for r in ranks) if ranks else "—"
         add_card(
             aff_card_id, "Person - Affiliation", f"Affiliation ({role.upper()})", 1125, y_aut, 260, TABLE_STYLE["Affiliation"],
             [
                 {"k": "role", "v": role, "src": "OALEX" if role == "leader" else "HAL", "api": "lead_investigator ? leader : member"},
+                {"k": "authorRank", "v": rank_str, "src": "HAL", "api": "Índice em authFullName_s[]"},
                 {"k": "dates", "v": date_span, "src": "HAL", "api": "publicationDate_s"},
                 {"k": "records", "v": f"{len(a_affs)} afiliações (pub × org)", "src": "HAL", "api": "AuthorOrganization (KuzuDB)"},
             ],
@@ -963,13 +967,15 @@ def build_combined_joelle_instances_layout(conn: kuzu.Connection) -> dict[str, A
             acr = str(proj.get("acronym") or proj.get("reference"))
             cid = f"aff_ap:{aut['id']}:{proj['id']}"
             aff_card_by_ap[(aut["id"], proj["id"])] = cid
+            ranks = sorted({int(af.get("author_rank") or 0) for af in a_affs if af.get("author_rank")})
+            rank_str = ", ".join(f"#{r}" for r in ranks) if ranks else "—"
             add_card(
                 cid, "Person - Affiliation", f"Affiliation ({role.upper()} · {acr})", 1140, y_aff, 275, TABLE_STYLE["Affiliation"],
                 [
                     {"k": "person", "v": _short(aut.get("full_name"), 26), "src": "HAL", "api": "authFullName_s"},
                     {"k": "role", "v": role, "src": "OALEX" if role == "leader" else "HAL", "api": "lead_investigator ? leader : member"},
+                    {"k": "authorRank", "v": rank_str, "src": "HAL", "api": "Índice em authFullName_s[]"},
                     {"k": "dates", "v": date_span, "src": "HAL", "api": "publicationDate_s"},
-                    {"k": "records", "v": f"{len(a_affs)} registros ({acr})", "src": "HAL", "api": "AuthorOrganization (KuzuDB)"},
                 ],
             )
             y_aff += 140
