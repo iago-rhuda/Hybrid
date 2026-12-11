@@ -210,7 +210,7 @@
 <rect x="362" y="457" width="34" height="13" rx="3" fill="#ca8a04" />
 <text x="379" y="466.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
 <text x="402" y="467" fill="#94a3b8" font-size="9.8" font-weight="600">doi:</text>
-<text x="423.1" y="467" fill="#e2e8f0" font-size="9.8">10.23919/FUSION65864.2025.11124118</text>
+<text x="423.1" y="467" fill="#e2e8f0" font-size="9.8">10.23919/fusion65864.2025.11124118</text>
 <rect x="362" y="475" width="34" height="13" rx="3" fill="#ca8a04" />
 <text x="379" y="484.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
 <text x="402" y="485" fill="#94a3b8" font-size="9.8" font-weight="600">uri:</text>
@@ -246,7 +246,7 @@
 <rect x="670" y="457" width="34" height="13" rx="3" fill="#ca8a04" />
 <text x="687" y="466.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
 <text x="710" y="467" fill="#94a3b8" font-size="9.8" font-weight="600">doi:</text>
-<text x="731.1" y="467" fill="#e2e8f0" font-size="9.8">10.1109/IROS58592.2024.10801783</text>
+<text x="731.1" y="467" fill="#e2e8f0" font-size="9.8">10.1109/iros58592.2024.10801783</text>
 <rect x="670" y="475" width="34" height="13" rx="3" fill="#ca8a04" />
 <text x="687" y="484.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
 <text x="710" y="485" fill="#94a3b8" font-size="9.8" font-weight="600">uri:</text>
@@ -282,7 +282,7 @@
 <rect x="978" y="457" width="34" height="13" rx="3" fill="#ca8a04" />
 <text x="995" y="466.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
 <text x="1018" y="467" fill="#94a3b8" font-size="9.8" font-weight="600">doi:</text>
-<text x="1039.1" y="467" fill="#e2e8f0" font-size="9.8">10.23919/FUSION59988.2024.10706302</text>
+<text x="1039.1" y="467" fill="#e2e8f0" font-size="9.8">10.23919/fusion59988.2024.10706302</text>
 <rect x="978" y="475" width="34" height="13" rx="3" fill="#ca8a04" />
 <text x="995" y="484.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
 <text x="1018" y="485" fill="#94a3b8" font-size="9.8" font-weight="600">uri:</text>
@@ -318,7 +318,7 @@
 <rect x="1286" y="457" width="34" height="13" rx="3" fill="#ca8a04" />
 <text x="1303" y="466.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
 <text x="1326" y="467" fill="#94a3b8" font-size="9.8" font-weight="600">doi:</text>
-<text x="1347.1" y="467" fill="#e2e8f0" font-size="9.8">10.1109/ITSC57777.2023.10422598</text>
+<text x="1347.1" y="467" fill="#e2e8f0" font-size="9.8">10.1109/itsc57777.2023.10422598</text>
 <rect x="1286" y="475" width="34" height="13" rx="3" fill="#ca8a04" />
 <text x="1303" y="484.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
 <text x="1326" y="485" fill="#94a3b8" font-size="9.8" font-weight="600">uri:</text>
@@ -386,7 +386,7 @@
 <rect x="54" y="971" width="34" height="13" rx="3" fill="#ca8a04" />
 <text x="71" y="980.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
 <text x="94" y="981" fill="#94a3b8" font-size="9.8" font-weight="600">idHal:</text>
-<text x="126.5" y="981" fill="#e2e8f0" font-size="9.8">joelleal-hage</text>
+<text x="126.5" y="981" fill="#e2e8f0" font-size="9.8">—</text>
 <rect x="54" y="989" width="34" height="13" rx="3" fill="#ea580c" />
 <text x="71" y="998.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
 <text x="94" y="999" fill="#94a3b8" font-size="9.8" font-weight="600">hasMember:</text>
@@ -432,7 +432,7 @@
 <rect x="362" y="971" width="34" height="13" rx="3" fill="#ca8a04" />
 <text x="379" y="980.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
 <text x="402" y="981" fill="#94a3b8" font-size="9.8" font-weight="600">idHal:</text>
-<text x="434.5" y="981" fill="#e2e8f0" font-size="9.8">maxime-escourrou</text>
+<text x="434.5" y="981" fill="#e2e8f0" font-size="9.8">—</text>
 <rect x="362" y="989" width="34" height="13" rx="3" fill="#ea580c" />
 <text x="379" y="998.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
 <text x="402" y="999" fill="#94a3b8" font-size="9.8" font-weight="600">hasMember:</text>
@@ -478,7 +478,7 @@
 <rect x="670" y="971" width="34" height="13" rx="3" fill="#ca8a04" />
 <text x="687" y="980.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
 <text x="710" y="981" fill="#94a3b8" font-size="9.8" font-weight="600">idHal:</text>
-<text x="742.5" y="981" fill="#e2e8f0" font-size="9.8">joelleal-hage</text>
+<text x="742.5" y="981" fill="#e2e8f0" font-size="9.8">—</text>
 <rect x="670" y="989" width="34" height="13" rx="3" fill="#ea580c" />
 <text x="687" y="998.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
 <text x="710" y="999" fill="#94a3b8" font-size="9.8" font-weight="600">hasMember:</text>
@@ -524,7 +524,7 @@
 <rect x="978" y="971" width="34" height="13" rx="3" fill="#ca8a04" />
 <text x="995" y="980.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
 <text x="1018" y="981" fill="#94a3b8" font-size="9.8" font-weight="600">idHal:</text>
-<text x="1050.5" y="981" fill="#e2e8f0" font-size="9.8">philippe-bonnifait</text>
+<text x="1050.5" y="981" fill="#e2e8f0" font-size="9.8">—</text>
 <rect x="978" y="989" width="34" height="13" rx="3" fill="#ea580c" />
 <text x="995" y="998.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
 <text x="1018" y="999" fill="#94a3b8" font-size="9.8" font-weight="600">hasMember:</text>
@@ -570,7 +570,7 @@
 <rect x="1286" y="971" width="34" height="13" rx="3" fill="#ca8a04" />
 <text x="1303" y="980.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">HAL</text>
 <text x="1326" y="981" fill="#94a3b8" font-size="9.8" font-weight="600">idHal:</text>
-<text x="1358.5" y="981" fill="#e2e8f0" font-size="9.8">philippe-bonnifait</text>
+<text x="1358.5" y="981" fill="#e2e8f0" font-size="9.8">—</text>
 <rect x="1286" y="989" width="34" height="13" rx="3" fill="#ea580c" />
 <text x="1303" y="998.2" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">ROR</text>
 <text x="1326" y="999" fill="#94a3b8" font-size="9.8" font-weight="600">hasMember:</text>

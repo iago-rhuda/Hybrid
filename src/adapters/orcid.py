@@ -10,6 +10,7 @@ import httpx
 from src.adapters.base import BaseSourceAdapter
 from src.config import ORCID_API_BASE
 from src.models import Author, GraphBundle
+from src.models.identity import normalize_orcid, normalize_text
 
 
 def _norm_person(name: str) -> str:
@@ -45,19 +46,20 @@ class ORCIDAdapter(BaseSourceAdapter):
         cache_name = "orcid_records.json"
         cached: dict[str, dict[str, Any]] = {} if force_refresh else (self.read_cache(cache_name) or {})
 
-        requested = sorted({_normalize_orcid(o) for o in orcid_ids if _normalize_orcid(o)})
+        requested = sorted({normalize_orcid(o) for o in orcid_ids if normalize_orcid(o)})
         missing = [oid for oid in requested if oid not in cached]
         if missing:
             retrieved_at = self.utc_now_iso()
             headers = {"Accept": "application/json"}
+            new_since_flush = 0
             with self._http_client() as client:
                 for oid in missing:
                     rec: dict[str, Any] = {"orcid": oid, "_retrievedAt": retrieved_at, "person": {}, "employments": []}
                     try:
-                        rp = client.get(f"{ORCID_API_BASE}/{oid}/person", headers=headers)
+                        rp = self.request_with_retry(client, "GET", f"{ORCID_API_BASE}/{oid}/person", headers=headers)
                         if rp.status_code == 200:
                             rec["person"] = rp.json()
-                        re_ = client.get(f"{ORCID_API_BASE}/{oid}/employments", headers=headers)
+                        re_ = self.request_with_retry(client, "GET", f"{ORCID_API_BASE}/{oid}/employments", headers=headers)
                         if re_.status_code == 200:
                             groups = re_.json().get("affiliation-group") or []
                             emps: list[dict[str, Any]] = []
@@ -69,6 +71,10 @@ class ORCIDAdapter(BaseSourceAdapter):
                             rec["employments"] = emps
                         if rec["person"]:
                             cached[oid] = rec
+                            new_since_flush += 1
+                            if new_since_flush >= 20:
+                                self.write_cache(cache_name, cached)
+                                new_since_flush = 0
                     except httpx.HTTPError:
                         continue
             self.write_cache(cache_name, cached)

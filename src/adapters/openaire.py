@@ -9,6 +9,7 @@ import httpx
 from src.adapters.base import BaseSourceAdapter
 from src.config import OPENAIRE_GRAPH_BASE, TOICAR_ANR_CODE, UTC_ROR_ID
 from src.models import EdgeRecord, GraphBundle, ResearchProject
+from src.models.identity import infer_funder_ror, normalize_project_ref
 
 OPENAIRE_SEARCH_PROJECTS_URL = "https://api.openaire.eu/search/projects"
 HEUDIASYC_ROR_ID = "https://ror.org/0075hvk77"
@@ -53,9 +54,11 @@ class OpenAIREAdapter(BaseSourceAdapter):
         }
 
         with self._http_client() as client:
-            # 1. Official OpenAIRE search/projects endpoint (returns full ANR project + participants)
+            # 1. Official OpenAIRE search/projects endpoint (with retry/backoff)
             try:
-                resp = client.get(OPENAIRE_SEARCH_PROJECTS_URL, params={"grantID": anr_code, "format": "json"})
+                resp = self.request_with_retry(
+                    client, "GET", OPENAIRE_SEARCH_PROJECTS_URL, params={"grantID": anr_code, "format": "json"}
+                )
                 if resp.status_code == 200:
                     payload = resp.json()
                     results = ((payload.get("response") or {}).get("results") or {}).get("result") or []
@@ -116,34 +119,38 @@ class OpenAIREAdapter(BaseSourceAdapter):
         bundle.metrics["openaire_project_found"] = bool(oaire_proj)
         bundle.metrics["openaire_pubs"] = len(products)
 
-        project_id = f"project:{anr_code}"
-        cfp_id = f"cfp:{anr_code}"
+        norm_code = normalize_project_ref(anr_code)
+        project_id = f"project:{norm_code}"
+        cfp_id = f"cfp:{norm_code}"
+        funder_name, funder_ror = infer_funder_ror(norm_code)
 
         if oaire_proj:
             bundle.projects[project_id] = ResearchProject(
                 id=project_id,
-                reference=anr_code,
+                reference=norm_code,
                 acronym=oaire_proj.get("acronym") or default_acronym,
                 title=oaire_proj.get("title") or "",
-                funding_source="ANR",
+                funding_source=funder_name,
                 summary=oaire_proj.get("summary") or "",
                 start_date=str(oaire_proj.get("startDate") or ""),
                 end_date=str(oaire_proj.get("endDate") or ""),
                 source=self.source_code,
             )
 
-        anr_org_id = f"org:ror:{self.normalize_ror_code(ANR_ROR_ID)}"
         utc_org_id = f"org:ror:{self.normalize_ror_code(UTC_ROR_ID)}"
         heudiasyc_org_id = f"org:ror:{self.normalize_ror_code(HEUDIASYC_ROR_ID)}"
-        bundle.ror_ids_to_resolve.update({ANR_ROR_ID, UTC_ROR_ID, HEUDIASYC_ROR_ID})
+        bundle.ror_ids_to_resolve.update({UTC_ROR_ID, HEUDIASYC_ROR_ID})
 
-        # Funding & Consortium Participation edges from OpenAIRE
-        bundle.edges.append(
-            EdgeRecord("FUNDS", "FundingAgency", anr_org_id, "Project", project_id, {"source": self.source_code})
-        )
-        bundle.edges.append(
-            EdgeRecord("AWARDS", "FundingAgency", anr_org_id, "CallForProject", cfp_id, {"source": self.source_code})
-        )
+        # Dynamic FundingAgency -> Project / CallForProject (supports ANR, European Commission/Horizon, CNRS, etc.)
+        if funder_ror:
+            bundle.ror_ids_to_resolve.add(funder_ror)
+            funder_org_id = f"org:ror:{self.normalize_ror_code(funder_ror)}"
+            bundle.edges.append(
+                EdgeRecord("FUNDS", "FundingAgency", funder_org_id, "Project", project_id, {"source": self.source_code})
+            )
+            bundle.edges.append(
+                EdgeRecord("AWARDS", "FundingAgency", funder_org_id, "CallForProject", cfp_id, {"source": self.source_code})
+            )
         bundle.edges.append(
             EdgeRecord("SUPPORTS", "CallForProject", cfp_id, "Project", project_id, {"source": self.source_code})
         )

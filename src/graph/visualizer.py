@@ -213,18 +213,39 @@ def extract_full_graph(conn: kuzu.Connection) -> dict[str, Any]:
     return {"nodes": nodes, "edges": edges}
 
 
-def export_graph_html(conn: kuzu.Connection, output_path: Path) -> Path:
-    """Export the unified Linear-inspired 3D WebGL visualizer + Official Schema + Real Instances."""
+def export_graph_html(conn: kuzu.Connection, output_path: Path, max_embedded_nodes: int = 1500) -> Path:
+    """Export the unified EdgeWatch 3D WebGL visualizer + Official Schema + Real Instances.
+
+    Scale protection: when KuzuDB exceeds `max_embedded_nodes` (mass UTC ingestion), embeds a fast
+    priority seed subgraph (Projects, CallForProjects, Organizations, top recent publications/authors)
+    so the browser stays instant while `/api/cypher` queries the entire KuzuDB database live.
+    """
     graph_data = extract_full_graph(conn)
+    total_nodes_db = len(graph_data["nodes"])
+    total_edges_db = len(graph_data["edges"])
+    if len(graph_data["nodes"]) > max_embedded_nodes:
+        priority = {"Project", "CallForProject", "University", "Laboratory", "FundingAgency", "Company", "Domain"}
+        keep_ids: set[str] = {n["id"] for n in graph_data["nodes"] if n["table"] in priority}
+        for n in graph_data["nodes"]:
+            if len(keep_ids) >= max_embedded_nodes:
+                break
+            if n["table"] != "Affiliation":
+                keep_ids.add(n["id"])
+        graph_data = {
+            "nodes": [n for n in graph_data["nodes"] if n["id"] in keep_ids],
+            "edges": [e for e in graph_data["edges"] if e["source"] in keep_ids and e["target"] in keep_ids],
+        }
     diagrams_data = build_all_projects_instances(conn)
     payload_json = json.dumps(graph_data, ensure_ascii=False)
     presets_json = json.dumps(PRESET_CYPHER_QUERIES, ensure_ascii=False)
     diagrams_json = json.dumps(diagrams_data, ensure_ascii=False)
+    stats_json = json.dumps({"nodes": total_nodes_db, "edges": total_edges_db})
     html = (
         _HTML_TEMPLATE
         .replace("__GRAPH_DATA_JSON__", payload_json)
         .replace("__PRESETS_JSON__", presets_json)
         .replace("__DIAGRAMS_JSON__", diagrams_json)
+        .replace("__GRAPH_STATS_JSON__", stats_json)
     )
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(html, encoding="utf-8")
@@ -260,6 +281,52 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       --ok: #30a46c;
       --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    body.light-mode {
+      /* EdgeWatch light design tokens — pastel red accent */
+      --bg-canvas: #f4f5f7;
+      --bg-panel: #ffffff;
+      --bg-elevated: #f1f3f6;
+      --bg-hover: #e7eaef;
+      --border: rgba(15, 23, 42, 0.1);
+      --border-strong: rgba(15, 23, 42, 0.18);
+      --text-primary: #111827;
+      --text-secondary: #4b5563;
+      --text-muted: #6b7280;
+      --accent: #d66565;
+      --accent-hover: #c55353;
+      --accent-soft: rgba(214, 101, 101, 0.14);
+      --accent-tint: #b93c3c;
+      --danger: #dc2626;
+      --ok: #15803d;
+    }
+    body.light-mode ::-webkit-scrollbar-thumb { background: rgba(15, 23, 42, 0.16); }
+    body.light-mode ::-webkit-scrollbar-thumb:hover { background: rgba(15, 23, 42, 0.28); }
+    body.light-mode kbd { background: rgba(15, 23, 42, 0.05); }
+    body.light-mode .btn:hover { border-color: rgba(15, 23, 42, 0.28); }
+    body.light-mode .ws-page-btn:hover { background: rgba(15, 23, 42, 0.05); }
+    body.light-mode .ws-page-btn.active { color: #ffffff; border-color: transparent; }
+    body.light-mode .ws-page-btn.active .count-tag { background: rgba(255, 255, 255, 0.22); color: #ffffff; }
+    body.light-mode .cypher-q-banner { background: rgba(214, 101, 101, 0.1); color: #7f1d1d; }
+    body.light-mode .canvas-hint { background: rgba(255, 255, 255, 0.9); color: var(--text-secondary); }
+    body.light-mode .dock-header { background: #f8f9fb; }
+    body.light-mode .dock-presets { background: #f1f3f6; }
+    body.light-mode .cypher-textarea { color: #111827; }
+    body.light-mode .res-table th { background: #eef0f4; }
+    body.light-mode .svg-stage {
+      background: radial-gradient(circle at 1px 1px, rgba(15, 23, 42, 0.09) 1px, transparent 0) 0 0 / 24px 24px, var(--bg-canvas);
+    }
+    body.light-mode .d-node.cypher-hit .box-rect { stroke: #111827 !important; }
+    body.light-mode .s-node.selected .s-rect { stroke: #111827 !important; }
+    body.light-mode .ws-logo { color: #ffffff !important; }
+    .theme-toggle-btn {
+      width: 30px;
+      height: 28px;
+      padding: 0;
+      justify-content: center;
+      font-size: 14px;
+      line-height: 1;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -338,6 +405,10 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       width: 244px;
       min-width: 244px;
       background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
       transition: width 0.16s ease, min-width 0.16s ease;
     }
     aside.left-rail.collapsed {
@@ -432,14 +503,9 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     .edge-handle.visible { display: flex; }
     .edge-handle-left { display: flex; left: 244px; top: 50%; transform: translateY(-50%); width: 22px; height: 54px; border-left: none; border-radius: 0 8px 8px 0; }
     .edge-handle-left.is-collapsed { left: 0; }
-    .edge-handle-right { display: flex; right: 332px; top: 50%; transform: translateY(-50%); width: 22px; height: 54px; border-right: none; border-radius: 8px 0 0 8px; }
+    .edge-handle-right { display: flex; right: 315px; top: 50%; transform: translateY(-50%); width: 22px; height: 54px; border-right: none; border-radius: 8px 0 0 8px; }
     .edge-handle-right.is-collapsed { right: 0; }
     .edge-handle-bottom { left: 50%; bottom: 0; transform: translateX(-50%); padding: 4px 14px; border-bottom: none; border-radius: 8px 8px 0 0; gap: 6px; }
-      border-right: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
     .ws-header {
       height: 44px;
       padding: 0 12px;
@@ -814,7 +880,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       transition: border-color 0.12s, background 0.12s;
     }
     .edge-card:hover { border-color: var(--border-strong); background: var(--bg-hover); }
-    .rel-code { font-family: var(--font-mono); font-size: 10.5px; color: #f5b8b8; }
+    .rel-code { font-family: var(--font-mono); font-size: 10.5px; color: var(--accent-tint); }
 
     /* ==================== WORKSPACE TABS & INCORPORATED SCHEMA EXPLORER (Linear style) ==================== */
     .seg-tabs {
@@ -993,7 +1059,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       <span class="count-tag">3D</span>
     </div>
     <div class="ws-page-btn" id="navOfficialTab">
-      <span class="nav-left"><span>⊞</span><span class="txt" data-i18n="tab_official">Esquema Oficial</span></span>
+      <span class="nav-left"><span>⊞</span><span class="txt" data-i18n="tab_official">Esquema</span></span>
       <span class="count-tag">HAL</span>
     </div>
     <div class="ws-page-btn" id="navInstancesTab">
@@ -1006,10 +1072,10 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     <input type="text" id="searchInput" class="input" placeholder="Buscar nó + Enter..." />
   </div>
 
-  <div class="rail-section"><span data-i18n="view_3d">Escopo 3D</span></div>
+  <div class="rail-section"><span data-i18n="graph_totals">Totais do Grafo</span></div>
   <div class="rail-nav-group">
-    <div class="nav-item active" id="scopeAll3Btn"><span class="nav-left"><span class="txt">Todos os 3 Projetos</span></span><span class="count-tag">17 pubs</span></div>
-    <div class="nav-item" id="scopeToicarBtn"><span class="nav-left"><span class="txt">Apenas ToICar</span></span><span class="count-tag">5 pubs</span></div>
+    <div class="nav-item" style="cursor:default;"><span class="nav-left"><span class="txt" data-i18n="total_nodes_lbl">Nós</span></span><span class="count-tag" id="totalGraphNodes">0</span></div>
+    <div class="nav-item" style="cursor:default;"><span class="nav-left"><span class="txt" data-i18n="total_edges_lbl">Relações</span></span><span class="count-tag" id="totalGraphEdges">0</span></div>
   </div>
 
   <div class="rail-scroll">
@@ -1042,6 +1108,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       <button class="seg-tab" data-lang="fr">FR</button>
       <button class="seg-tab" data-lang="en">EN</button>
     </div>
+    <button class="btn ghost theme-toggle-btn" id="themeToggleBtn" title="Alternar tema claro / escuro" aria-label="Alternar tema claro / escuro">☀</button>
   </div>
 
   <!-- WORKSPACE 1: 3D GRAPH -->
@@ -1056,7 +1123,6 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
   <div id="wsDiagram" class="workspace-pane">
     <div class="schema-shell">
       <div class="schema-subbar">
-        <div class="proj-bar" id="instanceProjBar"></div>
         <span class="src-chip" style="cursor:default;"><span class="badge-src badge-HAL">HAL</span> Base + Domínios</span>
         <span class="src-chip" style="cursor:default;"><span class="badge-src badge-ORCID">ORCID</span> Person / ID</span>
         <span class="src-chip" style="cursor:default;"><span class="badge-src badge-OALEX">OALEX</span> Call for Project + PI</span>
@@ -1140,6 +1206,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
 const RAW_GRAPH = __GRAPH_DATA_JSON__;
 const PRESET_QUERIES = __PRESETS_JSON__;
 const DIAGRAMS_DATA = __DIAGRAMS_JSON__;
+const GRAPH_STATS = __GRAPH_STATS_JSON__;
 
 // Minimalist matte Linear palette — 1-to-1 with every exact class in Graph.png
 const COLORS = {
@@ -1169,9 +1236,12 @@ const I18N = {
   pt: {
     workspace: "Workspace",
     tab_graph_full: "Grafo 3D (UTC)",
-    tab_official: "Esquema Oficial",
+    tab_official: "Esquema",
     tab_instances: "Instâncias Reais",
     tab_graph: "Grafo 3D",
+    graph_totals: "Totais do Grafo",
+    total_nodes_lbl: "Nós",
+    total_edges_lbl: "Relações",
     view_3d: "Visualização 3D",
     clean_view: "Visão Limpa",
     no_aff: "sem Aff",
@@ -1231,9 +1301,12 @@ const I18N = {
   fr: {
     workspace: "Espace de travail",
     tab_graph_full: "Graphe 3D (UTC)",
-    tab_official: "Schéma Officiel",
+    tab_official: "Schéma",
     tab_instances: "Instances Réelles",
     tab_graph: "Graphe 3D",
+    graph_totals: "Totaux du Graphe",
+    total_nodes_lbl: "Nœuds",
+    total_edges_lbl: "Relations",
     view_3d: "Vue 3D",
     clean_view: "Vue épurée",
     no_aff: "sans Aff",
@@ -1293,9 +1366,12 @@ const I18N = {
   en: {
     workspace: "Workspace",
     tab_graph_full: "3D Graph (UTC)",
-    tab_official: "Official Schema",
+    tab_official: "Schema",
     tab_instances: "Real Instances",
     tab_graph: "3D Graph",
+    graph_totals: "Graph Totals",
+    total_nodes_lbl: "Nodes",
+    total_edges_lbl: "Relations",
     view_3d: "3D View",
     clean_view: "Clean View",
     no_aff: "no Aff",
@@ -1488,13 +1564,18 @@ const SHARED_SPHERE_GEOM = new THREE.SphereGeometry(1, 14, 14);
 const SHARED_RING_GEOM = new THREE.RingGeometry(1.22, 1.38, 24);
 const MAJOR_LABEL_TYPES = new Set(["Project", "CallForProject", "University", "Laboratory", "FundingAgency"]);
 
+function isLightMode() {
+  return document.body.classList.contains("light-mode");
+}
+
 function buildNodeMesh(n) {
   const style = COLORS[n.table] || { color: "#a1a1aa", size: 5.5 };
   const isSel = selectedNode && n.id === selectedNode.id;
+  const light = isLightMode();
   const group = new THREE.Group();
 
   const mat = new THREE.MeshStandardMaterial({
-    color: isSel ? "#f7f8f8" : style.color,
+    color: isSel ? (light ? "#111827" : "#f7f8f8") : style.color,
     roughness: 0.65,
     metalness: 0.06
   });
@@ -1503,7 +1584,7 @@ function buildNodeMesh(n) {
   group.add(sphere);
 
   const ringMat = new THREE.MeshBasicMaterial({
-    color: "#f7f8f8",
+    color: light ? "#d66565" : "#f7f8f8",
     side: THREE.DoubleSide,
     transparent: true,
     opacity: isSel ? 0.85 : 0.0
@@ -1516,12 +1597,16 @@ function buildNodeMesh(n) {
   const allowLabel = show3DLabels && n.table !== "Affiliation" && (currentVisibleCount <= 120 || MAJOR_LABEL_TYPES.has(n.table));
   if (allowLabel) {
     labelSprite = new SpriteText(n.label);
-    labelSprite.color = isSel ? "#ffffff" : "#d4d4d8";
+    labelSprite.color = light
+      ? (isSel ? "#111827" : "#1f2937")
+      : (isSel ? "#ffffff" : "#d4d4d8");
     labelSprite.textHeight = n.table === "Project" ? 3.5 : 2.3;
     labelSprite.fontFace = "Inter, -apple-system, Segoe UI, sans-serif";
     labelSprite.fontWeight = (n.table === "Project" || isSel) ? "600" : "400";
-    labelSprite.backgroundColor = "rgba(8, 9, 10, 0.82)";
-    labelSprite.borderColor = isSel ? "rgba(255, 255, 255, 0.45)" : "rgba(255, 255, 255, 0.1)";
+    labelSprite.backgroundColor = light ? "rgba(255, 255, 255, 0.9)" : "rgba(8, 9, 10, 0.82)";
+    labelSprite.borderColor = light
+      ? (isSel ? "rgba(214, 101, 101, 0.7)" : "rgba(15, 23, 42, 0.16)")
+      : (isSel ? "rgba(255, 255, 255, 0.45)" : "rgba(255, 255, 255, 0.1)");
     labelSprite.borderWidth = 0.25;
     labelSprite.borderRadius = 2;
     labelSprite.padding = [1.0, 2.0];
@@ -1538,18 +1623,25 @@ const Graph = ForceGraph3D({ antialias: true })(container)
   .backgroundColor("#08090a")
   .showNavInfo(false)
   .nodeThreeObject(buildNodeMesh)
-  .nodeLabel(n => `
-    <div style="background:#16171a;border:1px solid rgba(255,255,255,0.14);padding:6px 9px;border-radius:6px;font-size:12px;color:#f7f8f8;">
-      <strong style="color:${(COLORS[n.table]||{color:'#fff'}).color};font-size:10px;text-transform:uppercase;letter-spacing:0.06em;">${n.table}</strong><br/>
+  .nodeLabel(n => {
+    const light = isLightMode();
+    const bg = light ? "#ffffff" : "#16171a";
+    const bd = light ? "rgba(15,23,42,0.16)" : "rgba(255,255,255,0.14)";
+    const fg = light ? "#111827" : "#f7f8f8";
+    return `
+    <div style="background:${bg};border:1px solid ${bd};padding:6px 9px;border-radius:6px;font-size:12px;color:${fg};box-shadow:0 4px 12px rgba(0,0,0,0.15);">
+      <strong style="color:${(COLORS[n.table]||{color:fg}).color};font-size:10px;text-transform:uppercase;letter-spacing:0.06em;">${n.table}</strong><br/>
       ${n.props.title || n.props.name || n.props.full_name || n.label}
     </div>
-  `)
+  `;
+  })
   .linkCurvature(0.08)
   .linkColor(l => {
     const sid = typeof l.source === "object" ? l.source.id : l.source;
     const tid = typeof l.target === "object" ? l.target.id : l.target;
-    if (selectedNode && (sid === selectedNode.id || tid === selectedNode.id)) return "#e07a7a";
-    return "rgba(255, 255, 255, 0.14)";
+    const light = isLightMode();
+    if (selectedNode && (sid === selectedNode.id || tid === selectedNode.id)) return light ? "#d66565" : "#e07a7a";
+    return light ? "rgba(15, 23, 42, 0.22)" : "rgba(255, 255, 255, 0.14)";
   })
   .linkWidth(l => {
     const sid = typeof l.source === "object" ? l.source.id : l.source;
@@ -1559,7 +1651,13 @@ const Graph = ForceGraph3D({ antialias: true })(container)
   .linkOpacity(0.8)
   .linkDirectionalArrowLength(2.6)
   .linkDirectionalArrowRelPos(1)
-  .linkLabel(l => `<span style="background:#16171a;border:1px solid rgba(255,255,255,0.14);padding:3px 7px;border-radius:5px;font-size:11px;color:#f5b8b8;">:${l.rel}</span>`)
+  .linkLabel(l => {
+    const light = isLightMode();
+    const bg = light ? "#ffffff" : "#16171a";
+    const bd = light ? "rgba(15,23,42,0.16)" : "rgba(255,255,255,0.14)";
+    const fg = light ? "#b93c3c" : "#f5b8b8";
+    return `<span style="background:${bg};border:1px solid ${bd};padding:3px 7px;border-radius:5px;font-size:11px;color:${fg};">:${l.rel}</span>`;
+  })
   .warmupTicks(120)
   .cooldownTicks(0)
   .onNodeDragEnd(node => { node.fx = node.x; node.fy = node.y; node.fz = node.z; })
@@ -1600,11 +1698,17 @@ function flyToNode(node) {
 }
 
 function refreshVisualsInPlace() {
+  const light = isLightMode();
   meshRegistry.forEach((entry, id) => {
     const isSel = selectedNode && id === selectedNode.id;
-    entry.sphere.material.color.set(isSel ? "#f7f8f8" : entry.baseColor);
+    entry.sphere.material.color.set(isSel ? (light ? "#111827" : "#f7f8f8") : entry.baseColor);
+    entry.ring.material.color.set(light ? "#d66565" : "#f7f8f8");
     entry.ring.material.opacity = isSel ? 0.85 : 0.0;
-    if (entry.labelSprite) entry.labelSprite.color = isSel ? "#ffffff" : "#d4d4d8";
+    if (entry.labelSprite) {
+      entry.labelSprite.color = light
+        ? (isSel ? "#111827" : "#1f2937")
+        : (isSel ? "#ffffff" : "#d4d4d8");
+    }
   });
   Graph.linkColor(Graph.linkColor()).linkWidth(Graph.linkWidth());
 }
@@ -1868,7 +1972,11 @@ function initCypherDock() {
     dCypherHighlightIds = null;
     dCypherLayout = null;
     if (activeWorkspace === "wsGraph") {
-      setScopePreset("scopeAll3Btn", "all", false);
+      Object.keys(COLORS).forEach(tKey => activeTypes.add(tKey));
+      activeTypes.delete("Affiliation");
+      hiddenNodeIds.clear();
+      rebuildGraph();
+      setTimeout(() => Graph.zoomToFit(500, 35), 180);
     } else {
       dSelectedId = null;
       renderProjectButtons();
@@ -1887,9 +1995,11 @@ function handleResize() {
 window.addEventListener("resize", handleResize);
 
 function syncEdgeHandles() {
-  const leftCollapsed = document.getElementById("leftRail").classList.contains("collapsed");
+  const leftEl = document.getElementById("leftRail");
+  const leftCollapsed = leftEl.classList.contains("collapsed");
   const leftBtn = document.getElementById("expandLeftBtn");
   leftBtn.classList.toggle("is-collapsed", leftCollapsed);
+  leftBtn.style.left = leftCollapsed ? "0px" : `${leftEl.offsetWidth || 244}px`;
   leftBtn.textContent = leftCollapsed ? "›" : "‹";
 
   const rightEl = activeWorkspace === "wsGraph"
@@ -1898,6 +2008,7 @@ function syncEdgeHandles() {
   const rightCollapsed = rightEl.classList.contains("collapsed");
   const rightBtn = document.getElementById("expandRightBtn");
   rightBtn.classList.toggle("is-collapsed", rightCollapsed);
+  rightBtn.style.right = rightCollapsed ? "0px" : `${rightEl.offsetWidth || 315}px`;
   rightBtn.textContent = rightCollapsed ? "‹" : "›";
 
   const canCypher = (activeWorkspace === "wsGraph" || activeWorkspace === "wsInstances");
@@ -1940,21 +2051,9 @@ window.addEventListener("keydown", (e) => {
   }
 });
 
-// Left Rail Scope Presets & Search
-function setScopePreset(btnId, scope, includeAff) {
-  ["scopeAll3Btn", "scopeToicarBtn"].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.classList.toggle("active", id === btnId);
-  });
-  activeScope = scope;
-  Object.keys(COLORS).forEach(t => activeTypes.add(t));
-  if (!includeAff) activeTypes.delete("Affiliation");
-  hiddenNodeIds.clear();
-  rebuildGraph();
-  setTimeout(() => Graph.zoomToFit(500, 35), 180);
-}
-document.getElementById("scopeAll3Btn").onclick = () => setScopePreset("scopeAll3Btn", "all", false);
-document.getElementById("scopeToicarBtn").onclick = () => setScopePreset("scopeToicarBtn", "toicar", false);
+// Populate total nodes & relations in Left Rail
+document.getElementById("totalGraphNodes").textContent = GRAPH_STATS.nodes.toLocaleString();
+document.getElementById("totalGraphEdges").textContent = GRAPH_STATS.edges.toLocaleString();
 document.getElementById("showAllNodesBtn").onclick = () => {
   Object.keys(COLORS).forEach(t => activeTypes.add(t));
   hiddenNodeIds.clear();
@@ -2094,26 +2193,7 @@ function currentDiagramData() {
 }
 
 function renderProjectButtons() {
-  const bar = document.getElementById("instanceProjBar");
-  const isInst = activeWorkspace === "wsInstances";
-  bar.classList.toggle("visible", isInst);
-  if (!isInst) return;
-  const projs = DIAGRAMS_DATA.projects || [];
-  bar.innerHTML = projs.map((p, idx) => `
-    <button class="src-chip ${!dCypherLayout && idx === activeProjIdx ? "active" : ""}" data-pidx="${idx}">
-      <strong>${p.acronym}</strong> <span style="opacity:0.75;font-size:10.5px;">(${p.summary.publications_total} pubs)</span>
-    </button>
-  `).join("");
-  bar.querySelectorAll("[data-pidx]").forEach(btn => {
-    btn.onclick = () => {
-      dCypherLayout = null;
-      activeProjIdx = Number(btn.dataset.pidx);
-      dSelectedId = null;
-      dHoveredId = null;
-      renderProjectButtons();
-      renderUnifiedDiagram(true);
-    };
-  });
+  // Project filter pills removed from Real Instances header (always opens unified view + Cypher)
 }
 
 function updateDiagramHighlights() {
@@ -2153,7 +2233,7 @@ function renderDiagramInspector() {
   dInspector.innerHTML = `
     <div class="insp-top">
       <span>${node.classLabel || "Classe"}</span>
-      <span class="count-tag">${activeWorkspace === "wsOfficial" ? "OFICIAL" : "REAL"}</span>
+      <span class="count-tag">${activeWorkspace === "wsOfficial" ? "ESQUEMA" : "REAL"}</span>
     </div>
     <div class="insp-hero">
       <div class="insp-class">${node.id}</div>
@@ -2170,7 +2250,7 @@ function renderDiagramInspector() {
               <span class="badge-src badge-${a.src}">${a.src}</span>
             </div>
             <div class="kv-v" style="margin-top:2px;">${a.v}</div>
-            <div style="font-family:var(--font-mono);font-size:10px;color:#f5b8b8;margin-top:2px;">${a.api}</div>
+            <div style="font-family:var(--font-mono);font-size:10px;color:var(--accent-tint);margin-top:2px;">${a.api}</div>
           </div>
         `).join("")}
       </div>
@@ -2197,7 +2277,8 @@ function renderUnifiedDiagram(resetView = false) {
   dNodeEls.clear();
   dEdgeEls.clear();
 
-  let maxX = 1660, maxY = 960;
+  let maxX = activeWorkspace === "wsOfficial" ? 1960 : 1660;
+  let maxY = activeWorkspace === "wsOfficial" ? 940 : 960;
   data.nodes.forEach(n => {
     if (n.x + n.w + 40 > maxX) maxX = n.x + n.w + 40;
     if (n.y + n.h + 50 > maxY) maxY = n.y + n.h + 50;
@@ -2216,28 +2297,42 @@ function renderUnifiedDiagram(resetView = false) {
     pill.textContent = `${data.acronym}: ${s.authors} pessoas · ${pubNote} · ${s.domains} domínios HAL · ${s.organizations} orgs ROR`;
   }
 
+  const light = isLightMode();
+  const subMarkerPath = document.querySelector("#da-sub path");
+  if (subMarkerPath) {
+    subMarkerPath.setAttribute("fill", light ? "#f4f5f7" : "#08090a");
+    subMarkerPath.setAttribute("stroke", light ? "#475569" : "#cbd5e1");
+  }
+  const arrMarkerPath = document.querySelector("#da-arr path");
+  if (arrMarkerPath) {
+    arrMarkerPath.setAttribute("fill", light ? "#64748b" : "#94a3b8");
+  }
+
   data.edges.forEach((e, idx) => {
     const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
     g.setAttribute("class", "d-edge");
     const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
     p.setAttribute("d", e.path);
-    p.setAttribute("stroke", e.sub ? "#94a3b8" : "#64748b");
-    p.setAttribute("stroke-width", "1.35");
+    const edgeColor = e.sub ? (light ? "#64748b" : "#94a3b8") : (light ? "#7c8ba1" : "#64748b");
+    p.setAttribute("stroke", edgeColor);
+    p.setAttribute("stroke-width", "1.45");
     if (e.sub) p.setAttribute("stroke-dasharray", "5,4");
     p.setAttribute("marker-end", e.sub ? "url(#da-sub)" : "url(#da-arr)");
     g.appendChild(p);
 
-    const w = e.label.length * 5.6 + 10;
+    const w = e.label.length * 5.8 + 14;
     const r = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-    r.setAttribute("x", e.lx - w / 2); r.setAttribute("y", e.ly - 8);
-    r.setAttribute("width", w); r.setAttribute("height", 16); r.setAttribute("rx", 4);
-    r.setAttribute("fill", "#0b0c0e"); r.setAttribute("stroke", "rgba(255,255,255,0.14)");
+    r.setAttribute("x", e.lx - w / 2); r.setAttribute("y", e.ly - 8.5);
+    r.setAttribute("width", w); r.setAttribute("height", 17); r.setAttribute("rx", 5);
+    r.setAttribute("fill", light ? "#ffffff" : "#0b0c0e");
+    r.setAttribute("stroke", light ? "rgba(15,23,42,0.18)" : "rgba(255,255,255,0.15)");
+    r.setAttribute("stroke-width", "1");
     g.appendChild(r);
 
     const tx = document.createElementNS("http://www.w3.org/2000/svg", "text");
     tx.setAttribute("x", e.lx); tx.setAttribute("y", e.ly + 0.5);
     tx.setAttribute("text-anchor", "middle"); tx.setAttribute("dominant-baseline", "middle");
-    tx.setAttribute("fill", "#e2e8f0"); tx.setAttribute("font-size", "9"); tx.setAttribute("font-weight", "600");
+    tx.setAttribute("fill", light ? "#1e293b" : "#e2e8f0"); tx.setAttribute("font-size", "9.2"); tx.setAttribute("font-weight", "600");
     tx.textContent = e.label;
     g.appendChild(tx);
     dEdgesLayer.appendChild(g);
@@ -2251,46 +2346,62 @@ function renderUnifiedDiagram(resetView = false) {
     g.onmouseenter = () => { dHoveredId = n.id; updateDiagramHighlights(); };
     g.onmouseleave = () => { dHoveredId = null; updateDiagramHighlights(); };
 
+    const stroke = n.stroke || "#e07a7a";
     const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
     rect.setAttribute("x", n.x); rect.setAttribute("y", n.y);
     rect.setAttribute("width", n.w); rect.setAttribute("height", n.h);
-    rect.setAttribute("rx", 8); rect.setAttribute("fill", "#111215");
-    rect.setAttribute("stroke", n.stroke || "#5e6ad2"); rect.setAttribute("stroke-width", "1.5");
+    rect.setAttribute("rx", 9); rect.setAttribute("fill", light ? "#ffffff" : "#111215");
+    rect.setAttribute("stroke", stroke); rect.setAttribute("stroke-width", "1.5");
     rect.setAttribute("class", "box-rect");
     g.appendChild(rect);
 
     const hdr = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-    hdr.setAttribute("x", n.x); hdr.setAttribute("y", n.y);
-    hdr.setAttribute("width", n.w); hdr.setAttribute("height", 26); hdr.setAttribute("rx", 8);
-    hdr.setAttribute("fill", "rgba(255,255,255,0.04)");
+    hdr.setAttribute("x", n.x + 1); hdr.setAttribute("y", n.y + 1);
+    hdr.setAttribute("width", n.w - 2); hdr.setAttribute("height", 27); hdr.setAttribute("rx", 8);
+    hdr.setAttribute("fill", light ? "rgba(15,23,42,0.035)" : "rgba(255,255,255,0.045)");
     g.appendChild(hdr);
 
+    const divLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    divLine.setAttribute("x1", n.x + 1); divLine.setAttribute("y1", n.y + 28);
+    divLine.setAttribute("x2", n.x + n.w - 1); divLine.setAttribute("y2", n.y + 28);
+    divLine.setAttribute("stroke", light ? "rgba(15,23,42,0.1)" : "rgba(255,255,255,0.08)");
+    divLine.setAttribute("stroke-width", "1");
+    g.appendChild(divLine);
+
+    const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    dot.setAttribute("cx", n.x + 12); dot.setAttribute("cy", n.y + 14.5); dot.setAttribute("r", 3.5);
+    dot.setAttribute("fill", stroke);
+    g.appendChild(dot);
+
     const ttl = document.createElementNS("http://www.w3.org/2000/svg", "text");
-    ttl.setAttribute("x", n.x + 10); ttl.setAttribute("y", n.y + 17);
-    ttl.setAttribute("fill", "#f7f8f8"); ttl.setAttribute("font-size", "11"); ttl.setAttribute("font-weight", "700");
+    ttl.setAttribute("x", n.x + 21); ttl.setAttribute("y", n.y + 18);
+    ttl.setAttribute("fill", light ? "#111827" : "#f7f8f8"); ttl.setAttribute("font-size", "11.2"); ttl.setAttribute("font-weight", "700");
     ttl.textContent = n.label;
     g.appendChild(ttl);
 
+    const stepY = activeWorkspace === "wsOfficial" ? 18 : 17;
+    const baseY = activeWorkspace === "wsOfficial" ? 45 : 44;
+    const maxChars = Math.max(20, Math.floor((n.w - 58) / 5.5));
     n.attrs.forEach((a, idx) => {
-      const ay = n.y + 42 + idx * 17;
+      const ay = n.y + baseY + idx * stepY;
       const bg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-      bg.setAttribute("x", n.x + 8); bg.setAttribute("y", ay - 9.5);
-      bg.setAttribute("width", 34); bg.setAttribute("height", 12); bg.setAttribute("rx", 3);
+      bg.setAttribute("x", n.x + 9); bg.setAttribute("y", ay - 9.5);
+      bg.setAttribute("width", 36); bg.setAttribute("height", 13); bg.setAttribute("rx", 3.5);
       bg.setAttribute("fill", SRC_COLOR[a.src] || "#475569");
       g.appendChild(bg);
 
       const st = document.createElementNS("http://www.w3.org/2000/svg", "text");
-      st.setAttribute("x", n.x + 25); st.setAttribute("y", ay - 3);
+      st.setAttribute("x", n.x + 27); st.setAttribute("y", ay - 2.5);
       st.setAttribute("text-anchor", "middle"); st.setAttribute("dominant-baseline", "middle");
-      st.setAttribute("fill", "#fff"); st.setAttribute("font-size", "7.5"); st.setAttribute("font-weight", "700");
+      st.setAttribute("fill", "#fff"); st.setAttribute("font-size", "7.4"); st.setAttribute("font-weight", "700");
       st.textContent = a.src;
       g.appendChild(st);
 
       const kv = document.createElementNS("http://www.w3.org/2000/svg", "text");
-      kv.setAttribute("x", n.x + 48); kv.setAttribute("y", ay);
-      kv.setAttribute("fill", "#cbd5e1"); kv.setAttribute("font-size", "9.6");
+      kv.setAttribute("x", n.x + 51); kv.setAttribute("y", ay);
+      kv.setAttribute("fill", light ? "#374151" : "#cbd5e1"); kv.setAttribute("font-size", "9.6");
       const line = `${a.k}: ${a.v}`;
-      kv.textContent = line.length > 34 ? line.slice(0, 33) + "…" : line;
+      kv.textContent = line.length > maxChars ? line.slice(0, maxChars - 1) + "…" : line;
       g.appendChild(kv);
     });
 
@@ -2391,8 +2502,34 @@ document.getElementById("navGraphTab").onclick = () => switchWorkspace("wsGraph"
 document.getElementById("navOfficialTab").onclick = () => switchWorkspace("wsOfficial");
 document.getElementById("navInstancesTab").onclick = () => switchWorkspace("wsInstances");
 
+// Theme switcher (Dark mode by default, persisted in localStorage)
+function applyTheme(theme) {
+  const light = theme === "light";
+  document.body.classList.toggle("light-mode", light);
+  try { localStorage.setItem("edgewatch_theme", light ? "light" : "dark"); } catch {}
+  const btn = document.getElementById("themeToggleBtn");
+  if (btn) {
+    btn.textContent = light ? "☾" : "☀";
+    btn.title = light ? "Mudar para modo escuro" : "Mudar para modo claro";
+  }
+  Graph.backgroundColor(light ? "#f4f5f7" : "#08090a");
+  Graph.linkColor(Graph.linkColor());
+  meshRegistry.clear();
+  Graph.nodeThreeObject(buildNodeMesh);
+  if (activeWorkspace !== "wsGraph") {
+    renderUnifiedDiagram(false);
+  }
+}
+
+document.getElementById("themeToggleBtn").onclick = () => {
+  applyTheme(isLightMode() ? "dark" : "light");
+};
+
 // Init
+let savedTheme = "dark";
+try { savedTheme = localStorage.getItem("edgewatch_theme") || "dark"; } catch {}
 initCypherDock();
+applyTheme(savedTheme);
 rebuildGraph();
 applyLanguage(currentLang);
 syncEdgeHandles();

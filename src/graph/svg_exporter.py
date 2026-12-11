@@ -1,5 +1,5 @@
 """Export clean, publication-ready English SVG diagrams for sharing & presentations:
-1. official_schema_en.svg               — Official General Schema (HAL-first + Call for Project + awardsCall + hasResearchProduct)
+1. schema_en.svg                        — General Schema (HAL-first + Call for Project + awardsCall + hasResearchProduct)
 2. real_instances_toicar_en.svg         — Clean 4-Tier Visual Architecture of ToICar (ZERO spaghetti lines)
 3. real_instances_all_projects_en.svg   — Clean 3-Project Linked Portfolio (ToICar + PRETIV + TAURUS + Shared Researchers)
 """
@@ -145,18 +145,18 @@ def _draw_edge(
 
 
 def render_official_schema_svg() -> str:
-    """Render the Official General Schema in English."""
+    """Render the General Schema in English."""
     nodes = OFFICIAL_SCHEMA["nodes"]
     edges = OFFICIAL_SCHEMA["edges"]
     header_h = 68
     pad = 36
-    max_x = max(n["x"] + n["w"] for n in nodes) + pad
-    max_y = max(n["y"] + n["h"] for n in nodes) + pad
+    max_x = max(1950, max(n["x"] + n["w"] for n in nodes) + pad)
+    max_y = max(935, max(n["y"] + n["h"] for n in nodes) + pad)
     w, h = int(max_x + pad), int(max_y + header_h + pad)
     parts = _svg_open(
         w,
         h,
-        "EdgeWatch — Official General Schema (HAL Open Science Base)",
+        "EdgeWatch — Schema (HAL Open Science Base)",
         f"{len(nodes)} classes · {len(edges)} relations · Project -[:hasParticipant]-> Person-Affiliation -[:hasOrganization]-> Organization",
     )
     parts.append(f'<g transform="translate({pad}, {header_h + 14})">')
@@ -175,17 +175,20 @@ def render_official_schema_svg() -> str:
     for n in nodes:
         x, y, nw, nh = n["x"], n["y"], n["w"], n["h"]
         stroke = n.get("stroke", "#e07a7a")
-        parts.append(f'<rect x="{x}" y="{y}" width="{nw}" height="{nh}" rx="8" fill="#111215" stroke="{stroke}" stroke-width="1.6" />')
-        parts.append(f'<rect x="{x}" y="{y}" width="{nw}" height="26" rx="8" fill="rgba(255,255,255,0.045)" />')
-        parts.append(f'<text x="{x + 10}" y="{y + 17}" fill="#f7f8f8" font-size="11" font-weight="700">{escape(n["label"])}</text>')
+        parts.append(f'<rect x="{x}" y="{y}" width="{nw}" height="{nh}" rx="9" fill="#111215" stroke="{stroke}" stroke-width="1.5" />')
+        parts.append(f'<rect x="{x + 1}" y="{y + 1}" width="{nw - 2}" height="27" rx="8" fill="rgba(255,255,255,0.045)" />')
+        parts.append(f'<line x1="{x + 1}" y1="{y + 28}" x2="{x + nw - 1}" y2="{y + 28}" stroke="rgba(255,255,255,0.08)" stroke-width="1" />')
+        parts.append(f'<circle cx="{x + 12}" cy="{y + 14.5}" r="3.5" fill="{stroke}" />')
+        parts.append(f'<text x="{x + 21}" y="{y + 18}" fill="#f7f8f8" font-size="11.2" font-weight="700">{escape(n["label"])}</text>')
+        max_chars = max(20, int((nw - 58) / 5.5))
         for idx, attr in enumerate(n.get("attrs") or []):
-            ay = y + 42 + idx * 17
+            ay = y + 45 + idx * 18
             src = str(attr.get("src") or "HAL")
             bg = SRC_COLOR.get(src, "#475569")
-            line = _short(f"{attr.get('k')}: {attr.get('v')}", 34)
-            parts.append(f'<rect x="{x + 8}" y="{ay - 9.5:.1f}" width="34" height="12" rx="3" fill="{bg}" />')
-            parts.append(f'<text x="{x + 25}" y="{ay - 0.8:.1f}" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700">{escape(src)}</text>')
-            parts.append(f'<text x="{x + 48}" y="{ay}" fill="#cbd5e1" font-size="9.6">{escape(line)}</text>')
+            line = _short(f"{attr.get('k')}: {attr.get('v')}", max_chars)
+            parts.append(f'<rect x="{x + 9}" y="{ay - 9.5:.1f}" width="36" height="13" rx="3.5" fill="{bg}" />')
+            parts.append(f'<text x="{x + 27}" y="{ay - 0.5:.1f}" text-anchor="middle" fill="#fff" font-size="7.4" font-weight="700">{escape(src)}</text>')
+            parts.append(f'<text x="{x + 51}" y="{ay}" fill="#cbd5e1" font-size="9.6">{escape(line)}</text>')
     parts.append("</g></svg>")
     return "\n".join(parts)
 
@@ -678,11 +681,11 @@ def render_all_projects_clean_svg(conn: kuzu.Connection) -> str:
 
 
 def export_all_svgs(conn: kuzu.Connection, output_dir: Path = DEFAULT_EXPORTS_DIR) -> dict[str, Path]:
-    """Generate clean, shareable English SVGs for Official Schema & Real Instances."""
+    """Generate clean, shareable English SVGs for Schema & Real Instances."""
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    official_path = output_dir / "official_schema_en.svg"
-    official_path.write_text(render_official_schema_svg(), encoding="utf-8")
+    schema_path = output_dir / "schema_en.svg"
+    schema_path.write_text(render_official_schema_svg(), encoding="utf-8")
 
     toicar_path = output_dir / "real_instances_toicar_en.svg"
     toicar_path.write_text(render_toicar_clean_svg(conn), encoding="utf-8")
@@ -691,7 +694,7 @@ def export_all_svgs(conn: kuzu.Connection, output_dir: Path = DEFAULT_EXPORTS_DI
     all_inst_path.write_text(render_all_projects_clean_svg(conn), encoding="utf-8")
 
     return {
-        "official_schema_en": official_path,
+        "schema_en": schema_path,
         "real_instances_toicar_en": toicar_path,
         "real_instances_all_projects_en": all_inst_path,
     }

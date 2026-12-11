@@ -1,7 +1,7 @@
 """Export an ultra-lightweight, zero-dependency standalone HTML file for email sharing.
 
 Output: docs/exports/edgewatch_instances_lite.html (~45-70 KB, 100% offline, no CDN scripts).
-Includes interactive pan/zoom, hover highlight, clickable inspector, Official Schema & Real Instances
+Includes interactive pan/zoom, hover highlight, clickable inspector, Schema & Real Instances
 (All Linked 3 Projects, ToICar, PRETIV, TAURUS) in EdgeWatch style.
 """
 
@@ -164,7 +164,7 @@ svg{width:100%;height:100%;display:block;overflow:visible}
   <div class="brand"><div class="logo">E</div><span>EdgeWatch</span></div>
   <div class="tabs">
     <button class="tab active" id="tabInstances">Real Instances</button>
-    <button class="tab" id="tabOfficial">Official Schema</button>
+    <button class="tab" id="tabOfficial">Schema</button>
   </div>
   <div class="spacer"></div>
   <span id="summaryPill" style="font-size:11.5px;color:var(--muted)"></span>
@@ -262,7 +262,8 @@ function renderProjBar(){
 function render(doFit=false){
   const d = curData();
   eLayer.innerHTML=""; nLayer.innerHTML=""; nEls.clear(); eEls.clear();
-  maxX=1660; maxY=960;
+  maxX = mode==="official" ? 1960 : 1660;
+  maxY = mode==="official" ? 940 : 960;
   d.nodes.forEach(n=>{ if(n.x+n.w+40>maxX) maxX=n.x+n.w+40; if(n.y+n.h+50>maxY) maxY=n.y+n.h+50; });
   const sp = document.getElementById("summaryPill");
   sp.textContent = mode==="official"

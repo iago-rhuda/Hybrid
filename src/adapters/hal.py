@@ -22,6 +22,15 @@ from src.models import (
     ResearchDomain,
     affiliation_identifier,
 )
+from src.models.identity import (
+    PUBLICATION_PRECEDENCE,
+    canonical_author_id,
+    normalize_conference_key,
+    normalize_doi,
+    normalize_project_ref,
+    normalize_text,
+    normalize_title_year_key,
+)
 
 HAL_SEARCH_URL = "https://api.archives-ouvertes.fr/search/"
 HAL_REF_STRUCTURE_URL = "https://api.archives-ouvertes.fr/ref/structure/"
@@ -93,6 +102,8 @@ HAL_FIELDS = ",".join(
         "authFirstName_s",
         "authLastName_s",
         "authIdHal_s",
+        "authIdPerson_i",
+        "authFullNameIdHal_fs",
         "authORCIDIdExt_s",
         "authIdHasStructure_fs",
         "authIdHasPrimaryStructure_fs",
@@ -106,6 +117,9 @@ HAL_FIELDS = ",".join(
         "anrProjectAcronym_s",
         "anrProjectReference_s",
         "anrProjectCallAcronym_s",
+        "europeanProjectReference_s",
+        "europeanProjectAcronym_s",
+        "europeanProjectTitle_s",
     ]
 )
 
@@ -134,6 +148,16 @@ def _norm_person(name: str) -> str:
     return " ".join(stripped.replace("œ", "oe").replace("Œ", "oe").lower().split())
 
 
+def _parse_author_idhal_map(entries: list[str] | None) -> dict[str, str]:
+    """Parse HAL `authFullNameIdHal_fs` ('Full Name_FacetSep_idhal') into {norm_name: id_hal}."""
+    out: dict[str, str] = {}
+    for raw in entries or []:
+        parts = str(raw).split("_FacetSep_", 1)
+        if len(parts) == 2 and parts[1].strip():
+            out[_norm_person(parts[0])] = parts[1].strip().lower()
+    return out
+
+
 def _parse_author_structures(entries: list[str] | None) -> dict[str, list[tuple[int, str]]]:
     """Parse HAL `authIdHasStructure_fs` into {norm_author_name: [(struct_id, struct_name), ...]}."""
     mapping: dict[str, list[tuple[int, str]]] = {}
@@ -157,39 +181,77 @@ def _parse_author_structures(entries: list[str] | None) -> dict[str, list[tuple[
     return mapping
 
 
+def _parse_author_person_ids(entries: list[str] | None) -> dict[str, str]:
+    """Extract HAL numeric person ID from `authIdHasStructure_fs` ('<personId>-<formId>_FacetSep_<Name>_JoinSep_...')."""
+    out: dict[str, str] = {}
+    for raw in entries or []:
+        parts = str(raw).split("_JoinSep_")
+        if len(parts) != 2:
+            continue
+        auth_parts = parts[0].split("_FacetSep_", 1)
+        if len(auth_parts) != 2:
+            continue
+        raw_aid, name = auth_parts[0].strip(), auth_parts[1].strip()
+        # HAL authId format is '<formId>-<personId>' where personId != 0 when disambiguated
+        if "-" in raw_aid:
+            pid = raw_aid.split("-", 1)[1].strip()
+            if pid.isdigit() and pid != "0":
+                out[_norm_person(name)] = pid
+    return out
+
+
 class HALAdapter(BaseSourceAdapter):
-    """Fetches HAL Open Science records for an ANR project and builds the base GraphBundle.
+    """Fetches HAL Open Science records with cursorMark pagination, retry/backoff, and canonical entity resolution.
 
     Uses HAL as the base model for Publications, Containers (Journal/Conference/Book),
-    Authors (with id_hal), Affiliations (with role='leader'|'member' & date), and HAL Domain Hierarchy.
+    Authors (deduplicated via idHal / HAL personId / structure-scoped name),
+    Affiliations (per-author via authIdHasStructure_fs + role='leader'|'member'), and HAL Domain Hierarchy.
     """
 
     source_code = "HAL"
 
-    def fetch(
+    def _fetch_paginated(
         self,
-        anr_code: str = TOICAR_ANR_CODE,
+        query: str,
         *,
-        force_refresh: bool = False,
-    ) -> dict[str, Any]:
-        cache_name = f"hal_{anr_code}.json"
-        if not force_refresh:
-            cached = self.read_cache(cache_name)
-            if cached is not None and "structRorMap" in cached and cached.get("hasOrcidField"):
-                return cached
+        page_size: int = 500,
+        max_docs: int | None = None,
+    ) -> tuple[int, list[dict[str, Any]], dict[str, str]]:
+        """Fetch HAL Solr records using `cursorMark=*` (zero silent truncation) + batch /ref/structure ROR map."""
+        docs: list[dict[str, Any]] = []
+        num_found = 0
+        cursor_mark = "*"
 
         with self._http_client() as client:
-            resp = client.get(
-                HAL_SEARCH_URL,
-                params={
-                    "q": f'anrProjectReference_s:"{anr_code}"',
-                    "fl": HAL_FIELDS,
-                    "rows": 500,
-                },
-            )
-            resp.raise_for_status()
-            payload = resp.json()
-            docs = (payload.get("response") or {}).get("docs") or []
+            while True:
+                rows = min(page_size, max_docs - len(docs)) if max_docs is not None else page_size
+                if rows <= 0:
+                    break
+                resp = self.request_with_retry(
+                    client,
+                    "GET",
+                    HAL_SEARCH_URL,
+                    params={
+                        "q": query,
+                        "fl": HAL_FIELDS,
+                        "rows": rows,
+                        "sort": "docid asc",
+                        "cursorMark": cursor_mark,
+                        "wt": "json",
+                    },
+                )
+                resp.raise_for_status()
+                payload = resp.json()
+                response_obj = payload.get("response") or {}
+                num_found = int(response_obj.get("numFound") or num_found)
+                batch = response_obj.get("docs") or []
+                if not batch:
+                    break
+                docs.extend(batch)
+                next_cursor = payload.get("nextCursorMark")
+                if not next_cursor or next_cursor == cursor_mark or (max_docs is not None and len(docs) >= max_docs):
+                    break
+                cursor_mark = str(next_cursor)
 
             # Batch-resolve all HAL structId_i -> official ROR URLs via HAL /ref/structure/
             all_sids: set[int] = set()
@@ -207,10 +269,12 @@ class HALAdapter(BaseSourceAdapter):
             struct_ror_map: dict[str, str] = {str(k): v for k, v in HAL_STRUCT_ROR_MAP.items()}
             sid_list = sorted(all_sids)
             for i in range(0, len(sid_list), 80):
-                batch = sid_list[i : i + 80]
-                q_str = "docid:(" + " OR ".join(str(x) for x in batch) + ")"
+                batch_sids = sid_list[i : i + 80]
+                q_str = "docid:(" + " OR ".join(str(x) for x in batch_sids) + ")"
                 try:
-                    ref_resp = client.get(
+                    ref_resp = self.request_with_retry(
+                        client,
+                        "GET",
                         HAL_REF_STRUCTURE_URL,
                         params={"q": q_str, "fl": "docid,ror_s", "rows": 100, "wt": "json"},
                     )
@@ -223,11 +287,54 @@ class HALAdapter(BaseSourceAdapter):
                 except Exception:
                     continue
 
+        return num_found, docs, struct_ror_map
+
+    def fetch(
+        self,
+        anr_code: str = TOICAR_ANR_CODE,
+        *,
+        force_refresh: bool = False,
+    ) -> dict[str, Any]:
+        norm_code = normalize_project_ref(anr_code)
+        cache_name = f"hal_{norm_code}.json"
+        if not force_refresh:
+            cached = self.read_cache(cache_name)
+            if cached is not None and "structRorMap" in cached and cached.get("hasOrcidField"):
+                return cached
+
+        num_found, docs, struct_ror_map = self._fetch_paginated(f'anrProjectReference_s:"{norm_code}"')
         result = {
             "source": self.source_code,
             "retrievedAt": self.utc_now_iso(),
-            "queryCode": anr_code,
-            "numFound": (payload.get("response") or {}).get("numFound", 0),
+            "queryCode": norm_code,
+            "numFound": num_found,
+            "docs": docs,
+            "structRorMap": struct_ror_map,
+            "hasOrcidField": True,
+        }
+        self.write_cache(cache_name, result)
+        return result
+
+    def fetch_utc_all(
+        self,
+        *,
+        max_docs: int | None = None,
+        force_refresh: bool = False,
+    ) -> dict[str, Any]:
+        """Mass-ingestion fetch for ALL UTC HAL records (structId_i:93027) using cursorMark pagination."""
+        suffix = f"max{max_docs}" if max_docs is not None else "all"
+        cache_name = f"hal_utc_{suffix}.json"
+        if not force_refresh:
+            cached = self.read_cache(cache_name)
+            if cached is not None and "structRorMap" in cached and cached.get("hasOrcidField"):
+                return cached
+
+        num_found, docs, struct_ror_map = self._fetch_paginated("structId_i:93027", max_docs=max_docs)
+        result = {
+            "source": self.source_code,
+            "retrievedAt": self.utc_now_iso(),
+            "queryCode": "UTC_ALL",
+            "numFound": num_found,
             "docs": docs,
             "structRorMap": struct_ror_map,
             "hasOrcidField": True,
@@ -239,33 +346,49 @@ class HALAdapter(BaseSourceAdapter):
         self,
         raw_data: dict[str, Any],
         *,
-        anr_code: str = TOICAR_ANR_CODE,
+        anr_code: str | None = TOICAR_ANR_CODE,
         leader_names: set[str] | None = None,
     ) -> GraphBundle:
         bundle = GraphBundle()
         docs = raw_data.get("docs") or []
         bundle.metrics["hal_pubs"] = len(docs)
 
-        project_id = f"project:{anr_code}"
-        cfp_id = f"cfp:{anr_code}"
+        fixed_ref = normalize_project_ref(anr_code) if anr_code else ""
         normalized_leaders = {_norm_person(n) for n in (leader_names or set()) if n}
 
         struct_ror_map: dict[str, str] = {str(k): v for k, v in HAL_STRUCT_ROR_MAP.items()}
         struct_ror_map.update(raw_data.get("structRorMap") or {})
         utc_code = self.normalize_ror_code(UTC_ROR_ID)
 
+        # In-batch deduplication indexes to prevent duplicates across docs
+        pub_by_title_year: dict[str, str] = {}
+        journal_by_norm_title: dict[str, str] = {}
+        discovered_projects: set[str] = set()
+
         for doc in docs:
             hal_id = _first_str(doc.get("halId_s"))
-            doi = _first_str(doc.get("doiId_s")).replace("https://doi.org/", "").strip()
-            pub_id = f"pub:doi:{doi}" if doi else f"pub:hal:{hal_id}"
+            doi = normalize_doi(_first_str(doc.get("doiId_s")))
+            title = _first_str(doc.get("title_s"))
             pub_date = _first_str(doc.get("publicationDate_s")) or _first_str(doc.get("producedDate_s"))
             pub_year = int(doc.get("publicationDateY_i") or (pub_date[:4] if len(pub_date) >= 4 and pub_date[:4].isdigit() else 0))
+            ty_key = normalize_title_year_key(title, pub_year)
+
+            # Secondary dedup: if DOI is absent but same normalized (title + year) already exists, reuse canonical pub_id
+            if doi:
+                pub_id = f"pub:doi:{doi}"
+            elif ty_key and ty_key in pub_by_title_year:
+                pub_id = pub_by_title_year[ty_key]
+            else:
+                pub_id = f"pub:hal:{hal_id}"
+            if ty_key and ty_key not in pub_by_title_year:
+                pub_by_title_year[ty_key] = pub_id
+
             pub_cls = _hal_pub_cls(_first_str(doc.get("docType_s")))
             keywords = doc.get("keyword_s") if isinstance(doc.get("keyword_s"), list) else []
 
             pub_obj = pub_cls(
                 id=pub_id,
-                title=_first_str(doc.get("title_s")),
+                title=title,
                 abstract=_first_str(doc.get("abstract_s"))[:1500],
                 keywords=[str(k) for k in keywords],
                 language=_first_str(doc.get("language_s")),
@@ -277,28 +400,56 @@ class HALAdapter(BaseSourceAdapter):
                 source=self.source_code,
             )
             pub_table = pub_obj.node_table
-            # Do not let a secondary HAL deposit (e.g., VIDEO with same DOI) overwrite a typed article/paper
-            if pub_id in bundle.publications and pub_table == "Publication":
-                continue
+            # Enforce strict subclass precedence (never overwrite JournalArticle/ConferencePaper with generic Publication)
+            if pub_id in bundle.publications:
+                cur_prec = PUBLICATION_PRECEDENCE.get(bundle.publications[pub_id].node_table, 0)
+                inc_prec = PUBLICATION_PRECEDENCE.get(pub_table, 0)
+                if inc_prec < cur_prec:
+                    continue
             bundle.publications[pub_id] = pub_obj
 
-            bundle.edges.append(
-                EdgeRecord("HAS_RESEARCH_PRODUCT", "Project", project_id, pub_table, pub_id, {"source": self.source_code})
-            )
-            bundle.edges.append(
-                EdgeRecord("FUNDED_BY", pub_table, pub_id, "CallForProject", cfp_id, {"source": self.source_code})
-            )
+            # Determine projects linked to this doc (fixed project or all ANR/EU projects in mass UTC mode)
+            doc_proj_refs: list[str] = []
+            if fixed_ref:
+                doc_proj_refs.append(fixed_ref)
+            else:
+                for raw_ref in (doc.get("anrProjectReference_s") or []) + (doc.get("europeanProjectReference_s") or []):
+                    nref = normalize_project_ref(str(raw_ref))
+                    if nref and nref not in doc_proj_refs:
+                        doc_proj_refs.append(nref)
+                        discovered_projects.add(nref)
 
-            # Containers from HAL (Journal / Conference / Book)
+            for pref in doc_proj_refs:
+                pid_proj = f"project:{pref}"
+                cfp_id = f"cfp:{pref}"
+                bundle.edges.append(
+                    EdgeRecord("HAS_RESEARCH_PRODUCT", "Project", pid_proj, pub_table, pub_id, {"source": self.source_code})
+                )
+                bundle.edges.append(
+                    EdgeRecord("FUNDED_BY", pub_table, pub_id, "CallForProject", cfp_id, {"source": self.source_code})
+                )
+
+            # Containers from HAL (Journal / Conference / Book) with scale deduplication
             if pub_table == "JournalArticle" and doc.get("journalTitle_s"):
                 j_title = _first_str(doc.get("journalTitle_s"))
-                j_issn = _first_str(doc.get("journalIssn_s"))
-                j_id = f"journal:issn:{j_issn}" if j_issn else f"journal:{self.slug(j_title)}"
+                j_issn = _first_str(doc.get("journalIssn_s")).strip().upper()
+                j_eissn = _first_str(doc.get("journalEissn_s")).strip().upper()
+                norm_jt = normalize_text(j_title)
+                if j_issn:
+                    j_id = f"journal:issn:{j_issn}"
+                elif j_eissn:
+                    j_id = f"journal:issn:{j_eissn}"
+                elif norm_jt in journal_by_norm_title:
+                    j_id = journal_by_norm_title[norm_jt]
+                else:
+                    j_id = f"journal:{self.slug(norm_jt or j_title)}"
+                if norm_jt and norm_jt not in journal_by_norm_title:
+                    journal_by_norm_title[norm_jt] = j_id
                 bundle.journals[j_id] = Journal(
                     id=j_id,
                     title=j_title,
                     issn=j_issn,
-                    eissn=_first_str(doc.get("journalEissn_s")),
+                    eissn=j_eissn,
                     publisher=_first_str(doc.get("journalPublisher_s")),
                     source=self.source_code,
                 )
@@ -307,11 +458,12 @@ class HALAdapter(BaseSourceAdapter):
                 )
             elif pub_table == "ConferencePaper" and doc.get("conferenceTitle_s"):
                 c_title = _first_str(doc.get("conferenceTitle_s"))
-                c_id = f"conference:{self.slug(c_title)}"
+                c_start = _first_str(doc.get("conferenceStartDate_s"))
+                c_id = normalize_conference_key(c_title, c_start or pub_year)
                 bundle.conferences[c_id] = Conference(
                     id=c_id,
                     title=c_title,
-                    start_date=_first_str(doc.get("conferenceStartDate_s")),
+                    start_date=c_start,
                     end_date=_first_str(doc.get("conferenceEndDate_s")),
                     city=_first_str(doc.get("city_s")),
                     country=_first_str(doc.get("country_s")),
@@ -322,12 +474,13 @@ class HALAdapter(BaseSourceAdapter):
                 )
             elif pub_table == "BookChapter" and doc.get("bookTitle_s"):
                 b_title = _first_str(doc.get("bookTitle_s"))
-                b_id = f"book:{self.slug(b_title)}"
+                b_isbn = _first_str(doc.get("isbn_s")).strip().upper()
+                b_id = f"book:isbn:{b_isbn}" if b_isbn else f"book:{self.slug(normalize_text(b_title) or b_title)}"
                 pubs_list = doc.get("publisher_s") if isinstance(doc.get("publisher_s"), list) else []
                 bundle.books[b_id] = Book(
                     id=b_id,
                     title=b_title,
-                    isbn=_first_str(doc.get("isbn_s")),
+                    isbn=b_isbn,
                     publisher=[str(p) for p in pubs_list],
                     source=self.source_code,
                 )
@@ -353,7 +506,6 @@ class HALAdapter(BaseSourceAdapter):
                         source=self.source_code,
                     )
                 seen_codes.append(code)
-                # Build HAL parent link (e.g., spi.auto -> spi, info.info-rb -> info)
                 if "." in code:
                     parent_code = code.rsplit(".", 1)[0]
                     parent_id = f"domain:hal:{parent_code}"
@@ -369,44 +521,52 @@ class HALAdapter(BaseSourceAdapter):
                         EdgeRecord("SUBDOMAIN_OF", "Domain", dom_id, "Domain", parent_id, {"source": self.source_code})
                     )
 
-            # Link publication & project to leaf HAL domains
             leaf_codes = [c for c in set(seen_codes) if "." in c] or list(set(seen_codes))
             for code in leaf_codes:
                 dom_id = f"domain:hal:{code}"
                 bundle.edges.append(
                     EdgeRecord("COVERS_DOMAIN", pub_table, pub_id, "Domain", dom_id, {"score": 1.0, "source": self.source_code})
                 )
-                bundle.edges.append(
-                    EdgeRecord("TARGETS_DOMAIN", "Project", project_id, "Domain", dom_id, {"source": self.source_code})
-                )
+                for pref in doc_proj_refs:
+                    bundle.edges.append(
+                        EdgeRecord("TARGETS_DOMAIN", "Project", f"project:{pref}", "Domain", dom_id, {"source": self.source_code})
+                    )
 
             # Queue HAL ORCIDs for authoritative verification & enrichment by ORCIDAdapter
             for raw_orcid in doc.get("authORCIDIdExt_s") or []:
                 if raw_orcid:
                     bundle.orcid_ids_to_resolve.add(str(raw_orcid))
 
-            # Per-author exact affiliations from HAL authIdHasStructure_fs (NEVER broadcast doc-level structs)
+            # Per-author exact affiliations & persistent HAL IDs (zero broadcast, zero homonym collision)
             author_structs = _parse_author_structures(doc.get("authIdHasStructure_fs"))
             author_primary_structs = _parse_author_structures(doc.get("authIdHasPrimaryStructure_fs"))
+            author_idhal_map = _parse_author_idhal_map(doc.get("authFullNameIdHal_fs"))
+            author_person_ids = _parse_author_person_ids(doc.get("authIdHasStructure_fs"))
 
-            # Authors + Contextual Affiliations (with role = 'leader' | 'member')
             full_names = doc.get("authFullName_s") or []
             first_names = doc.get("authFirstName_s") or []
             last_names = doc.get("authLastName_s") or []
-            id_hals = doc.get("authIdHal_s") or []
 
             for idx, full_name in enumerate(full_names):
                 fn = first_names[idx] if idx < len(first_names) else full_name.split()[0]
                 ln = last_names[idx] if idx < len(last_names) else " ".join(full_name.split()[1:])
-                id_hal = id_hals[idx] if idx < len(id_hals) else ""
                 norm_name = _norm_person(full_name)
-                author_id = f"author:{self.slug(norm_name)}"
+                id_hal = author_idhal_map.get(norm_name, "")
+                hal_pid = author_person_ids.get(norm_name, "")
+
+                my_structs = author_structs.get(norm_name, [])
+                my_primary = author_primary_structs.get(norm_name, [])
+                primary_sid = str(my_primary[0][0]) if my_primary else (str(my_structs[0][0]) if my_structs else "")
+
+                author_id = canonical_author_id(
+                    full_name,
+                    id_hal=id_hal,
+                    person_id=hal_pid,
+                    struct_scope=primary_sid,
+                )
                 is_leader = norm_name in normalized_leaders
                 role = "leader" if is_leader else "member"
 
-                # Resolve ONLY this specific author's structures on this paper (empty if absent in HAL)
-                my_structs = author_structs.get(norm_name, [])
-                my_primary = author_primary_structs.get(norm_name, [])
                 my_ror_ids: list[str] = []
                 for sid, _sname in my_structs:
                     ror_val = struct_ror_map.get(str(sid))
@@ -453,13 +613,15 @@ class HALAdapter(BaseSourceAdapter):
                         {"author_rank": idx + 1, "is_corresponding": idx == 0, "source": self.source_code},
                     )
                 )
-                bundle.edges.append(
-                    EdgeRecord("PARTICIPATED_AT", "Author", author_id, "Project", project_id, {"source": self.source_code})
-                )
-                if is_leader:
+                for pref in doc_proj_refs:
+                    pid_proj = f"project:{pref}"
                     bundle.edges.append(
-                        EdgeRecord("IS_RESPONSIBLE_FOR", "Author", author_id, "Project", project_id, {"source": self.source_code})
+                        EdgeRecord("PARTICIPATED_AT", "Author", author_id, "Project", pid_proj, {"source": self.source_code})
                     )
+                    if is_leader:
+                        bundle.edges.append(
+                            EdgeRecord("IS_RESPONSIBLE_FOR", "Author", author_id, "Project", pid_proj, {"source": self.source_code})
+                        )
 
                 for ror_val in my_ror_ids:
                     org_id = f"org:ror:{self.normalize_ror_code(ror_val)}"
@@ -478,9 +640,10 @@ class HALAdapter(BaseSourceAdapter):
                     bundle.edges.append(
                         EdgeRecord("HOLDS_AFFILIATION", "Author", author_id, "Affiliation", aff_id, {"source": self.source_code})
                     )
-                    bundle.edges.append(
-                        EdgeRecord("HAS_PARTICIPANT", "Project", project_id, "Affiliation", aff_id, {"source": self.source_code})
-                    )
+                    for pref in doc_proj_refs:
+                        bundle.edges.append(
+                            EdgeRecord("HAS_PARTICIPANT", "Project", f"project:{pref}", "Affiliation", aff_id, {"source": self.source_code})
+                        )
                     bundle.edges.append(
                         EdgeRecord("AFFILIATED_AT", "Affiliation", aff_id, "Organization", org_id, {"source": self.source_code})
                     )
@@ -488,4 +651,6 @@ class HALAdapter(BaseSourceAdapter):
                         EdgeRecord("RECORDED_FOR", "Affiliation", aff_id, pub_table, pub_id, {"source": self.source_code})
                     )
 
+        if discovered_projects:
+            bundle.metrics["discovered_projects"] = sorted(discovered_projects)
         return bundle

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import random
+import time
 from abc import ABC, abstractmethod
 from datetime import datetime, timezone
 from pathlib import Path
@@ -31,6 +33,39 @@ class BaseSourceAdapter(ABC):
             headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
             follow_redirects=True,
         )
+
+    @staticmethod
+    def request_with_retry(
+        client: httpx.Client,
+        method: str,
+        url: str,
+        *,
+        max_retries: int = 5,
+        base_delay: float = 0.6,
+        retry_statuses: tuple[int, ...] = (429, 500, 502, 503, 504),
+        **kwargs: Any,
+    ) -> httpx.Response:
+        """Execute an HTTP request with exponential backoff + jitter on transient errors & rate limits."""
+        last_exc: Exception | None = None
+        for attempt in range(max_retries + 1):
+            try:
+                resp = client.request(method, url, **kwargs)
+                if resp.status_code not in retry_statuses or attempt == max_retries:
+                    return resp
+                retry_after = resp.headers.get("Retry-After")
+                if retry_after and retry_after.replace(".", "", 1).isdigit():
+                    delay = min(30.0, float(retry_after))
+                else:
+                    delay = min(30.0, base_delay * (2**attempt) + random.uniform(0.05, 0.35))
+                time.sleep(delay)
+            except httpx.HTTPError as exc:
+                last_exc = exc
+                if attempt == max_retries:
+                    raise
+                delay = min(30.0, base_delay * (2**attempt) + random.uniform(0.05, 0.35))
+                time.sleep(delay)
+        assert last_exc is not None
+        raise last_exc
 
     @staticmethod
     def utc_now_iso() -> str:

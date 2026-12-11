@@ -2,7 +2,7 @@
 
 **EdgeWatch** is a strongly-typed Research Knowledge Graph (RKG) powered by **KuzuDB** and built around **HAL Open Science** as the base model, integrating **ORCID v3.0**, **OpenAlex**, **OpenAIRE**, **ROR API v2**, and **scanR** under a strict **single-authoritative-source per class** rule.
 
-It ships with an interactive local web app (**3D WebGL Graph**, **Official Schema**, **Real Instances**, and a live **Cypher Console**) plus publication-ready **English SVG** and **offline lightweight HTML** exports.
+It ships with an interactive local web app (**3D WebGL Graph**, **Schema**, **Real Instances**, and a live **Cypher Console**) plus publication-ready **English SVG** and **offline lightweight HTML** exports.
 
 ---
 
@@ -81,7 +81,7 @@ python -m src.api.server
 
 Then open **http://127.0.0.1:8000** in your browser.
 - **3D Graph (`◈`)**: orbit, zoom, inspect nodes, click empty background to clear selection, run live Cypher queries (`Ctrl+J`).
-- **Official Schema (`⊞`)**: full HAL-first class & relation diagram with per-attribute API provenance badges.
+- **Schema (`⊞`)**: full HAL-first class & relation diagram with per-attribute API provenance badges.
 - **Real Instances (`◎`)**: interactive instance cards (`All Linked`, `ToICar`, `PRETIV`, `TAURUS`) + dynamic Cypher filtering.
 
 > **Concurrency note:** KuzuDB uses a single-writer file lock on `data/kuzu_db/toicar`. Stop the local server (`Ctrl+C`) before re-running `python -m src.pipeline`.
@@ -97,7 +97,7 @@ pytest -v
 ## Regenerating Exports Independently
 
 ```bash
-# Regenerate English vector SVGs (Official Schema + Real Instances)
+# Regenerate English vector SVGs (Schema + Real Instances)
 python -m src.graph.svg_exporter
 
 # Regenerate ultra-lightweight offline English HTMLs (for email sharing)
@@ -105,11 +105,11 @@ python -m src.graph.lite_exporter
 ```
 
 ### Generated Shareable Exports (`docs/exports/`)
-- `docs/exports/official_schema_en.svg` — Official General Schema (English vector SVG)
+- `docs/exports/schema_en.svg` — General Schema (English vector SVG)
 - `docs/exports/real_instances_toicar_en.svg` — Clean 4-tier ToICar Real Instances SVG
 - `docs/exports/real_instances_all_projects_en.svg` — Clean 3-project Portfolio SVG (`ToICar + PRETIV + TAURUS`)
-- `docs/exports/edgewatch_toicar_lite.html` — Ultra-lightweight (~60 KB) offline interactive HTML (ToICar + Official Schema)
-- `docs/exports/edgewatch_instances_lite.html` — Lightweight (~290 KB) offline interactive HTML (All 3 projects + Official Schema)
+- `docs/exports/edgewatch_toicar_lite.html` — Ultra-lightweight (~60 KB) offline interactive HTML (ToICar + Schema)
+- `docs/exports/edgewatch_instances_lite.html` — Lightweight (~290 KB) offline interactive HTML (All 3 projects + Schema)
 
 ---
 

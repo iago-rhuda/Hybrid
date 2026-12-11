@@ -1,7 +1,7 @@
-"""Data builder for the unified Official Schema & Real Project Instances tabs inside toicar_graph.html.
+"""Data builder for the unified Schema & Real Project Instances tabs inside toicar_graph.html.
 
-- Official Full Schema: HAL-first + HAL Domain Hierarchy + Call for Project + Person-Affiliation.role
-- Real Instances per Project (ToICar, MS2T, ROBOTEX): dynamically queried from KuzuDB.
+- Full Schema: HAL-first + HAL Domain Hierarchy + Call for Project + Person-Affiliation.role
+- Real Instances per Project (ToICar, PRETIV, TAURUS): dynamically queried from KuzuDB.
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ TABLE_STYLE: dict[str, str] = {
 OFFICIAL_SCHEMA: dict[str, Any] = {
     "nodes": [
         {
-            "id": "ResearchProduct", "label": "Research Product", "x": 270, "y": 25, "w": 230, "h": 115, "stroke": "#94a3b8",
+            "id": "ResearchProduct", "label": "Research Product", "x": 360, "y": 64, "w": 240, "h": 120, "stroke": "#94a3b8",
             "desc": "Superclasse abstrata de produção científica (HAL como modelo de base).",
             "attrs": [
                 {"k": "id (halId / uri)", "v": "STRING (PK)", "src": "HAL", "api": "halId_s / uri_s"},
@@ -44,7 +44,7 @@ OFFICIAL_SCHEMA: dict[str, Any] = {
             ],
         },
         {
-            "id": "Data", "label": "Data", "x": 30, "y": 195, "w": 205, "h": 115, "stroke": "#38bdf8",
+            "id": "Data", "label": "Data", "x": 40, "y": 236, "w": 220, "h": 102, "stroke": "#38bdf8",
             "desc": "Conjuntos de dados científicos (docType_s = DATA no HAL).",
             "attrs": [
                 {"k": "doi", "v": "STRING", "src": "HAL", "api": "doiId_s"},
@@ -53,7 +53,7 @@ OFFICIAL_SCHEMA: dict[str, Any] = {
             ],
         },
         {
-            "id": "Software", "label": "Software", "x": 265, "y": 195, "w": 205, "h": 115, "stroke": "#38bdf8",
+            "id": "Software", "label": "Software", "x": 370, "y": 236, "w": 220, "h": 102, "stroke": "#38bdf8",
             "desc": "Código-fonte e software científico (docType_s = SOFTWARE no HAL + SWHID).",
             "attrs": [
                 {"k": "swhid", "v": "STRING", "src": "HAL", "api": "swhidId_s"},
@@ -62,7 +62,7 @@ OFFICIAL_SCHEMA: dict[str, Any] = {
             ],
         },
         {
-            "id": "Publication", "label": "Publication", "x": 505, "y": 195, "w": 240, "h": 152, "stroke": "#f87171",
+            "id": "Publication", "label": "Publication", "x": 690, "y": 236, "w": 240, "h": 156, "stroke": "#f87171",
             "desc": "Classe-base de publicações científicas (base: HAL Open Science).",
             "attrs": [
                 {"k": "halId / uri", "v": "STRING", "src": "HAL", "api": "halId_s / uri_s"},
@@ -74,7 +74,7 @@ OFFICIAL_SCHEMA: dict[str, Any] = {
             ],
         },
         {
-            "id": "Patent", "label": "Patent", "x": 265, "y": 355, "w": 205, "h": 128, "stroke": "#4ade80",
+            "id": "Patent", "label": "Patent", "x": 370, "y": 376, "w": 220, "h": 120, "stroke": "#4ade80",
             "desc": "Subclasse de Publication — Patentes (HAL docType_s=PATENT + scanR).",
             "attrs": [
                 {"k": "patentNumber", "v": "STRING", "src": "HAL", "api": "number_s (docType=PATENT)"},
@@ -84,7 +84,7 @@ OFFICIAL_SCHEMA: dict[str, Any] = {
             ],
         },
         {
-            "id": "Journal", "label": "Journal", "x": 30, "y": 515, "w": 205, "h": 122, "stroke": "#cbd5e1",
+            "id": "Journal", "label": "Journal", "x": 40, "y": 524, "w": 220, "h": 102, "stroke": "#cbd5e1",
             "desc": "Periódico científico (container de JournalArticle).",
             "attrs": [
                 {"k": "title", "v": "STRING", "src": "HAL", "api": "journalTitle_s"},
@@ -93,7 +93,7 @@ OFFICIAL_SCHEMA: dict[str, Any] = {
             ],
         },
         {
-            "id": "JournalArticle", "label": "Journal Article", "x": 265, "y": 515, "w": 205, "h": 122, "stroke": "#fb7185",
+            "id": "JournalArticle", "label": "Journal Article", "x": 370, "y": 524, "w": 220, "h": 102, "stroke": "#fb7185",
             "desc": "Subclasse de Publication (HAL docType_s = ART), ligada a Journal via publishedIn.",
             "attrs": [
                 {"k": "volume", "v": "STRING", "src": "HAL", "api": "volume_s"},
@@ -102,7 +102,7 @@ OFFICIAL_SCHEMA: dict[str, Any] = {
             ],
         },
         {
-            "id": "Conference", "label": "Conference", "x": 30, "y": 665, "w": 205, "h": 122, "stroke": "#a1a1aa",
+            "id": "Conference", "label": "Conference", "x": 40, "y": 654, "w": 220, "h": 102, "stroke": "#a1a1aa",
             "desc": "Evento científico (container de ConferencePaper).",
             "attrs": [
                 {"k": "title", "v": "STRING", "src": "HAL", "api": "conferenceTitle_s"},
@@ -111,7 +111,7 @@ OFFICIAL_SCHEMA: dict[str, Any] = {
             ],
         },
         {
-            "id": "ConferencePaper", "label": "Conference Paper", "x": 265, "y": 665, "w": 205, "h": 122, "stroke": "#e5484d",
+            "id": "ConferencePaper", "label": "Conference Paper", "x": 370, "y": 654, "w": 220, "h": 102, "stroke": "#e5484d",
             "desc": "Subclasse de Publication (HAL docType_s = COMM), ligada a Conference via presentedAt.",
             "attrs": [
                 {"k": "proceedingsTitle", "v": "STRING", "src": "HAL", "api": "bookTitle_s"},
@@ -120,7 +120,7 @@ OFFICIAL_SCHEMA: dict[str, Any] = {
             ],
         },
         {
-            "id": "Book", "label": "Book", "x": 30, "y": 815, "w": 205, "h": 115, "stroke": "#71717a",
+            "id": "Book", "label": "Book", "x": 40, "y": 784, "w": 220, "h": 102, "stroke": "#71717a",
             "desc": "Livro ou coletânea (container de BookChapter).",
             "attrs": [
                 {"k": "title", "v": "STRING", "src": "HAL", "api": "bookTitle_s"},
@@ -129,7 +129,7 @@ OFFICIAL_SCHEMA: dict[str, Any] = {
             ],
         },
         {
-            "id": "BookChapter", "label": "Book Chapter", "x": 265, "y": 815, "w": 205, "h": 115, "stroke": "#fda4af",
+            "id": "BookChapter", "label": "Book Chapter", "x": 370, "y": 784, "w": 220, "h": 102, "stroke": "#fda4af",
             "desc": "Subclasse de Publication (HAL docType_s = COUV), ligada a Book via partOf.",
             "attrs": [
                 {"k": "pages", "v": "STRING", "src": "HAL", "api": "page_s"},
@@ -138,7 +138,7 @@ OFFICIAL_SCHEMA: dict[str, Any] = {
             ],
         },
         {
-            "id": "Company", "label": "Company", "x": 850, "y": 25, "w": 175, "h": 95, "stroke": "#ea580c",
+            "id": "Company", "label": "Company", "x": 1080, "y": 64, "w": 185, "h": 84, "stroke": "#ea580c",
             "desc": "Subclasse de Organization (ROR types contains 'company').",
             "attrs": [
                 {"k": "siren", "v": "STRING", "src": "SCANR", "api": "externalIds[siren]"},
@@ -146,7 +146,7 @@ OFFICIAL_SCHEMA: dict[str, Any] = {
             ],
         },
         {
-            "id": "University", "label": "University", "x": 1045, "y": 25, "w": 175, "h": 95, "stroke": "#f97316",
+            "id": "University", "label": "University", "x": 1285, "y": 64, "w": 185, "h": 84, "stroke": "#f97316",
             "desc": "Subclasse de Organization (ROR types contains 'education').",
             "attrs": [
                 {"k": "type", "v": "'education'", "src": "ROR", "api": "types[]"},
@@ -154,7 +154,7 @@ OFFICIAL_SCHEMA: dict[str, Any] = {
             ],
         },
         {
-            "id": "Laboratory", "label": "Laboratory", "x": 1240, "y": 25, "w": 175, "h": 100, "stroke": "#84cc16",
+            "id": "Laboratory", "label": "Laboratory", "x": 1490, "y": 64, "w": 185, "h": 84, "stroke": "#84cc16",
             "desc": "Subclasse de Organization (ROR types contains 'facility'), ligado à University via associatedWith/partOf.",
             "attrs": [
                 {"k": "rnsr", "v": "STRING", "src": "HAL", "api": "structCode_s / RNSR"},
@@ -162,7 +162,7 @@ OFFICIAL_SCHEMA: dict[str, Any] = {
             ],
         },
         {
-            "id": "FundingAgency", "label": "Funding Agency", "x": 1435, "y": 25, "w": 180, "h": 95, "stroke": "#f59e0b",
+            "id": "FundingAgency", "label": "Funding Agency", "x": 1695, "y": 64, "w": 185, "h": 84, "stroke": "#f59e0b",
             "desc": "Subclasse de Organization (ROR types contains 'funder').",
             "attrs": [
                 {"k": "type", "v": "'funder'", "src": "ROR", "api": "types[]"},
@@ -170,7 +170,7 @@ OFFICIAL_SCHEMA: dict[str, Any] = {
             ],
         },
         {
-            "id": "CallForProject", "label": "Call for Project", "x": 850, "y": 195, "w": 255, "h": 148, "stroke": "#c084fc",
+            "id": "CallForProject", "label": "Call for Project", "x": 1080, "y": 236, "w": 260, "h": 138, "stroke": "#c084fc",
             "desc": "Chamada / financiamento detalhado do projeto (OpenAlex Award + referência HAL ANR).",
             "attrs": [
                 {"k": "reference", "v": "STRING", "src": "HAL", "api": "anrProjectReference_s"},
@@ -181,7 +181,7 @@ OFFICIAL_SCHEMA: dict[str, Any] = {
             ],
         },
         {
-            "id": "Organization", "label": "Organization", "x": 1220, "y": 195, "w": 260, "h": 152, "stroke": "#fb923c",
+            "id": "Organization", "label": "Organization", "x": 1490, "y": 236, "w": 260, "h": 156, "stroke": "#fb923c",
             "desc": "Superclasse de instituições — ROR API v2 é a fonte única autoritativa (structRorId_s no HAL).",
             "attrs": [
                 {"k": "rorId", "v": "URI (PK)", "src": "ROR", "api": "/v2/organizations -> id"},
@@ -193,7 +193,7 @@ OFFICIAL_SCHEMA: dict[str, Any] = {
             ],
         },
         {
-            "id": "Project", "label": "Project", "x": 850, "y": 425, "w": 255, "h": 148, "stroke": "#e07a7a",
+            "id": "Project", "label": "Project", "x": 1080, "y": 460, "w": 260, "h": 138, "stroke": "#e07a7a",
             "desc": "Projeto de pesquisa financiado (OpenAIRE search/projects + vínculo HAL anrProjectReference_s).",
             "attrs": [
                 {"k": "reference", "v": "STRING (PK)", "src": "OAIRE", "api": "oaf:project -> code"},
@@ -204,8 +204,8 @@ OFFICIAL_SCHEMA: dict[str, Any] = {
             ],
         },
         {
-            "id": "Domain", "label": "Domain (HAL Hierarchy)", "x": 1220, "y": 425, "w": 260, "h": 140, "stroke": "#818cf8",
-            "desc": "Hierarquia oficial de domínios científicos do HAL Open Science (domain_s: 0.* ← 1.* ← 2.*).",
+            "id": "Domain", "label": "Domain (HAL Hierarchy)", "x": 1490, "y": 460, "w": 260, "h": 120, "stroke": "#818cf8",
+            "desc": "Hierarquia de domínios científicos do HAL Open Science (domain_s: 0.* ← 1.* ← 2.*).",
             "attrs": [
                 {"k": "domainCode", "v": "STRING (PK)", "src": "HAL", "api": "domain_s / domainAllCode_s"},
                 {"k": "name", "v": "STRING", "src": "HAL", "api": "Referencial HAL (fr / en)"},
@@ -214,7 +214,7 @@ OFFICIAL_SCHEMA: dict[str, Any] = {
             ],
         },
         {
-            "id": "PersonAffiliation", "label": "Person - Affiliation", "x": 850, "y": 655, "w": 255, "h": 130, "stroke": "#2dd4bf",
+            "id": "PersonAffiliation", "label": "Person - Affiliation", "x": 1080, "y": 694, "w": 260, "h": 102, "stroke": "#2dd4bf",
             "desc": "Nó contextual temporal que conecta Project, Publication, Person e Organization com o papel (role) e ordem de autoria (authorRank).",
             "attrs": [
                 {"k": "affiliationDate", "v": "DATE", "src": "HAL", "api": "publicationDate_s / producedDate_s"},
@@ -223,7 +223,7 @@ OFFICIAL_SCHEMA: dict[str, Any] = {
             ],
         },
         {
-            "id": "Person", "label": "Person (Author)", "x": 1220, "y": 655, "w": 260, "h": 148, "stroke": "#14b8a6",
+            "id": "Person", "label": "Person (Author)", "x": 1490, "y": 676, "w": 260, "h": 138, "stroke": "#14b8a6",
             "desc": "Pesquisador / autor identificado no HAL Open Science e verificado via ORCID Public API v3.0.",
             "attrs": [
                 {"k": "orcidId", "v": "STRING", "src": "ORCID", "api": "/v3.0/{orcid}/person"},
@@ -235,56 +235,48 @@ OFFICIAL_SCHEMA: dict[str, Any] = {
         },
     ],
     "edges": [
-        {"from": "Data", "to": "ResearchProduct", "label": "subClassOf", "sub": True, "path": "M 132 195 C 132 125, 220 82, 270 82", "lx": 175, "ly": 130},
-        {"from": "Software", "to": "ResearchProduct", "label": "subClassOf", "sub": True, "path": "M 367 195 L 367 140", "lx": 367, "ly": 168},
-        {"from": "Publication", "to": "ResearchProduct", "label": "subClassOf", "sub": True, "path": "M 625 195 C 625 125, 550 82, 500 82", "lx": 585, "ly": 130},
-        {"from": "Patent", "to": "Publication", "label": "subClassOf", "sub": True, "path": "M 470 415 C 530 415, 555 370, 565 347", "lx": 528, "ly": 395},
-        {"from": "JournalArticle", "to": "Publication", "label": "subClassOf", "sub": True, "path": "M 470 575 C 550 575, 580 420, 588 347", "lx": 548, "ly": 495},
-        {"from": "ConferencePaper", "to": "Publication", "label": "subClassOf", "sub": True, "path": "M 470 725 C 570 725, 602 440, 610 347", "lx": 565, "ly": 605},
-        {"from": "BookChapter", "to": "Publication", "label": "subClassOf", "sub": True, "path": "M 470 870 C 590 870, 625 460, 632 347", "lx": 585, "ly": 715},
-        {"from": "JournalArticle", "to": "Journal", "label": "publishedIn", "sub": False, "path": "M 265 575 L 235 575", "lx": 250, "ly": 560},
-        {"from": "ConferencePaper", "to": "Conference", "label": "presentedAt", "sub": False, "path": "M 265 725 L 235 725", "lx": 250, "ly": 710},
-        {"from": "BookChapter", "to": "Book", "label": "partOf", "sub": False, "path": "M 265 870 L 235 870", "lx": 250, "ly": 855},
-        {"from": "Company", "to": "Organization", "label": "subClassOf", "sub": True, "path": "M 937 120 L 1280 195", "lx": 1075, "ly": 152},
-        {"from": "University", "to": "Organization", "label": "subClassOf", "sub": True, "path": "M 1132 120 L 1315 195", "lx": 1225, "ly": 152},
-        {"from": "Laboratory", "to": "Organization", "label": "subClassOf", "sub": True, "path": "M 1310 125 L 1345 195", "lx": 1315, "ly": 160},
-        {"from": "Laboratory", "to": "Organization", "label": "associatedWith", "sub": False, "path": "M 1355 125 C 1385 155, 1385 170, 1375 195", "lx": 1418, "ly": 162},
-        {"from": "FundingAgency", "to": "Organization", "label": "subClassOf", "sub": True, "path": "M 1525 120 L 1405 195", "lx": 1495, "ly": 152},
-        {"from": "FundingAgency", "to": "CallForProject", "label": "awardsCall", "sub": False, "path": "M 1525 25 L 1525 -14 Q 1525 -22 1517 -22 L 828 -22 Q 820 -22 820 -14 L 820 222 Q 820 230 828 230 L 850 230", "lx": 1180, "ly": -22},
-        {"from": "CallForProject", "to": "Organization", "label": "awardsOrganization", "sub": False, "path": "M 1105 268 L 1220 268", "lx": 1162, "ly": 254},
-        {"from": "CallForProject", "to": "Project", "label": "fundsProject", "sub": False, "path": "M 977 343 L 977 425", "lx": 977, "ly": 384},
-        {"from": "Organization", "to": "Project", "label": "hasProject", "sub": False, "path": "M 1220 330 L 1105 435", "lx": 1162, "ly": 382},
-        {"from": "Organization", "to": "Domain", "label": "hasDomain", "sub": False, "path": "M 1350 347 L 1350 425", "lx": 1350, "ly": 386},
-        {"from": "Organization", "to": "Person", "label": "hasMember", "sub": False, "path": "M 1480 285 C 1575 340, 1575 660, 1480 715", "lx": 1560, "ly": 500},
-        {"from": "Project", "to": "ResearchProduct", "label": "hasResearchProduct", "sub": False, "path": "M 850 450 L 788 450 Q 780 450 780 442 L 780 78 Q 780 70 772 70 L 500 70", "lx": 780, "ly": 260},
-        {"from": "Project", "to": "Domain", "label": "hasDomain", "sub": False, "path": "M 1105 495 L 1220 495", "lx": 1162, "ly": 480},
-        {"from": "Project", "to": "PersonAffiliation", "label": "hasParticipant", "sub": False, "path": "M 977 573 L 977 655", "lx": 977, "ly": 614},
-        {"from": "Domain", "to": "Domain", "label": "subDomainOf", "sub": True, "path": "M 1420 425 C 1455 375, 1515 415, 1480 465", "lx": 1495, "ly": 410},
-        {"from": "Person", "to": "Domain", "label": "hasResearchDomain", "sub": False, "path": "M 1350 655 L 1350 565", "lx": 1350, "ly": 612},
-        {"from": "Publication", "to": "PersonAffiliation", "label": "hasAuthor", "sub": False, "path": "M 655 347 C 665 560, 745 712, 850 712", "lx": 738, "ly": 580},
-        {"from": "PersonAffiliation", "to": "Person", "label": "hasPerson", "sub": False, "path": "M 1105 712 L 1220 712", "lx": 1162, "ly": 698},
-        {"from": "PersonAffiliation", "to": "Organization", "label": "hasOrganization", "sub": False, "path": "M 1105 676 C 1192 650, 1200 410, 1248 347", "lx": 1185, "ly": 598},
-        {"from": "Publication", "to": "Domain", "label": "hasDomain", "sub": False, "path": "M 638 347 C 640 890, 1320 940, 1540 760 C 1615 695, 1600 520, 1480 515", "lx": 1150, "ly": 885},
+        # Research Product hierarchy (orthogonal rounded bus)
+        {"from": "Data", "to": "ResearchProduct", "label": "subClassOf", "sub": True, "path": "M 150 236 L 150 218 Q 150 210 158 210 L 422 210 Q 430 210 430 202 L 430 184", "lx": 290, "ly": 210},
+        {"from": "Software", "to": "ResearchProduct", "label": "subClassOf", "sub": True, "path": "M 480 236 L 480 184", "lx": 480, "ly": 210},
+        {"from": "Publication", "to": "ResearchProduct", "label": "subClassOf", "sub": True, "path": "M 810 236 L 810 218 Q 810 210 802 210 L 538 210 Q 530 210 530 202 L 530 184", "lx": 670, "ly": 210},
+        # Publication subclasses (clean parallel stepped orthogonal risers)
+        {"from": "Patent", "to": "Publication", "label": "subClassOf", "sub": True, "path": "M 590 436 L 714 436 Q 722 436 722 428 L 722 392", "lx": 656, "ly": 436},
+        {"from": "JournalArticle", "to": "Publication", "label": "subClassOf", "sub": True, "path": "M 590 575 L 742 575 Q 750 575 750 567 L 750 392", "lx": 668, "ly": 575},
+        {"from": "ConferencePaper", "to": "Publication", "label": "subClassOf", "sub": True, "path": "M 590 705 L 770 705 Q 778 705 778 697 L 778 392", "lx": 680, "ly": 705},
+        {"from": "BookChapter", "to": "Publication", "label": "subClassOf", "sub": True, "path": "M 590 835 L 798 835 Q 806 835 806 827 L 806 392", "lx": 694, "ly": 835},
+        # Publication containers (clean 110px horizontal gap)
+        {"from": "JournalArticle", "to": "Journal", "label": "publishedIn", "sub": False, "path": "M 370 575 L 260 575", "lx": 315, "ly": 575},
+        {"from": "ConferencePaper", "to": "Conference", "label": "presentedAt", "sub": False, "path": "M 370 705 L 260 705", "lx": 315, "ly": 705},
+        {"from": "BookChapter", "to": "Book", "label": "partOf", "sub": False, "path": "M 370 835 L 260 835", "lx": 315, "ly": 835},
+        # Organization hierarchy (clean stepped orthogonal bus)
+        {"from": "Company", "to": "Organization", "label": "subClassOf", "sub": True, "path": "M 1172 148 L 1172 174 Q 1172 182 1180 182 L 1522 182 Q 1530 182 1530 190 L 1530 236", "lx": 1275, "ly": 182},
+        {"from": "University", "to": "Organization", "label": "subClassOf", "sub": True, "path": "M 1377 148 L 1377 194 Q 1377 202 1385 202 L 1562 202 Q 1570 202 1570 210 L 1570 236", "lx": 1465, "ly": 202},
+        {"from": "Laboratory", "to": "Organization", "label": "subClassOf", "sub": True, "path": "M 1560 148 L 1560 172 Q 1560 180 1568 180 L 1602 180 Q 1610 180 1610 188 L 1610 236", "lx": 1560, "ly": 168},
+        {"from": "Laboratory", "to": "Organization", "label": "associatedWith", "sub": False, "path": "M 1645 148 L 1645 236", "lx": 1645, "ly": 202},
+        {"from": "FundingAgency", "to": "Organization", "label": "subClassOf", "sub": True, "path": "M 1787 148 L 1787 174 Q 1787 182 1779 182 L 1708 182 Q 1700 182 1700 190 L 1700 236", "lx": 1765, "ly": 182},
+        # FundingAgency -> CallForProject (clean top channel)
+        {"from": "FundingAgency", "to": "CallForProject", "label": "awardsCall", "sub": False, "path": "M 1787 64 L 1787 34 Q 1787 26 1779 26 L 1050 26 Q 1042 26 1042 34 L 1042 268 Q 1042 276 1050 276 L 1080 276", "lx": 1415, "ly": 26},
+        # CallForProject / Organization / Project core relations
+        {"from": "CallForProject", "to": "Organization", "label": "awardsOrganization", "sub": False, "path": "M 1340 296 L 1490 296", "lx": 1415, "ly": 296},
+        {"from": "CallForProject", "to": "Project", "label": "fundsProject", "sub": False, "path": "M 1210 374 L 1210 460", "lx": 1210, "ly": 417},
+        {"from": "Organization", "to": "Project", "label": "hasProject", "sub": False, "path": "M 1490 348 L 1423 348 Q 1415 348 1415 356 L 1415 478 Q 1415 486 1407 486 L 1340 486", "lx": 1415, "ly": 417},
+        {"from": "Organization", "to": "Domain", "label": "hasDomain", "sub": False, "path": "M 1620 392 L 1620 460", "lx": 1620, "ly": 426},
+        {"from": "Organization", "to": "Person", "label": "hasMember", "sub": False, "path": "M 1750 314 L 1852 314 Q 1860 314 1860 322 L 1860 737 Q 1860 745 1852 745 L 1750 745", "lx": 1860, "ly": 530},
+        # Project -> ResearchProduct (dedicated center channel)
+        {"from": "Project", "to": "ResearchProduct", "label": "hasResearchProduct", "sub": False, "path": "M 1080 510 L 1008 510 Q 1000 510 1000 502 L 1000 132 Q 1000 124 992 124 L 600 124", "lx": 1000, "ly": 318},
+        {"from": "Project", "to": "Domain", "label": "hasDomain", "sub": False, "path": "M 1340 524 L 1490 524", "lx": 1415, "ly": 524},
+        {"from": "Project", "to": "PersonAffiliation", "label": "hasParticipant", "sub": False, "path": "M 1210 598 L 1210 694", "lx": 1210, "ly": 646},
+        # Domain hierarchy self-loop & Person research domain
+        {"from": "Domain", "to": "Domain", "label": "subDomainOf", "sub": True, "path": "M 1750 480 C 1812 472, 1812 522, 1750 514", "lx": 1800, "ly": 497},
+        {"from": "Person", "to": "Domain", "label": "hasResearchDomain", "sub": False, "path": "M 1620 676 L 1620 580", "lx": 1620, "ly": 628},
+        # Authorship & temporal affiliation
+        {"from": "Publication", "to": "PersonAffiliation", "label": "hasAuthor", "sub": False, "path": "M 870 392 L 870 737 Q 870 745 878 745 L 1080 745", "lx": 970, "ly": 745},
+        {"from": "PersonAffiliation", "to": "Person", "label": "hasPerson", "sub": False, "path": "M 1340 745 L 1490 745", "lx": 1415, "ly": 745},
+        {"from": "PersonAffiliation", "to": "Organization", "label": "hasOrganization", "sub": False, "path": "M 1340 712 L 1446 712 Q 1454 712 1454 704 L 1454 378 Q 1454 370 1462 370 L 1490 370", "lx": 1454, "ly": 620},
+        # Publication -> Domain (clean outer bottom-right channel)
+        {"from": "Publication", "to": "Domain", "label": "hasDomain", "sub": False, "path": "M 838 392 L 838 892 Q 838 900 846 900 L 1907 900 Q 1915 900 1915 892 L 1915 554 Q 1915 546 1907 546 L 1750 546", "lx": 1380, "ly": 900},
     ],
 }
-
-
-def _shift_official_schema_y(schema: dict[str, Any], dy: int = 38) -> None:
-    """Shift all official schema Y coordinates down by `dy` so top-routed edges stay inside positive canvas."""
-    import re
-
-    for n in schema["nodes"]:
-        n["y"] += dy
-    num_pair = re.compile(r"([MLCQ]\s*)?(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)")
-    for e in schema["edges"]:
-        e["ly"] += dy
-        e["path"] = num_pair.sub(
-            lambda m: f"{m.group(1) or ''}{m.group(2)} {int(float(m.group(3)) + dy)}",
-            e["path"],
-        )
-
-
-_shift_official_schema_y(OFFICIAL_SCHEMA, 38)
 
 
 def _fetch_nodes(conn: kuzu.Connection, table: str) -> list[dict[str, Any]]:

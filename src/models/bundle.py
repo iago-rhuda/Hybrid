@@ -9,6 +9,7 @@ from src.models.author import Person
 from src.models.author_organization import AuthorOrganization
 from src.models.book import Book
 from src.models.conference import Conference
+from src.models.identity import PUBLICATION_PRECEDENCE
 from src.models.journal import Journal
 from src.models.organization import Organization
 from src.models.patent import Patent
@@ -67,6 +68,13 @@ class GraphBundle:
             for key, rec in incoming.items():
                 if key not in target:
                     target[key] = rec
+                elif attr == "publications":
+                    # Allow a typed subclass (JournalArticle/ConferencePaper/BookChapter/Patent)
+                    # to upgrade a generic Publication record, never the reverse.
+                    cur_prec = PUBLICATION_PRECEDENCE.get(target[key].node_table, 0)
+                    inc_prec = PUBLICATION_PRECEDENCE.get(rec.node_table, 0)
+                    if inc_prec > cur_prec:
+                        target[key] = rec
 
         self.ror_ids_to_resolve.update(other.ror_ids_to_resolve)
         self.orcid_ids_to_resolve.update(other.orcid_ids_to_resolve)

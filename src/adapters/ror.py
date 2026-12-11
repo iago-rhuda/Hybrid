@@ -64,6 +64,21 @@ class RORAdapter(BaseSourceAdapter):
 
     source_code = "ROR"
 
+    def _load_local_ror_dump(self) -> dict[str, dict[str, Any]]:
+        """Optional offline ROR Data Dump (data/raw/ror_dump.json) for instant O(1) resolution at mass scale."""
+        dump_path = self.cache_dir / "ror_dump.json"
+        if not dump_path.exists():
+            return {}
+        try:
+            raw = self.read_cache("ror_dump.json")
+            if isinstance(raw, list):
+                return {self.normalize_ror_code(r.get("id", "")): r for r in raw if r.get("id")}
+            if isinstance(raw, dict):
+                return raw
+        except Exception:
+            return {}
+        return {}
+
     def fetch(
         self,
         ror_ids: list[str],
@@ -75,16 +90,32 @@ class RORAdapter(BaseSourceAdapter):
 
         requested = sorted({self.normalize_ror_code(r) for r in ror_ids if r})
         missing = [code for code in requested if code not in cached]
+
+        # 1. Resolve from offline ROR Data Dump first if available (zero HTTP calls!)
+        if missing:
+            dump = self._load_local_ror_dump()
+            if dump:
+                for code in list(missing):
+                    if code in dump:
+                        cached[code] = dump[code]
+                        missing.remove(code)
+
+        # 2. Resolve remaining via ROR API v2 with retry/backoff and incremental cache flush
         if missing:
             retrieved_at = self.utc_now_iso()
+            new_since_flush = 0
             with self._http_client() as client:
                 for code in missing:
                     try:
-                        resp = client.get(f"{ROR_API_V2_BASE}/organizations/{code}")
+                        resp = self.request_with_retry(client, "GET", f"{ROR_API_V2_BASE}/organizations/{code}")
                         if resp.status_code == 200:
                             rec = resp.json()
                             rec["_retrievedAt"] = retrieved_at
                             cached[code] = rec
+                            new_since_flush += 1
+                            if new_since_flush >= 25:
+                                self.write_cache(cache_name, cached)
+                                new_since_flush = 0
                     except httpx.HTTPError:
                         continue
             self.write_cache(cache_name, cached)

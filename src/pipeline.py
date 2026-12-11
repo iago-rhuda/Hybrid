@@ -210,13 +210,103 @@ def print_report(conn: kuzu.Connection, summary: dict) -> None:
         console.print(t_dom)
 
 
+def build_utc_mass_database(
+    db_path: Path = DB_DIR,
+    *,
+    max_docs: int | None = None,
+    max_projects: int = 50,
+    force_refresh: bool = False,
+    recreate_db: bool = True,
+    viz_output: Path | None = None,
+) -> tuple[kuzu.Database, kuzu.Connection, dict]:
+    """Mass-ingestion UTC pipeline using cursorMark HAL pagination + OpenAIRE + ORCID v3.0 + ROR v2."""
+    console.rule(f"[bold cyan]1. Carga em Massa UTC (structId_i:93027, max_docs={max_docs or 'ALL'})")
+
+    bundle = GraphBundle()
+    hal = HALAdapter()
+    hal_raw = hal.fetch_utc_all(max_docs=max_docs, force_refresh=force_refresh)
+    hal_bundle = hal.to_graph_bundle(hal_raw, anr_code=None)
+    bundle.merge(hal_bundle)
+
+    discovered = list(hal_bundle.metrics.get("discovered_projects") or [])
+    console.print(
+        f"[yellow]HALAdapter (UTC)[/yellow]: [bold green]{len(hal_raw.get('docs') or [])}[/bold green]/{hal_raw.get('numFound', 0)} docs, "
+        f"[bold]{len(discovered)}[/bold] projetos ANR/EU descobertos."
+    )
+
+    # Enrich discovered ANR/EU projects via OpenAIRE (bounded by max_projects if set)
+    openaire = OpenAIREAdapter()
+    for pref in discovered[:max_projects]:
+        try:
+            oaire_raw = openaire.fetch(pref, force_refresh=force_refresh)
+            bundle.merge(openaire.to_graph_bundle(oaire_raw, anr_code=pref, default_acronym=pref))
+        except Exception:
+            continue
+
+    # Verify researcher ORCIDs via ORCID Public API v3.0
+    orcid = ORCIDAdapter()
+    orcid.enrich_bundle(bundle, force_refresh=force_refresh)
+    console.print(
+        f"[green]ORCIDAdapter[/green]: "
+        f"{bundle.metrics.get('orcid_matched_authors', 0)}/{bundle.metrics.get('orcid_profiles', 0)} pesquisadores verificados."
+    )
+
+    # Normalize all ROR organizations (uses local ror_dump.json if present, else ROR API v2 with retry)
+    ror = RORAdapter()
+    ror.enrich_bundle(bundle, force_refresh=force_refresh)
+    console.print(f"[dark_orange]RORAdapter[/dark_orange]: {bundle.metrics.get('ror_orgs', 0)} organizações normalizadas.")
+
+    console.rule("[bold cyan]2. Populando KuzuDB em lote (COPY FROM)")
+    if recreate_db and db_path.exists():
+        if db_path.is_dir():
+            shutil.rmtree(db_path)
+        else:
+            db_path.unlink()
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+
+    db = kuzu.Database(str(db_path))
+    conn = kuzu.Connection(db)
+    initialize_schema(conn)
+    counts = load_bundle_into_kuzu(conn, bundle)
+
+    if viz_output is not None:
+        export_graph_html(conn, viz_output)
+        console.print(f"[bold cyan]EdgeWatch (modo escala) gerado em:[/bold cyan] {viz_output}")
+
+    return db, conn, {"counts": counts, "discovered_projects": len(discovered)}
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Build, query, and visualize the ToICar KuzuDB knowledge graph.")
+    parser = argparse.ArgumentParser(description="Build, query, and visualize the EdgeWatch KuzuDB knowledge graph.")
     parser.add_argument("--refresh", action="store_true", help="Force re-fetching data from live APIs.")
+    parser.add_argument(
+        "--scope",
+        choices=("projects", "utc"),
+        default="projects",
+        help="'projects' = 3 compact UTC projects (ToICar, PRETIV, TAURUS); 'utc' = mass UTC HAL ingestion.",
+    )
+    parser.add_argument(
+        "--max-docs",
+        type=int,
+        default=None,
+        help="Optional cap on HAL documents when running --scope utc (omit for ALL UTC docs).",
+    )
     args = parser.parse_args()
 
-    _db, conn, summary = build_toicar_database(force_refresh=args.refresh, viz_output=DEFAULT_VIZ_PATH)
-    print_report(conn, summary)
+    if args.scope == "utc":
+        _db, conn, summary = build_utc_mass_database(
+            max_docs=args.max_docs, force_refresh=args.refresh, viz_output=DEFAULT_VIZ_PATH
+        )
+        t_counts = Table(title="Resumo de Nós no KuzuDB — Carga em Massa UTC")
+        t_counts.add_column("Tabela de Nó", style="bold")
+        t_counts.add_column("Total", justify="right", style="green")
+        for tbl, cnt in summary["counts"].items():
+            if cnt > 0:
+                t_counts.add_row(tbl, str(cnt))
+        console.print(t_counts)
+    else:
+        _db, conn, summary = build_toicar_database(force_refresh=args.refresh, viz_output=DEFAULT_VIZ_PATH)
+        print_report(conn, summary)
     console.print(f"\n[bold green]Banco KuzuDB salvo em:[/bold green] {DB_DIR}")
 
 

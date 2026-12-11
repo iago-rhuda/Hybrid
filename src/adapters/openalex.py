@@ -92,13 +92,15 @@ class OpenAlexAdapter(BaseSourceAdapter):
 
         with self._http_client() as client:
             try:
-                award_resp = client.get(f"{OPENALEX_API_BASE}/awards/{award_id}")
+                award_resp = self.request_with_retry(client, "GET", f"{OPENALEX_API_BASE}/awards/{award_id}")
                 if award_resp.status_code == 200:
                     result["award"] = award_resp.json()
             except httpx.HTTPError:
                 pass
 
-            works_resp = client.get(
+            works_resp = self.request_with_retry(
+                client,
+                "GET",
                 f"{OPENALEX_API_BASE}/works",
                 params={"filter": f"awards.id:{award_id}", "per-page": 50},
             )

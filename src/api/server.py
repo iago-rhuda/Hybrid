@@ -14,10 +14,12 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs, urlparse
 
 import kuzu
 
 from src.config import DB_DIR, ROOT_DIR
+from src.graph.loader import collect_node_counts
 from src.graph.visualizer import export_graph_html, extract_full_graph
 
 VIZ_PATH = ROOT_DIR / "src" / "toicar_graph.html"
@@ -114,6 +116,30 @@ def make_handler(conn: kuzu.Connection, html_path: Path):
                 self._send_json(HTTPStatus.OK, extract_full_graph(conn))
                 return
 
+            if self.path == "/api/stats":
+                self._send_json(HTTPStatus.OK, {"counts": collect_node_counts(conn)})
+                return
+
+            if self.path.startswith("/api/search"):
+                qs = parse_qs(urlparse(self.path).query)
+                term = (qs.get("q") or [""])[0].strip().lower()
+                limit = min(100, int((qs.get("limit") or ["30"])[0] or 30))
+                if not term:
+                    self._send_json(HTTPStatus.OK, {"rows": []})
+                    return
+                res = execute_cypher(
+                    conn,
+                    f"""
+                    MATCH (n)
+                    WHERE lower(COALESCE(n.title, n.name, n.full_name, n.acronym, n.id)) CONTAINS '{term.replace("'", "")}'
+                    RETURN n.id AS id, label(n) AS class_name,
+                           COALESCE(n.title, n.name, n.full_name, n.acronym, n.id) AS label
+                    LIMIT {limit}
+                    """,
+                )
+                self._send_json(HTTPStatus.OK, res)
+                return
+
             if self.path == "/api/health":
                 self._send_json(HTTPStatus.OK, {"status": "ok", "database": str(DB_DIR)})
                 return
@@ -148,7 +174,7 @@ def run_server(host: str = "127.0.0.1", port: int = 8000, db_path: Path = DB_DIR
     export_graph_html(conn, VIZ_PATH)
 
     server = ThreadingHTTPServer((host, port), make_handler(conn, VIZ_PATH))
-    print(f"Visualizador Unificado (3D + Oficial + Instâncias + Cypher) ativo em: http://{host}:{port}")
+    print(f"Visualizador Unificado (3D + Esquema + Instâncias + Cypher) ativo em: http://{host}:{port}")
     print("Pressione Ctrl+C para encerrar.")
     try:
         server.serve_forever()
